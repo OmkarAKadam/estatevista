@@ -151,6 +151,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/me").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/users/me").authenticated()
+                        // Stage 8.2 dashboards: exact role gates are declared before
+                        // broader prefixes. Any other dashboard path stays denied.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/buyer").hasRole("BUYER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/agent").hasRole("AGENT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/admin").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/dashboard/**").denyAll()
                         // Stage 6.2 favorites: explicit BUYER-only surfaces. The
                         // literal batch status route precedes the variable one.
                         .requestMatchers(HttpMethod.GET, "/api/v1/favorites").hasRole("BUYER")

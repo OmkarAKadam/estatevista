@@ -29,6 +29,7 @@ import com.estatevista.auth.AuthService;
 import com.estatevista.authorization.AccountAuthorizationService;
 import com.estatevista.chat.service.ChatMessageService;
 import com.estatevista.chat.service.ConversationService;
+import com.estatevista.dashboard.service.DashboardService;
 import com.estatevista.favorite.service.FavoriteService;
 import com.estatevista.inquiry.service.InquiryService;
 import com.estatevista.property.PropertyService;
@@ -86,6 +87,9 @@ class EndpointAuthorizationTest {
 
     @MockitoBean
     private ChatMessageService chatMessageService;
+
+    @MockitoBean
+    private DashboardService dashboardService;
 
     @MockitoBean
     private AccountAuthorizationService accountAuthorizationService;

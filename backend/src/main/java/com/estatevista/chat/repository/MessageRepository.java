@@ -96,4 +96,42 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
               and m.sender.id <> :userId
             """)
     long countUnread(@Param("conversationId") UUID conversationId, @Param("userId") UUID userId);
+
+    /**
+     * Set-based dashboard aggregate over all buyer conversations. A conversation
+     * without an advanced read state contributes zero unread messages, and the
+     * last-read message must belong to the same conversation.
+     */
+    @Query(value = """
+            select count(*)
+            from messages m
+            join conversations c on c.id = m.conversation_id
+            join conversation_read_states s
+              on s.conversation_id = c.id and s.user_id = :userId
+            join messages lr
+              on lr.id = s.last_read_message_id and lr.conversation_id = c.id
+            where c.buyer_id = :userId
+              and m.deleted_at is null
+              and m.sender_id <> :userId
+              and (m.sent_at > lr.sent_at
+                   or (m.sent_at = lr.sent_at and m.id > lr.id))
+            """, nativeQuery = true)
+    long countUnreadForBuyerConversations(@Param("userId") UUID userId);
+
+    /** Agent-side counterpart scoped by immutable conversation assignment. */
+    @Query(value = """
+            select count(*)
+            from messages m
+            join conversations c on c.id = m.conversation_id
+            join conversation_read_states s
+              on s.conversation_id = c.id and s.user_id = :userId
+            join messages lr
+              on lr.id = s.last_read_message_id and lr.conversation_id = c.id
+            where c.assigned_agent_id = :userId
+              and m.deleted_at is null
+              and m.sender_id <> :userId
+              and (m.sent_at > lr.sent_at
+                   or (m.sent_at = lr.sent_at and m.id > lr.id))
+            """, nativeQuery = true)
+    long countUnreadForAgentConversations(@Param("userId") UUID userId);
 }

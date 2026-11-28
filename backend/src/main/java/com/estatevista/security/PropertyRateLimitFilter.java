@@ -94,6 +94,12 @@ public final class PropertyRateLimitFilter extends OncePerRequestFilter {
             PathPatternRequestMatcher.pathPattern(
                     HttpMethod.PATCH, "/api/v1/conversations/{conversationId}/read-state")));
 
+    /** Stage 8.2 dashboards reuse the shared authenticated read bucket. */
+    private static final RequestMatcher DASHBOARD_READ = new OrRequestMatcher(List.of(
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/dashboard/buyer"),
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/dashboard/agent"),
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/dashboard/admin")));
+
     private static final RequestMatcher PROPERTY_MUTATION = new OrRequestMatcher(List.of(
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/properties"),
             PathPatternRequestMatcher.pathPattern(HttpMethod.PATCH, "/api/v1/properties/{propertyId}"),
@@ -168,7 +174,8 @@ public final class PropertyRateLimitFilter extends OncePerRequestFilter {
         if (INQUIRY_SUBMISSION.matches(request)
                 || INQUIRY_READ.matches(request)
                 || INQUIRY_STATUS_MUTATION.matches(request)
-                || CHAT_API.matches(request)) {
+                || CHAT_API.matches(request)
+                || DASHBOARD_READ.matches(request)) {
             return RateLimitService.SCOPE_AUTHENTICATED_API;
         }
         if (PUBLIC_SEARCH.matches(request)) {

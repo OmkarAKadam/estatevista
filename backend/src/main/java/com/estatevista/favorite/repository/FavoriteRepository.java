@@ -29,6 +29,11 @@ public interface FavoriteRepository extends JpaRepository<Favorite, UUID> {
     boolean existsByBuyer_IdAndProperty_IdAndProperty_Status(
             UUID buyerId, UUID propertyId, PropertyStatus status);
 
+    /** All-time current-state favorite counters for the buyer dashboard. */
+    long countByBuyer_Id(UUID buyerId);
+
+    long countByBuyer_IdAndProperty_Status(UUID buyerId, PropertyStatus status);
+
     long deleteByBuyer_IdAndProperty_Id(UUID buyerId, UUID propertyId);
 
     /** One bounded query for the paginated, owner-scoped favorites collection. */

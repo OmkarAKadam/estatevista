@@ -108,6 +108,20 @@ class PropertyRateLimitFilterTest {
     }
 
     @Test
+    void dashboardReadUsesAuthenticatedApiScopeAndServerDerivedPrincipal() throws Exception {
+        authenticate("buyer-user-id", "ROLE_BUYER");
+        MockHttpServletRequest request = new MockHttpServletRequest(
+                "GET", "/api/v1/dashboard/buyer");
+        request.setRemoteAddr(SOCKET_ADDRESS);
+        request.addHeader("X-User-Id", "spoofed-user");
+
+        filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+
+        verify(rateLimitService).acquire(
+                RateLimitService.SCOPE_AUTHENTICATED_API, "user:buyer-user-id");
+    }
+
+    @Test
     void imageUploadIsLeftToTheExistingServiceLevelScope() throws Exception {
         authenticate("agent-user-id", "ROLE_AGENT");
         MockHttpServletRequest request = new MockHttpServletRequest(
