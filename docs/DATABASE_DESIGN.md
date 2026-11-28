@@ -660,6 +660,8 @@ Rules:
 
 The `resource_type` and `resource_id` fields form a polymorphic reference. They intentionally do not have a conventional foreign key because they can reference different entity tables.
 
+Stage 8.3 uses V12 unchanged. The existing `idx_notifications_recipient_read_created` index from V14 supports recipient-scoped list/filter/count queries; deterministic ordering adds `id` as a stable tie-breaker. Collection pagination is zero-based with a maximum size of 50, finalized as a delegated technical decision in `STAGE_8_DECISION_REGISTER.md` §5.2. `NEW_MESSAGE` logical uniqueness is inherited from the approved V19 `(conversation_id, sender_id, idempotency_key)` message constraint: an exact retry does not create a second message or notification. `S8-D08` durable dedupe/V20 and `S8-D09` retention/pruning remain pending owner decisions; no dedupe column, V20 migration, deletion, or automatic pruning is introduced.
+
 # 13. Audit Logs
 
 ## 13.1 `audit_logs`

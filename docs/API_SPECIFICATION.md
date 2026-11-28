@@ -750,16 +750,28 @@ REST is used for retrieving message history and related operations.
 
 The backend must verify conversation participation before returning messages or updating read state.
 
-# 13. Notification APIs
+# 13. Notification APIs (Stage 8.3 final contract)
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| GET | `/notifications` | Authenticated | Retrieve own notifications |
-| GET | `/notifications/unread-count` | Authenticated | Retrieve unread count |
-| PATCH | `/notifications/{notificationId}/read` | Owner | Mark notification as read |
-| PATCH | `/notifications/read-all` | Authenticated | Mark all own notifications as read |
+| GET | `/api/v1/notifications` | Any authenticated active account | Retrieve own notifications |
+| GET | `/api/v1/notifications/unread-count` | Any authenticated active account | Retrieve authoritative own unread count |
+| PATCH | `/api/v1/notifications/{notificationId}/read` | Notification owner | Mark one own notification as read |
+| PATCH | `/api/v1/notifications/read-all` | Any authenticated active account | Mark own unread notifications as read |
 
-Example response:
+PostgreSQL is authoritative. Recipient identity is resolved only from the trusted server-side session principal. `resourceType`/`resourceId` are informational polymorphic references and never grant access to the underlying resource. Administrators use these REST routes; they do not gain notification WebSocket access or private-chat access.
+
+## 13.1 Collection
+
+Query parameters:
+
+| Parameter | Default | Rule |
+|---|---|---|
+| `page` | `0` | Zero or greater |
+| `size` | `20` | `1`–`50` inclusive |
+| `isRead` | absent | Optional `true`/`false`; absent means all states |
+
+Ordering is fixed: `createdAt` descending, then notification `id` descending. Empty results return `data: []` with accurate zero metadata. Pagination metadata is a sibling of `data`; it is never nested inside the payload.
 
 ```json
 {
@@ -769,15 +781,60 @@ Example response:
       "id": "uuid",
       "type": "NEW_MESSAGE",
       "title": "New message",
-      "body": "You received a new property inquiry message.",
+      "body": "You have a new conversation message.",
       "resourceType": "CONVERSATION",
       "resourceId": "uuid",
       "isRead": false,
+      "readAt": null,
       "createdAt": "2026-11-06T10:30:00Z"
     }
-  ]
+  ],
+  "meta": {
+    "page": 0,
+    "size": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrevious": false
+  }
 }
 ```
+
+## 13.2 Unread count
+
+```json
+{ "success": true, "data": { "count": 7 } }
+```
+
+The count is computed from `notifications.recipient_id = principal.id AND is_read = false`. No account other than the authenticated recipient is consulted.
+
+## 13.3 Read-state mutations
+
+`PATCH /notifications/{notificationId}/read` returns `ApiResponse<NotificationResponse>`. A missing or foreign notification produces a generic `403` without revealing whether the identifier exists. Repeating the operation is idempotent: `is_read` remains `true` and the original `read_at` is preserved.
+
+`PATCH /notifications/read-all` returns `ApiResponse<{ "updatedCount": number }>`. It atomically updates unread notifications owned by the principal visible to the statement at its start. A notification committed after that statement begins remains unread; REST list/unread-count is authoritative for recovery. Repeated calls return `updatedCount: 0`.
+
+Reading a notification never changes a conversation read state, and reading a conversation never changes notification state.
+
+```json
+{ "success": true, "data": { "updatedCount": 3 } }
+```
+
+## 13.4 Errors, privacy, and limits
+
+Anonymous, inactive, or suspended accounts receive `401`; a foreign notification receives generic `403`; invalid pagination/filter values receive `400`; unsupported notification paths and methods are denied by the filter chain. All successful and error responses for these routes use `Cache-Control: no-store`. All four routes consume the existing `authenticated-api` rate-limit bucket; exhaustion returns `429` with `Retry-After`. No request parameter, header, or body may carry a recipient identity.
+
+## 13.5 Real-time notification events (Stage 8.3)
+
+The only approved notification destination is `/user/queue/notifications` over native WebSocket/STOMP at `/ws`. Events are minimal, generic, and contain no message body, transcript, sender identity, recipient identity, cookie, token, or credential. The event `type` field is deliberately named `eventType` to avoid confusion with the stored notification `type`, reported as `notificationType`.
+
+| `eventType` | Payload fields |
+|---|---|
+| `NOTIFICATION_CREATED` | `eventType`, `id`, `notificationType`, `title`, `resourceType`, `resourceId`, `isRead`, `createdAt` |
+| `NOTIFICATION_READ` | `eventType`, `id`, `isRead`, `readAt` |
+| `NOTIFICATIONS_READ_ALL` | `eventType`, `updatedCount`, `readAt` |
+
+Creation, individual-read, and bulk-read events are emitted to every authorized connection of the recipient derived from trusted server state. Read events are recovery hints only: REST list/unread-count remains authoritative. Publication happens only after the creating or read-state transaction commits; a publication failure is logged without content and never rolls back or misreports a committed mutation. Connectivity is not guaranteed and exactly-once network delivery is not claimed.
 
 # 14. Dashboard APIs (Stage 8.2 final contract)
 

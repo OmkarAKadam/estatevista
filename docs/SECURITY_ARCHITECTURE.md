@@ -1259,6 +1259,8 @@ Stage 6 clarification: all paths are under `/api/v1`; favorite batch state must 
 | PATCH | `/notifications/{notificationId}/read` | Owner | `recipient_id` from session | `401`, `403`, `404` |
 | PATCH | `/notifications/read-all` | Authenticated | Own only | `401` |
 
+Stage 8.3 implementation boundary: `SecurityConfig` declares exact GET/PATCH matchers for the four notification routes before a `/notifications/**` deny-all rule. Literal `unread-count` and `read-all` routes precede the variable notification-ID route. All four routes are `no-store`, consume the existing `authenticated-api` rate-limit bucket, and resolve the recipient from trusted session state only. Missing, foreign, or unauthorized notification IDs receive a generic `403`; inactive/suspended accounts receive `401`; no client identity field is accepted. ADMIN is authorized for these REST routes only and remains denied at the WebSocket handshake and subscription boundaries. Notification events use `/user/queue/notifications`, carry no message body or private content, and pass the existing Stage 7 CONNECT CSRF, exact-origin, session/account revalidation, subscription allowlist, final outbound authorization, and queued-frame revocation controls.
+
 #### 10.4.7 Dashboards and administration
 
 | Method | Endpoint | Allowed | Ownership / condition | Failure |

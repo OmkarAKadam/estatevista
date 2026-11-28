@@ -116,9 +116,41 @@ D-32 is resolved in favor of `GET /dashboard/admin`; `/admin/overview` is not im
 - The service layer must re-resolve the account from trusted database state, require `ACTIVE`, then require the exact platform role.
 - Buyer and agent services must use principal-scoped queries only. Administrator queries must be platform aggregates only.
 
-## 5. Owner permission provisioning and recovery requirements
+## 5. Stage 8.3 final notification contract and delegated technical decisions
 
-These requirements are authorized architecture for Stage 8.4; they are not implemented in Stage 8.2.
+These details finalize `S8-D05`–`S8-D07` under delegated technical discretion. They do not approve `S8-D08`, `S8-D09`, `S8-D14`, or any later-stage item.
+
+### 5.1 Owner-authorized boundary
+
+- REST is the authoritative notification source for every active authenticated role. There are exactly four routes: `GET /api/v1/notifications`, `GET /api/v1/notifications/unread-count`, `PATCH /api/v1/notifications/{notificationId}/read`, and `PATCH /api/v1/notifications/read-all`.
+- `/user/queue/notifications` is the only notification destination. Eligible BUYER and AGENT sessions receive secure real-time events through the existing Stage 7 transport; ADMIN remains REST-only and gains no private-chat access.
+- Only the already-implemented transactional `NEW_MESSAGE` notification is activated for real-time delivery. `NEW_INQUIRY`, `INQUIRY_STATUS_CHANGED`, `PROPERTY_ASSIGNED`, `PROPERTY_STATUS_CHANGED`, and `SYSTEM_NOTIFICATION` are potential categories only: no new trigger is implemented without exact approved rules, recipients, deduplication, and privacy boundaries.
+- Notification read state and conversation read state remain independent.
+
+### 5.2 Delegated technical contract
+
+| Item | Final decision and rationale |
+|---|---|
+| Pagination | Zero-based `page`, default `0`; `size` default `20`, maximum `50`; fixed sort `createdAt DESC, id DESC`. This matches existing bounded-list conventions and gives deterministic ties without a new cursor format. |
+| Filtering | Optional boolean `isRead`; absent means all states. It is the minimum approved read/unread filter and cannot select another recipient. |
+| Response shape | `success`, `data`, and `meta` are siblings for the collection; count, mark-one, and mark-all use fixed DTOs inside the standard success envelope. No raw entity is exposed. |
+| Read-state updates | Atomic conditional `UPDATE` with `coalesce(read_at, now)`. Repeated requests preserve the first timestamp and cannot overwrite a concurrent winner. Bulk read applies to unread rows visible when the statement begins; later commits remain unread and are recovered through REST. |
+| Logical identity | The notification `id` is the REST/event identity. For `NEW_MESSAGE`, the existing V19 `(conversation_id, sender_id, idempotency_key)` message uniqueness makes an exact retry create neither a second message nor a second notification. No new durable dedupe key is claimed. |
+| Event payloads | `NOTIFICATION_CREATED`, `NOTIFICATION_READ`, and `NOTIFICATIONS_READ_ALL` carry only the fields documented in API §13.5. The generic body is deliberately excluded from realtime events; REST remains authoritative. |
+| Publication timing | A publisher registers an after-commit callback when a transaction is active and otherwise publishes immediately. Failures are logged by exception class only and never affect the committed mutation. Exactly-once network delivery is not claimed. |
+| Multi-connection behavior | `convertAndSendToUser` routes to every authorized session of the trusted recipient. Read events are recovery hints; each connection can refetch REST state. |
+| Rate limiting | All four routes reuse the existing `authenticated-api` bucket. No notification-specific bucket is invented without approval. |
+| Resource references | `resourceType`/`resourceId` are informational; normal resource authorization still applies and is unchanged. |
+
+### 5.3 Explicit later-stage gates
+
+- `S8-D08` remains `PROPOSED — PENDING OWNER APPROVAL`. No dedupe table, unique key, V20 migration, or in-memory-only business deduplication claim is introduced. Existing transactional `NEW_MESSAGE` behavior is relied upon for exact message retries only.
+- `S8-D09` remains `PROPOSED — PENDING OWNER APPROVAL`. No deletion, pruning job, or retention cutoff is implemented; all historical notifications are preserved.
+- `S8-D14` and all Stage 8.4–8.6 decisions remain pending or gated as recorded above.
+
+## 6. Owner permission provisioning and recovery requirements
+
+These requirements are authorized architecture for Stage 8.4; they are not implemented in Stage 8.2 or Stage 8.3.
 
 - The owner capability is a permission attached to an authorized `ADMIN` account. No fourth role is added.
 - The permission cannot be self-granted through public registration or ordinary profile update.
@@ -127,16 +159,16 @@ These requirements are authorized architecture for Stage 8.4; they are not imple
 - Recovery requires owner-approved break-glass or multi-owner procedure. The final authorized owner cannot be removed, deactivated, or have the capability revoked while it is the last owner.
 - Any owner capability change must revoke affected HTTP/WebSocket sessions and must not weaken Stage 7 revocation guarantees.
 
-## 6. Decisions explicitly not made in this reconciliation
+## 7. Decisions explicitly not made in this reconciliation
 
 - Notification deduplication strategy and whether it requires durable storage or V20 (`S8-D08`).
 - Notification retention/pruning schedule (`S8-D09`).
 - Whether `lastLoginAt` capture is approved (`S8-D14`).
-- Concrete owner permission identifier, grant store, bootstrap mechanism, and recovery procedure (§5).
-- Stage 8.3 notification publisher/deep-link details beyond the approved generic-payload boundary.
+- Concrete owner permission identifier, grant store, bootstrap mechanism, and recovery procedure (§6).
+- Additional notification triggers and their exact recipients/privacy boundaries.
 - Stage 8.6 deployment-time session enforcement topology and P-12 production origins.
 
-## 7. Acceptance obligations preserved from prior stages
+## 8. Acceptance obligations preserved from prior stages
 
 - Stage 7 multi-tab behavior: no `BroadcastChannel` or `storage` synchronization is claimed; server-authoritative REST and logout/deactivation revocation remain the guarantees.
 - Original-agent reactivation: historical assignment remains immutable and its reactivation matrix remains a Stage 8 acceptance obligation.
@@ -144,7 +176,7 @@ These requirements are authorized architecture for Stage 8.4; they are not imple
 - Chat-specific private-state cleanup after session expiry remains open; generic 401 and logout/deactivation cleanup do not close it.
 - P-12 exact production hostnames, cookie topology, and WSS origins remain Stage 9 prerequisites.
 
-## 8. Approval ledger
+## 9. Approval ledger
 
 | ID | Owner decision | Implementation authorization |
 |---|---|---|
@@ -152,11 +184,11 @@ These requirements are authorized architecture for Stage 8.4; they are not imple
 | S8-D02 | Approved | Stage 8.2 authorized |
 | S8-D03 | Approved | Stage 8.2 authorized |
 | S8-D04 | Approved | Stage 8.2 authorized |
-| S8-D05 | Approved | Stage 8.3 only |
-| S8-D06 | Approved | Stage 8.3 only |
-| S8-D07 | Approved | Stage 8.3 only |
-| S8-D08 | Pending | Not authorized |
-| S8-D09 | Pending | Not authorized |
+| S8-D05 | Approved | Stage 8.3 REST only |
+| S8-D06 | Approved | Stage 8.3 secure publisher only |
+| S8-D07 | Approved | Stage 8.3 generic payloads only |
+| S8-D08 | Pending | Not authorized; no dedupe migration/key |
+| S8-D09 | Pending | Not authorized; no pruning/deletion |
 | S8-D10 | Approved | Stage 8.4 only |
 | S8-D11 | Approved | Stage 8.4 only |
 | S8-D12 | Approved | Stage 8.4 only |
@@ -164,10 +196,10 @@ These requirements are authorized architecture for Stage 8.4; they are not imple
 | S8-D14 | Pending | Not authorized |
 | S8-D15 | Approved | Stage 8.5 only |
 
-## 9. Entry gates for later sub-stages
+## 10. Entry gates for later sub-stages
 
-- Stage 8.3 requires owner decisions on `S8-D08` and `S8-D09` before dedupe, retention, general notification REST APIs, or publishers are implemented.
-- Stage 8.4 requires owner approval of §5 provisioning and recovery details before privileged account-management routes are implemented.
+- Stage 8.3 REST, publisher, and generic payloads are authorized by `S8-D05`–`S8-D07`; `S8-D08` and `S8-D09` gate only durable dedupe/V20 and retention/pruning respectively.
+- Stage 8.4 requires owner approval of §6 provisioning and recovery details before privileged account-management routes are implemented.
 - Stage 8.5 requires no new dashboard metrics beyond §4; presentation must render only returned fields.
 - Stage 8.6 requires deployment/session topology decisions; P-12 remains Stage 9.
 - Every later sub-stage must preserve Stage 6, Stage 7, and Stage 8.2 acceptance evidence unless an explicitly approved change invalidates a specific claim.
