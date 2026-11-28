@@ -100,6 +100,15 @@ public final class PropertyRateLimitFilter extends OncePerRequestFilter {
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/dashboard/agent"),
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/dashboard/admin")));
 
+    /** Stage 8.3 notifications reuse the same shared authenticated bucket. */
+    private static final RequestMatcher NOTIFICATION_API = new OrRequestMatcher(List.of(
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/notifications"),
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.GET, "/api/v1/notifications/unread-count"),
+            PathPatternRequestMatcher.pathPattern(HttpMethod.PATCH, "/api/v1/notifications/read-all"),
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.PATCH, "/api/v1/notifications/{notificationId}/read")));
+
     private static final RequestMatcher PROPERTY_MUTATION = new OrRequestMatcher(List.of(
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/properties"),
             PathPatternRequestMatcher.pathPattern(HttpMethod.PATCH, "/api/v1/properties/{propertyId}"),
@@ -175,7 +184,8 @@ public final class PropertyRateLimitFilter extends OncePerRequestFilter {
                 || INQUIRY_READ.matches(request)
                 || INQUIRY_STATUS_MUTATION.matches(request)
                 || CHAT_API.matches(request)
-                || DASHBOARD_READ.matches(request)) {
+                || DASHBOARD_READ.matches(request)
+                || NOTIFICATION_API.matches(request)) {
             return RateLimitService.SCOPE_AUTHENTICATED_API;
         }
         if (PUBLIC_SEARCH.matches(request)) {

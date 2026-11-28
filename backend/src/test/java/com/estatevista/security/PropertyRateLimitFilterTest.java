@@ -122,6 +122,29 @@ class PropertyRateLimitFilterTest {
     }
 
     @Test
+    void notificationRoutesUseAuthenticatedApiScopeAndServerDerivedPrincipal() throws Exception {
+        authenticate("agent-user-id", "ROLE_AGENT");
+        MockHttpServletRequest list = new MockHttpServletRequest(
+                "GET", "/api/v1/notifications");
+        list.setRemoteAddr(SOCKET_ADDRESS);
+        list.addHeader("X-User-Id", "spoofed-user");
+        filter.doFilter(list, new MockHttpServletResponse(), new MockFilterChain());
+
+        MockHttpServletRequest readAll = new MockHttpServletRequest(
+                "PATCH", "/api/v1/notifications/read-all");
+        readAll.setRemoteAddr(SOCKET_ADDRESS);
+        filter.doFilter(readAll, new MockHttpServletResponse(), new MockFilterChain());
+
+        MockHttpServletRequest readOne = new MockHttpServletRequest(
+                "PATCH", "/api/v1/notifications/11111111-1111-1111-1111-111111111111/read");
+        readOne.setRemoteAddr(SOCKET_ADDRESS);
+        filter.doFilter(readOne, new MockHttpServletResponse(), new MockFilterChain());
+
+        org.mockito.Mockito.verify(rateLimitService, org.mockito.Mockito.times(3)).acquire(
+                RateLimitService.SCOPE_AUTHENTICATED_API, "user:agent-user-id");
+    }
+
+    @Test
     void imageUploadIsLeftToTheExistingServiceLevelScope() throws Exception {
         authenticate("agent-user-id", "ROLE_AGENT");
         MockHttpServletRequest request = new MockHttpServletRequest(

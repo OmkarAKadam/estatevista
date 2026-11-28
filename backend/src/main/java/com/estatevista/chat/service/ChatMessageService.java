@@ -21,7 +21,10 @@ import com.estatevista.common.exception.ApiException;
 import com.estatevista.common.exception.ErrorCode;
 import com.estatevista.common.validation.UnknownFieldGuard;
 import com.estatevista.notification.entity.Notification;
+import com.estatevista.notification.event.NotificationContract;
+import com.estatevista.notification.event.NotificationEvent;
 import com.estatevista.notification.repository.NotificationRepository;
+import com.estatevista.notification.service.NotificationRealtimePublisher;
 import com.estatevista.user.entity.AccountStatus;
 import com.estatevista.user.entity.User;
 
@@ -55,6 +58,7 @@ public class ChatMessageService {
     private final ConversationService conversations;
     private final MessageRepository messages;
     private final NotificationRepository notifications;
+    private final NotificationRealtimePublisher notificationPublisher;
     private final AuditEventService audit;
     private final EntityManager entityManager;
     private final TransactionTemplate sendTemplate;
@@ -64,6 +68,7 @@ public class ChatMessageService {
             ConversationService conversations,
             MessageRepository messages,
             NotificationRepository notifications,
+            NotificationRealtimePublisher notificationPublisher,
             AuditEventService audit,
             EntityManager entityManager,
             PlatformTransactionManager transactionManager) {
@@ -71,6 +76,7 @@ public class ChatMessageService {
         this.conversations = conversations;
         this.messages = messages;
         this.notifications = notifications;
+        this.notificationPublisher = notificationPublisher;
         this.audit = audit;
         this.entityManager = entityManager;
         this.sendTemplate = new TransactionTemplate(transactionManager);
@@ -213,13 +219,16 @@ public class ChatMessageService {
     private void notifyOtherParticipant(Conversation conversation, UUID recipientId) {
         Notification notification = new Notification();
         notification.setRecipient(entityManager.getReference(User.class, recipientId));
-        notification.setType("NEW_MESSAGE");
-        notification.setTitle("New message");
+        notification.setType(NotificationContract.NEW_MESSAGE);
+        notification.setTitle(NotificationContract.NEW_MESSAGE_TITLE);
         notification.setBody("You have a new conversation message.");
-        notification.setResourceType("CONVERSATION");
+        notification.setResourceType(NotificationContract.CONVERSATION_RESOURCE);
         notification.setResourceId(conversation.getId());
         notification.setIsRead(false);
-        notifications.save(notification);
+        Notification persisted = notifications.saveAndFlush(notification);
+        // The publisher defers delivery until this transaction commits. A publish
+        // failure is non-fatal and REST retrieval remains the authoritative source.
+        notificationPublisher.publish(recipientId, NotificationEvent.created(persisted));
     }
 
     private static UUID otherParticipant(Conversation conversation, UUID senderId) {

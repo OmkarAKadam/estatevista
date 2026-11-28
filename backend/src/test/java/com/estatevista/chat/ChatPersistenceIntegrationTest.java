@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -32,6 +33,7 @@ import com.estatevista.chat.service.ChatMessageService;
 import com.estatevista.chat.service.ConversationService;
 import com.estatevista.common.exception.ApiException;
 import com.estatevista.common.exception.ErrorCode;
+import com.estatevista.notification.service.NotificationService;
 import com.estatevista.property.entity.ListingType;
 import com.estatevista.property.entity.Property;
 import com.estatevista.property.entity.PropertyCategory;
@@ -84,6 +86,7 @@ class ChatPersistenceIntegrationTest {
     @Autowired private ConversationReadStateRepository readStates;
     @Autowired private MessageRepository messageRepository;
     @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired private NotificationService notificationService;
 
     private UUID buyerId;
     private UUID agentId;
@@ -372,6 +375,40 @@ class ChatPersistenceIntegrationTest {
     }
 
     @Test
+    void sendCreatesOneGenericRecipientNotificationIndependentOfConversationReadState() {
+        UUID key = UUID.randomUUID();
+        ChatMessageService.SendResult original =
+                send(buyerId, "BUYER", "SECRET TRANSCRIPT CONTENT", key);
+
+        assertThat(countNotifications(agentId)).isEqualTo(1L);
+        assertThat(countNotifications(buyerId)).isZero();
+        String storedBody = jdbcTemplate.queryForObject(
+                "SELECT body FROM notifications WHERE recipient_id = ?", String.class, agentId);
+        assertThat(storedBody).isNotBlank().doesNotContain("SECRET TRANSCRIPT CONTENT");
+        String notificationId = jdbcTemplate.queryForObject(
+                "SELECT id::text FROM notifications WHERE recipient_id = ?", String.class, agentId);
+
+        send(buyerId, "BUYER", "SECRET TRANSCRIPT CONTENT", key);
+        assertThat(countNotifications(agentId)).isEqualTo(1L);
+
+        String readMessageIdBefore = readStateValue(agentId, "last_read_message_id");
+        String readAtBefore = readStateValue(agentId, "last_read_at");
+        notificationService.markRead(auth(agentId, "AGENT"), UUID.fromString(notificationId));
+        assertThat(readStateValue(agentId, "last_read_message_id")).isEqualTo(readMessageIdBefore);
+        assertThat(readStateValue(agentId, "last_read_at")).isEqualTo(readAtBefore);
+
+        Timestamp notificationReadAt = jdbcTemplate.queryForObject(
+                "SELECT read_at FROM notifications WHERE id = ?", Timestamp.class,
+                UUID.fromString(notificationId));
+        conversations.updateReadState(
+                auth(agentId, "AGENT"), conversationId,
+                readRequest(original.message().id()));
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT read_at FROM notifications WHERE id = ?", Timestamp.class,
+                UUID.fromString(notificationId))).isEqualTo(notificationReadAt);
+    }
+
+    @Test
     void concurrentDuplicateSendsPersistOneMessageAndOneAuditRow() throws Exception {
         UUID key = UUID.randomUUID();
         int workers = 8;
@@ -506,6 +543,21 @@ class ChatPersistenceIntegrationTest {
                 "SELECT COUNT(*) FROM audit_logs WHERE action = ? AND entity_id = ?",
                 Long.class, action, entityId);
         return count == null ? 0L : count;
+    }
+
+    private long countNotifications(UUID recipientId) {
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM notifications WHERE recipient_id = ?",
+                Long.class, recipientId);
+        return count == null ? 0L : count;
+    }
+
+    private String readStateValue(UUID userId, String column) {
+        Object value = jdbcTemplate.queryForObject("""
+                SELECT rs.%s FROM conversation_read_states rs
+                WHERE rs.conversation_id = ? AND rs.user_id = ?
+                """.formatted(column), Object.class, conversationId, userId);
+        return value == null ? null : String.valueOf(value);
     }
 
     private static User newUser(Role role, String label) {

@@ -157,6 +157,17 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/agent").hasRole("AGENT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/admin").hasRole("ADMIN")
                         .requestMatchers("/api/v1/dashboard/**").denyAll()
+                        // Stage 8.3 notifications: exact recipient-owned routes are
+                        // declared before the deny-all prefix. Literal routes precede
+                        // the variable notification-ID route.
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/notifications",
+                                "/api/v1/notifications/unread-count").authenticated()
+                        .requestMatchers(HttpMethod.PATCH,
+                                "/api/v1/notifications/read-all",
+                                "/api/v1/notifications/{notificationId}/read").authenticated()
+                        .requestMatchers("/api/v1/notifications",
+                                "/api/v1/notifications/**").denyAll()
                         // Stage 6.2 favorites: explicit BUYER-only surfaces. The
                         // literal batch status route precedes the variable one.
                         .requestMatchers(HttpMethod.GET, "/api/v1/favorites").hasRole("BUYER")

@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -14,6 +15,7 @@ import com.estatevista.authorization.PlatformRole;
 import com.estatevista.chat.entity.Message;
 import com.estatevista.chat.repository.ConversationRepository;
 import com.estatevista.chat.repository.MessageRepository;
+import com.estatevista.notification.event.NotificationContract;
 
 import org.springframework.stereotype.Component;
 
@@ -72,6 +74,13 @@ public final class OutboundDispatchAuthorizationService {
             "/user/queue/messages", "messages",
             "/user/queue/notifications", "notifications",
             "/user/queue/errors", "errors");
+    private static final Set<String> NOTIFICATION_CREATED_KEYS = Set.of(
+            "eventType", "id", "notificationType", "title", "resourceType",
+            "resourceId", "isRead", "createdAt");
+    private static final Set<String> NOTIFICATION_READ_KEYS = Set.of(
+            "eventType", "id", "isRead", "readAt");
+    private static final Set<String> NOTIFICATION_READ_ALL_KEYS = Set.of(
+            "eventType", "updatedCount", "readAt");
     private static final int MAX_AUDIT_KEYS = 512;
     private static final long AUDIT_COOLDOWN_MS = 30_000L;
 
@@ -147,6 +156,9 @@ public final class OutboundDispatchAuthorizationService {
         if ("messages".equals(queue)) {
             return authorizeChatEvent(boundary, record, account, frame.body(), destination);
         }
+        if ("notifications".equals(queue)) {
+            return authorizeNotificationEvent(boundary, record, frame.body(), destination);
+        }
         return Decision.allow();
     }
 
@@ -210,6 +222,45 @@ public final class OutboundDispatchAuthorizationService {
         if (!ack && event.get("content") != null
                 && !persisted.getContent().equals(event.get("content"))) {
             return drop(boundary, record, "MESSAGE_MISMATCH", destination);
+        }
+        return Decision.allow();
+    }
+
+    /**
+     * Final content boundary for notification frames. Notification events are
+     * fixed-shape hints; any unexpected field is dropped so private message
+     * content cannot be hidden in a legacy or malformed payload.
+     */
+    private Decision authorizeNotificationEvent(
+            Boundary boundary, ConnectionRecord record, String body, String destination) {
+        Map<String, Object> event = parseEvent(body);
+        if (event == null) {
+            return drop(boundary, record, "NOTIFICATION_EVENT_INVALID", destination);
+        }
+        String eventType = string(event.get("eventType"));
+        boolean valid = switch (eventType == null ? "" : eventType) {
+            case NotificationContract.EVENT_CREATED -> event.keySet().stream()
+                    .allMatch(NOTIFICATION_CREATED_KEYS::contains)
+                    && event.containsKey("createdAt")
+                    && uuid(event.get("id")) != null
+                    && uuid(event.get("resourceId")) != null
+                    && NotificationContract.NEW_MESSAGE.equals(event.get("notificationType"))
+                    && NotificationContract.NEW_MESSAGE_TITLE.equals(event.get("title"))
+                    && NotificationContract.CONVERSATION_RESOURCE.equals(event.get("resourceType"))
+                    && Boolean.FALSE.equals(event.get("isRead"));
+            case NotificationContract.EVENT_READ -> event.keySet().stream()
+                    .allMatch(NOTIFICATION_READ_KEYS::contains)
+                    && uuid(event.get("id")) != null
+                    && event.containsKey("readAt")
+                    && Boolean.TRUE.equals(event.get("isRead"));
+            case NotificationContract.EVENT_READ_ALL -> event.keySet().stream()
+                    .allMatch(NOTIFICATION_READ_ALL_KEYS::contains)
+                    && event.get("updatedCount") instanceof Number
+                    && event.containsKey("readAt");
+            default -> false;
+        };
+        if (!valid) {
+            return drop(boundary, record, "NOTIFICATION_EVENT_INVALID", destination);
         }
         return Decision.allow();
     }

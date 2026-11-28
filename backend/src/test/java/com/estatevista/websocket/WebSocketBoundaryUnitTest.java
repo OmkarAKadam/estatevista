@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -66,7 +67,7 @@ class WebSocketBoundaryUnitTest {
                     registry, validator, revocation, accounts, audit);
     private final ConversationRepository conversations = mock(ConversationRepository.class);
     private final MessageRepository messages = mock(MessageRepository.class);
-    private final ObjectMapper objectMapper = mock(ObjectMapper.class);
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final OutboundDispatchAuthorizationService authorization =
             new OutboundDispatchAuthorizationService(
                     registry, validator, accounts, conversations, messages, audit, objectMapper);
@@ -177,7 +178,7 @@ class WebSocketBoundaryUnitTest {
         Fixture fixture = fixture();
         registry.addSubscription(fixture.record(), "/user/queue/notifications", "sub-notes");
         Frame frame = new Frame(
-                "/user/queue/notifications", "sub-notes", "{\"type\":\"NEW_MESSAGE\"}");
+                "/user/queue/notifications", "sub-notes", validNotificationCreatedJson());
 
         Decision decision = authorization.authorize(Boundary.TRANSPORT, fixture.record(), frame);
 
@@ -191,7 +192,7 @@ class WebSocketBoundaryUnitTest {
         Fixture fixture = fixture();
         registry.addSubscription(fixture.record(), "/user/queue/notifications", "sub-notes");
         Frame frame = new Frame(
-                "/user/queue/notifications", "sub-notes", "{\"type\":\"NEW_MESSAGE\"}");
+                "/user/queue/notifications", "sub-notes", validNotificationCreatedJson());
 
         assertThat(authorization.authorize(Boundary.CHANNEL, fixture.record(), frame).reason())
                 .isNull();
@@ -203,6 +204,43 @@ class WebSocketBoundaryUnitTest {
         verify(audit).recordWebSocketSecurityEvent(
                 eq(fixture.userId()), eq(AuditEventService.ACTION_WS_AUTH_FAILURE),
                 eq("TRANSPORT_SUBSCRIPTION_MISSING"), eq("/user/queue/notifications"), any());
+    }
+
+    @Test
+    void finalBoundaryDropsNotificationFrameWithUnexpectedPrivateField() {
+        Fixture fixture = fixture();
+        registry.addSubscription(fixture.record(), "/user/queue/notifications", "sub-notes");
+        String leaked = validNotificationCreatedJson().replace(
+                "\"isRead\":false", "\"isRead\":false,\"body\":\"SECRET MESSAGE\"");
+        Frame frame = new Frame("/user/queue/notifications", "sub-notes", leaked);
+
+        Decision decision = authorization.authorize(Boundary.TRANSPORT, fixture.record(), frame);
+
+        assertThat(decision.outcome()).isEqualTo(Outcome.DROP);
+        assertThat(decision.reason()).isEqualTo("TRANSPORT_NOTIFICATION_EVENT_INVALID");
+        verify(audit).recordWebSocketSecurityEvent(
+                eq(fixture.userId()), eq(AuditEventService.ACTION_WS_AUTH_FAILURE),
+                eq("TRANSPORT_NOTIFICATION_EVENT_INVALID"), eq("/user/queue/notifications"), any());
+    }
+
+    @Test
+    void finalBoundaryDropsLegacyNotificationEventShape() {
+        Fixture fixture = fixture();
+        registry.addSubscription(fixture.record(), "/user/queue/notifications", "sub-notes");
+        Frame frame = new Frame(
+                "/user/queue/notifications", "sub-notes", "{\"type\":\"NEW_MESSAGE\"}");
+
+        assertThat(authorization.authorize(Boundary.CHANNEL, fixture.record(), frame).outcome())
+                .isEqualTo(Outcome.DROP);
+    }
+
+    private static String validNotificationCreatedJson() {
+        return """
+                {"eventType":"NOTIFICATION_CREATED","id":"%s","notificationType":"NEW_MESSAGE",
+                "title":"New message","resourceType":"CONVERSATION","resourceId":"%s",
+                "isRead":false,"createdAt":"%s"}
+                """.formatted(UUID.randomUUID(), UUID.randomUUID(), Instant.now().toString())
+                .replace("\n", "");
     }
 
     @Test

@@ -10,6 +10,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +22,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.estatevista.audit.AuditEventService;
 import com.estatevista.config.WebSocketSecurityProperties;
+import com.estatevista.notification.event.NotificationContract;
+import com.estatevista.notification.event.NotificationCreatedEvent;
+import com.estatevista.notification.event.NotificationEvent;
+import com.estatevista.notification.service.NotificationRealtimePublisher;
 import com.estatevista.security.RateLimitProperties;
 import com.estatevista.security.RateLimitService;
 
@@ -100,6 +105,9 @@ class WebSocketSecurityIntegrationTest {
 
     @Autowired
     private WebSocketSessionRevocationService revocation;
+
+    @Autowired
+    private NotificationRealtimePublisher notificationPublisher;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(TIMEOUT)
@@ -626,6 +634,104 @@ class WebSocketSecurityIntegrationTest {
     }
 
     @Test
+    void notificationEventReachesOnlyTheSubscribedRecipient() throws Exception {
+        Credentials recipient = newUser("notify-owner");
+        Credentials unrelated = newUser("notify-unrelated");
+        Connected ownerSocket = connectAndAuthenticate(recipient);
+        Connected unrelatedSocket = connectAndAuthenticate(unrelated);
+        try {
+            assertThat(ownerSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            assertThat(unrelatedSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            subscribeNotifications(ownerSocket);
+            subscribeNotifications(unrelatedSocket);
+            awaitNotificationSubscriptions(recipient.userId(), 1);
+            awaitNotificationSubscriptions(unrelated.userId(), 1);
+
+            UUID notificationId = UUID.randomUUID();
+            UUID conversationId = UUID.randomUUID();
+            notificationPublisher.publish(recipient.userId(), createdEvent(notificationId, conversationId));
+
+            String frame = awaitFrameContaining(ownerSocket, NotificationContract.EVENT_CREATED);
+            assertThat(frame).contains(notificationId.toString(), conversationId.toString());
+            assertThat(frame).doesNotContain("\"body\"", "senderId", "recipientId", "cookie", "token");
+            assertThat(unrelatedSocket.handler.frames.poll(1, TimeUnit.SECONDS)).isNull();
+        } finally {
+            ownerSocket.session.close();
+            unrelatedSocket.session.close();
+        }
+    }
+
+    @Test
+    void notificationEventReachesEveryAuthorizedConnectionOfTheRecipient() throws Exception {
+        Credentials recipient = newUser("notify-multi");
+        Credentials secondSession = newSession(recipient);
+        Connected first = connectAndAuthenticate(recipient);
+        Connected second = connectAndAuthenticate(secondSession);
+        try {
+            assertThat(first.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            assertThat(second.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            subscribeNotifications(first);
+            subscribeNotifications(second);
+            awaitNotificationSubscriptions(recipient.userId(), 2);
+
+            notificationPublisher.publish(
+                    recipient.userId(), NotificationEvent.readAll(2, Instant.now()));
+
+            assertThat(awaitFrameContaining(first, NotificationContract.EVENT_READ_ALL))
+                    .contains("\"updatedCount\":2");
+            assertThat(awaitFrameContaining(second, NotificationContract.EVENT_READ_ALL))
+                    .contains("\"updatedCount\":2");
+        } finally {
+            first.session.close();
+            second.session.close();
+        }
+    }
+
+    @Test
+    void revokedAndExpiredSessionsDoNotReceiveQueuedNotificationFrames() throws Exception {
+        Credentials revoked = newUser("notify-revoked");
+        Connected revokedSocket = connectAndAuthenticate(revoked);
+        try {
+            assertThat(revokedSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            subscribeNotifications(revokedSocket);
+            assertThat(revocation.revokeSession(
+                    sessionId(revoked.cookie()), WebSocketSessionRevocationService.REASON_LOGOUT))
+                    .isEqualTo(1);
+            assertThat(revokedSocket.handler.closed.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS).getCode())
+                    .isEqualTo(4003);
+            notificationPublisher.publish(revoked.userId(), createdEvent(UUID.randomUUID(), UUID.randomUUID()));
+            assertThat(revokedSocket.handler.frames.poll(1, TimeUnit.SECONDS)).isNull();
+        } finally {
+            revokedSocket.session.close();
+        }
+
+        Credentials expired = newUser("notify-expired");
+        Connected expiredSocket = connectAndAuthenticate(expired);
+        try {
+            assertThat(expiredSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            subscribeNotifications(expiredSocket);
+            long expiredAt = System.currentTimeMillis() - Duration.ofHours(1).toMillis();
+            jdbcTemplate.update(
+                    "UPDATE spring_session SET last_access_time = ?, expiry_time = ? WHERE session_id = ?",
+                    expiredAt, expiredAt, sessionId(expired.cookie()));
+            assertThat(revalidator.revalidateAll()).isGreaterThanOrEqualTo(1);
+            assertThat(expiredSocket.handler.closed.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS).getCode())
+                    .isEqualTo(4003);
+            notificationPublisher.publish(expired.userId(), createdEvent(UUID.randomUUID(), UUID.randomUUID()));
+            assertThat(expiredSocket.handler.frames.poll(1, TimeUnit.SECONDS)).isNull();
+        } finally {
+            expiredSocket.session.close();
+        }
+    }
+
+    @Test
+    void adminHandshakeRemainsForbiddenForNotificationDelivery() throws Exception {
+        Credentials admin = newUserWithRole("notify-admin", "ADMIN");
+        assertThatThrownBy(() -> openSocket(handshakeHeaders(admin.cookie(), ORIGIN)))
+                .hasMessageContaining("403");
+    }
+
+    @Test
     void websocketAuditPayloadsContainOnlySafeClassifications() throws Exception {
         Credentials user = newUser("audit");
         Connected connected = connect(user, user.cookie(), "invalid-token");
@@ -651,6 +757,55 @@ class WebSocketSecurityIntegrationTest {
             assertThat(row.payload()).doesNotContain(
                     user.csrfToken(), user.cookie(), user.userId().toString());
         }
+    }
+
+    private static void subscribeNotifications(Connected connected) throws Exception {
+        send(connected.session,
+                "SUBSCRIBE\nid:notes\ndestination:/user/queue/notifications\n\n\u0000");
+    }
+
+    private static NotificationCreatedEvent createdEvent(UUID notificationId, UUID conversationId) {
+        return new NotificationCreatedEvent(
+                NotificationContract.EVENT_CREATED,
+                notificationId,
+                NotificationContract.NEW_MESSAGE,
+                NotificationContract.NEW_MESSAGE_TITLE,
+                NotificationContract.CONVERSATION_RESOURCE,
+                conversationId,
+                false,
+                Instant.now());
+    }
+
+    private void awaitNotificationSubscriptions(UUID userId, int expectedCount)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + TIMEOUT.toNanos();
+        while (System.nanoTime() < deadline) {
+            long ready = registry.forUser(userId).stream()
+                    .filter(record -> record.subscriptions().contains("/user/queue/notifications"))
+                    .count();
+            if (ready >= expectedCount) {
+                return;
+            }
+            Thread.sleep(25);
+        }
+        throw new AssertionError("Notification subscription was not registered for " + userId);
+    }
+
+    private static String awaitFrameContaining(Connected connected, String needle)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + TIMEOUT.toNanos();
+        List<String> seen = new java.util.ArrayList<>();
+        String frame;
+        while ((frame = connected.handler.frames.poll(100, TimeUnit.MILLISECONDS)) != null) {
+            seen.add(frame);
+            if (frame.contains(needle)) {
+                return frame;
+            }
+            if (System.nanoTime() >= deadline) {
+                break;
+            }
+        }
+        throw new AssertionError("No STOMP frame containing " + needle + "; seen=" + seen);
     }
 
     private Connected connectAndAuthenticate(Credentials user) throws Exception {
