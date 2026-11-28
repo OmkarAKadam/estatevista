@@ -779,52 +779,64 @@ Example response:
 }
 ```
 
-# 14. Dashboard APIs
+# 14. Dashboard APIs (Stage 8.2 final contract)
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| GET | `/dashboard/buyer` | Buyer | Buyer dashboard data |
-| GET | `/dashboard/agent` | Agent | Agent dashboard data |
-| GET | `/dashboard/admin` | Admin | Administrator dashboard data |
+| GET | `/api/v1/dashboard/buyer` | `BUYER` only | Buyer dashboard data |
+| GET | `/api/v1/dashboard/agent` | `AGENT` only | Agent dashboard data |
+| GET | `/api/v1/dashboard/admin` | `ADMIN` only | Administrator dashboard data |
 
-Dashboard responses should contain aggregated information rather than requiring the frontend to make many separate requests.
+Success responses use `ApiResponse.success(data)` with `Cache-Control: no-store`. Anonymous requests return `401`; a valid session with the wrong role returns `403`; unlisted dashboard paths and non-GET methods are denied. All three routes consume the existing `authenticated-api` rate-limit bucket. Identity is derived only from the server-side session principal; no parameter, header, or body selects an account.
+
+Counters are all-time current-state counts. Recent-activity lists cover the trailing 90 days, contain at most 10 items, and are ordered by `occurredAt` descending then `eventId` descending. Status maps always include every recognized status with zero defaults. Active inquiries are statuses `NEW` or `IN_PROGRESS`. Only count/projection data is returned; no raw entity, transcript, message body, or unbounded collection is exposed.
 
 ### Buyer dashboard
 
-Potential data:
-
-- Favorite property count.
-- Recent favorites.
-- Inquiry count.
-- Active conversations.
-- Unread messages.
-- Recent notifications.
+| Field | Type | Definition |
+|---|---|---|
+| `savedProperties.total` | number | Favorites owned by the authenticated buyer. |
+| `savedProperties.published` | number | Subset whose current property status is `PUBLISHED`. |
+| `inquiries.total` | number | All inquiries submitted by the buyer. |
+| `inquiries.active` | number | Buyer inquiries in `NEW` or `IN_PROGRESS`. |
+| `inquiries.byStatus` | object | Counts for `NEW`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`. |
+| `conversations.total` | number | Conversations from immutable buyer assignment. |
+| `conversations.unreadMessages` | number | Visible messages from other participants after the buyer's read state; zero when no read state exists. |
+| `recentActivity` | array | Latest recipient-scoped generic notifications with `id`, `type`, `title`, `resourceType`, `resourceId`, `occurredAt`, `isRead`. Notification body is excluded. |
 
 ### Agent dashboard
 
-Potential data:
+| Field | Type | Definition |
+|---|---|---|
+| `assignedProperties.total` | number | Properties whose current `primaryAgent` is the authenticated agent. |
+| `assignedProperties.published` | number | Current-assigned properties in `PUBLISHED`. |
+| `assignedProperties.byStatus` | object | Current-assigned counts for all six recognized property statuses. |
+| `inquiries.total` | number | Inquiries whose immutable `assignedAgent` is the authenticated agent. |
+| `inquiries.active` | number | Historically assigned inquiries in `NEW` or `IN_PROGRESS`. |
+| `inquiries.byStatus` | object | Historically assigned inquiry counts for all four statuses. |
+| `conversations.total` | number | Conversations whose immutable `assignedAgent` is the authenticated agent. |
+| `conversations.unreadMessages` | number | Visible messages from other participants after the agent's read state; zero when no read state exists. |
+| `recentActivity` | array | Latest recipient-scoped generic notifications using the buyer activity fields. |
 
-- Assigned property count.
-- Published property count.
-- New inquiries.
-- Active conversations.
-- Unread messages.
-- Recent activity.
+Property reassignment changes only `assignedProperties`; it never rewrites historical inquiry or conversation assignment.
 
 ### Administrator dashboard
 
-Potential data:
+| Field | Type | Definition |
+|---|---|---|
+| `accounts.total` | number | All registered accounts. |
+| `accounts.byRole` | object | Counts for `BUYER`, `AGENT`, `ADMIN`. |
+| `accounts.byStatus` | object | Counts for `ACTIVE`, `INACTIVE`, `SUSPENDED`. |
+| `accounts.byRoleAndStatus` | object | Nested role-to-status counts with zero defaults. |
+| `properties.total` | number | All properties. |
+| `properties.byStatus` | object | Counts for all six recognized property statuses. |
+| `inquiries.total` | number | All inquiries. |
+| `inquiries.byStatus` | object | Counts for all four recognized inquiry statuses. |
+| `recentActivity` | array | Latest whitelisted audit rows with `id`, `action`, `entityType`, `entityId`, `occurredAt`. Only `PROPERTY_*` and `INQUIRY_STATUS_CHANGED` actions are included. |
 
-- Total users.
-- Total buyers.
-- Total agents.
-- Total properties.
-- Published properties.
-- Unavailable properties.
-- Inquiry statistics.
-- Recent platform activity.
+The administrator response contains no conversations, messages, message bodies, transcripts, participant identifiers, actor names/emails, JSON audit snapshots, or security audit events.
 
-Exact dashboard metrics will be finalized during Stage 8.
+D-32 is resolved in favor of `GET /api/v1/dashboard/admin`. The draft `/admin/overview` entry in §15 is not implemented or duplicated in Stage 8.2.
 
 # 15. Administrative APIs
 

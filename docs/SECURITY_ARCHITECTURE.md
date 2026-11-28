@@ -786,7 +786,7 @@ This section describes responsibilities, not code.
 | Concern | Configuration responsibility |
 |---|---|
 | Public matchers | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`; public `GET` property-discovery endpoints; static error routes |
-| Authenticated matchers | `/api/v1/auth/logout`, `/api/v1/auth/me`, `/api/v1/users/me/**`, `/api/v1/notifications/**`, `/api/v1/dashboard/**`, `/api/v1/favorites/**`, `/api/v1/inquiries/**`, `/api/v1/conversations/**`, `/api/v1/agents/me/**`, `/api/v1/properties/**` mutations |
+| Authenticated matchers | `/api/v1/auth/logout`, `/api/v1/auth/me`, `/api/v1/users/me/**`, `/api/v1/notifications/**`, exact dashboard GET routes (below), `/api/v1/favorites/**`, `/api/v1/inquiries/**`, `/api/v1/conversations/**`, `/api/v1/agents/me/**`, `/api/v1/properties/**` mutations |
 | Role matchers | `/api/v1/admin/**` → `ADMIN`; `/api/v1/agents/me/**` → `AGENT`; buyer-only mutations → `BUYER`; shared participant endpoints require an additional ownership check |
 | Deny by default | `anyRequest().authenticated()` or deny; every `permitAll` entry reviewed and justified |
 | Session policy | `IF_REQUIRED`; session fixation `changeSessionId`; cookie as above; Spring Session JDBC |
@@ -1268,6 +1268,8 @@ Stage 6 clarification: all paths are under `/api/v1`; favorite batch state must 
 | GET | `/dashboard/admin` | Admin | Platform aggregates | `401`, `403` |
 | GET | `/admin/overview` | Admin | Platform overview | `401`, `403` |
 | GET | `/admin/audit-logs` | Admin | Read-only; paginated | `401`, `403` |
+
+Stage 8.2 dashboard authorization uses exact GET matchers in the order `/dashboard/buyer` → `BUYER`, `/dashboard/agent` → `AGENT`, `/dashboard/admin` → `ADMIN`, followed by `denyAll()` for every other dashboard path. The service layer re-resolves the session principal, requires an `ACTIVE` account, and re-checks the exact role before querying. Buyer and agent aggregates are principal-scoped; administrator aggregates are platform-wide but limited to whitelisted property/inquiry audit actions and contain no private chat data. Responses are `no-store`, and the routes consume the existing `authenticated-api` rate-limit bucket.
 
 ### 10.5 Ownership and scoping rules
 
