@@ -4,6 +4,7 @@
  * a user is authorized for a backend operation.
  */
 
+import { initProtectedSessionLifecycle } from "./session-lifecycle.js";
 import { initializeSession, logout } from "./auth-service.js";
 import { overviewUrl } from "../dashboard/navigation.js";
 import { mountNotificationIndicator } from "../dashboard/notifications.js";
@@ -167,6 +168,7 @@ export function initAuthNavigation() {
     return;
   }
   navigationInitialized = true;
+  initProtectedSessionLifecycle();
 
   subscribe(renderAuthNavigation);
   window.addEventListener("pageshow", (event) => {

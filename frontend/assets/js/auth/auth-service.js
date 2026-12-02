@@ -16,7 +16,7 @@
  * storage or logged. The CSRF token lives only inside the shared API client.
  */
 
-import { ApiError, apiRequest, clearCsrfToken, ensureCsrfToken } from "../core/api.js";
+import { ApiError, apiRequest, clearCsrfToken, ensureCsrfToken, setUnauthorizedObserver } from "../core/api.js";
 import { runChatTeardowns } from "../chat/chat-lifecycle.js";
 import {
   getAuthRevision,
@@ -27,6 +27,33 @@ import {
 } from "./auth-state.js";
 
 let initializePromise = null;
+
+setUnauthorizedObserver((path) => {
+  const revision = getAuthRevision();
+  const eligible = path.startsWith("/") &&
+    !["/auth/login", "/auth/register", "/auth/reset-password", "/auth/csrf"].includes(path);
+  return () => {
+    if (!eligible) return;
+    // Let the request owner classify its own 401 before the global fallback.
+    setTimeout(() => {
+      if (getAuthRevision() === revision && getAuthState().user) clearSessionState();
+    }, 0);
+  };
+});
+
+export async function checkSession() {
+  const revision = getAuthRevision();
+  const previous = getAuthState().user;
+  try {
+    const user = await fetchCurrentUser();
+    if (getAuthRevision() !== revision) return "changed";
+    if (previous?.id !== user.id || previous.role !== user.role) setAuthenticated(user);
+    return "valid";
+  } catch (error) {
+    if (getAuthRevision() !== revision) return "changed";
+    return handleUnauthorized(error) ? "changed" : "unknown";
+  }
+}
 
 function requireUser(payload) {
   const user = payload && typeof payload === "object" ? payload.data : null;
@@ -210,6 +237,7 @@ export async function refreshCsrfToken() {
  * Intended for a `401` from another protected endpoint, not for logout.
  */
 export function clearSessionState() {
+  runChatTeardowns();
   clearCsrfToken();
   setAnonymous();
 }
