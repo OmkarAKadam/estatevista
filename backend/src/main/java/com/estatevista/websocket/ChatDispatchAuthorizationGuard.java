@@ -4,6 +4,7 @@ import com.estatevista.websocket.OutboundDispatchAuthorizationService.Boundary;
 import com.estatevista.websocket.OutboundDispatchAuthorizationService.Decision;
 import com.estatevista.websocket.OutboundDispatchAuthorizationService.Frame;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
  * channel entry point. Frames that survive both checks are still rechecked by
  * the authorized transport session after executor queueing.</p>
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Component
 public final class ChatDispatchAuthorizationGuard implements ChannelInterceptor {
 

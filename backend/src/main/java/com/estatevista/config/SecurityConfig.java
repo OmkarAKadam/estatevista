@@ -17,6 +17,7 @@ import com.estatevista.security.RateLimitService;
 import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -31,7 +32,6 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfException;
@@ -58,7 +58,9 @@ import org.springframework.web.filter.CorsFilter;
  * this handler without changing the generic error response.</p>
  */
 @Configuration
+@org.springframework.context.annotation.Import(SecurityInfrastructureConfig.class)
 @EnableWebSecurity
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class SecurityConfig {
 
     private final ObjectMapper objectMapper;
@@ -78,16 +80,6 @@ public class SecurityConfig {
         this.accountAuthorizationService = accountAuthorizationService;
         this.auditEventService = auditEventService;
         this.rateLimitService = rateLimitService;
-    }
-
-    @Bean
-    public SecurityContextRepository securityContextRepository() {
-        return new HttpSessionSecurityContextRepository();
-    }
-
-    @Bean
-    public CsrfTokenRepository csrfTokenRepository() {
-        return new SecureCsrfTokenRepository();
     }
 
     @Bean
@@ -111,6 +103,8 @@ public class SecurityConfig {
 
         PathPatternRequestMatcher registrationPost = PathPatternRequestMatcher.pathPattern(
                 HttpMethod.POST, "/api/v1/auth/register");
+        PathPatternRequestMatcher activationPost = PathPatternRequestMatcher.pathPattern(
+                HttpMethod.POST, "/api/v1/auth/reset-password");
 
         List<String> allowedOrigins = AllowedOrigins.requireExplicit(
                 appProperties.cors().allowedOrigins(), "app.cors.allowed-origins");
@@ -145,6 +139,7 @@ public class SecurityConfig {
                                 "camera=(), microphone=(), geolocation=()")))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(registrationPost).permitAll()
+                        .requestMatchers(activationPost).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
@@ -215,6 +210,20 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/admin/inquiries")
                                 .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, appProperties.websocket().endpoint()).authenticated()
+                        // Stage 8.4 privileged account management: exact ADMIN
+                        // routes precede the broader admin prefix. The service
+                        // layer independently revalidates PLATFORM_OWNER.
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/admin/users",
+                                "/api/v1/admin/users/{userId}").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/users",
+                                "/api/v1/admin/users/{userId}/activation").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH,
+                                "/api/v1/admin/users/{userId}",
+                                "/api/v1/admin/users/{userId}/status",
+                                "/api/v1/admin/users/{userId}/role",
+                                "/api/v1/admin/users/{userId}/owner").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/admin/users", "/api/v1/admin/users/**").denyAll()
                         // Stage 4.3: method-specific assignment route must be
                         // evaluated before the broader admin prefix matcher.
                         .requestMatchers(HttpMethod.PATCH,

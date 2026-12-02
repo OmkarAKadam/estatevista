@@ -3,6 +3,7 @@ package com.estatevista.audit;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.UUID;
 
 import com.estatevista.audit.entity.AuditLog;
@@ -69,6 +70,14 @@ public class AuditEventService {
     public static final String ACTION_MESSAGE_CREATE = "MESSAGE_CREATE";
     public static final String ACTION_MESSAGE_REJECTED = "MESSAGE_REJECTED";
     public static final String ACTION_READ_STATE_UPDATE = "READ_STATE_UPDATE";
+    public static final String ACTION_ACCOUNT_CREATE = "ACCOUNT_CREATE";
+    public static final String ACTION_ACCOUNT_PROFILE_UPDATE = "ACCOUNT_PROFILE_UPDATE";
+    public static final String ACTION_ACCOUNT_STATUS_CHANGED = "ACCOUNT_STATUS_CHANGED";
+    public static final String ACTION_ACCOUNT_ROLE_CHANGED = "ACCOUNT_ROLE_CHANGED";
+    public static final String ACTION_ACCOUNT_OWNER_CHANGED = "ACCOUNT_OWNER_CHANGED";
+    public static final String ACTION_ACCOUNT_ACTIVATION = "ACCOUNT_ACTIVATION";
+    public static final String ACTION_OPERATOR_OWNER_GRANT = "OPERATOR_OWNER_GRANT";
+    public static final String ACTION_ACCOUNT_OPERATION_REJECTED = "ACCOUNT_OPERATION_REJECTED";
 
     private static final Logger log = LoggerFactory.getLogger(AuditEventService.class);
     private static final String AUDITED_ATTRIBUTE_PREFIX =
@@ -305,6 +314,88 @@ public class AuditEventService {
     }
 
     /**
+     * Records a successful privileged account creation inside the caller's
+     * transaction. The activation token is never accepted by this method.
+     */
+    public void recordManagedAccountCreatedInTransaction(
+            UUID targetId, UUID actorId, String role, String status, boolean owner) {
+        String after = "{\"outcome\":\"SUCCESS\",\"role\":" + jsonToken(role)
+                + ",\"status\":" + jsonToken(status)
+                + ",\"owner\":" + owner + "}";
+        writeInCurrentTransaction(ACTION_ACCOUNT_CREATE, "USER", targetId, actorId, after);
+    }
+
+    /**
+     * Records a managed profile update by changed field name only. Personal
+     * values (names, phone, email) are deliberately not persisted in audit data.
+     */
+    public void recordManagedAccountProfileUpdatedInTransaction(
+            UUID targetId, UUID actorId, Collection<String> changedFields) {
+        String after = "{\"outcome\":\"SUCCESS\",\"fields\":" + jsonTokenArray(changedFields) + "}";
+        writeInCurrentTransaction(
+                ACTION_ACCOUNT_PROFILE_UPDATE, "USER", targetId, actorId, after);
+    }
+
+    /** Records an accepted account-status transition with before/after names. */
+    public void recordAccountStatusChangedInTransaction(
+            UUID targetId, UUID actorId, String fromStatus, String toStatus) {
+        String before = "{\"outcome\":\"SUCCESS\",\"status\":" + jsonToken(fromStatus) + "}";
+        String after = "{\"outcome\":\"SUCCESS\",\"status\":" + jsonToken(toStatus) + "}";
+        writeInCurrentTransaction(
+                ACTION_ACCOUNT_STATUS_CHANGED, "USER", targetId, actorId, before, after);
+    }
+
+    /** Records an accepted account-role transition with before/after names. */
+    public void recordAccountRoleChangedInTransaction(
+            UUID targetId, UUID actorId, String fromRole, String toRole) {
+        String before = "{\"outcome\":\"SUCCESS\",\"role\":" + jsonToken(fromRole) + "}";
+        String after = "{\"outcome\":\"SUCCESS\",\"role\":" + jsonToken(toRole) + "}";
+        writeInCurrentTransaction(
+                ACTION_ACCOUNT_ROLE_CHANGED, "USER", targetId, actorId, before, after);
+    }
+
+    /** Records an owner-capability grant or revocation with before/after state. */
+    public void recordOwnerCapabilityChangedInTransaction(
+            UUID targetId, UUID actorId, boolean beforeOwner, boolean afterOwner) {
+        String before = "{\"outcome\":\"SUCCESS\",\"owner\":" + beforeOwner + "}";
+        String after = "{\"outcome\":\"SUCCESS\",\"owner\":" + afterOwner + "}";
+        writeInCurrentTransaction(
+                ACTION_ACCOUNT_OWNER_CHANGED, "USER", targetId, actorId, before, after);
+    }
+
+    public void recordActivationReissuedInTransaction(UUID targetId, UUID actorId) {
+        writeInCurrentTransaction("ACTIVATION_REISSUE", "USER", targetId, actorId,
+                "{\"outcome\":\"SUCCESS\"}");
+    }
+
+    /** Records a successful purpose-scoped account activation. */
+    public void recordAccountActivatedInTransaction(UUID targetId) {
+        String before = "{\"outcome\":\"SUCCESS\",\"status\":\"INACTIVE\"}";
+        String after = "{\"outcome\":\"SUCCESS\",\"status\":\"ACTIVE\"}";
+        writeInCurrentTransaction(
+                ACTION_ACCOUNT_ACTIVATION, "USER", targetId, targetId, before, after);
+    }
+
+    /** Records an operator bootstrap or recovery grant. No token is accepted. */
+    public void recordOperatorOwnerGrantInTransaction(
+            UUID targetId, String mode) {
+        String after = "{\"outcome\":\"SUCCESS\",\"owner\":true,\"mode\":" + jsonToken(mode) + "}";
+        writeInCurrentTransaction(ACTION_OPERATOR_OWNER_GRANT, "USER", targetId, null, after);
+    }
+
+    /**
+     * Records a rejected security-sensitive account operation. Only a fixed
+     * operation name and a coarse reason are stored; no password, token, email,
+     * or request body is accepted.
+     */
+    public void recordAccountOperationRejected(
+            UUID actorId, UUID targetId, String operation, String reason) {
+        String payload = "{\"outcome\":\"REJECTED\",\"operation\":" + jsonToken(operation)
+                + ",\"reason\":" + jsonToken(reason) + "}";
+        write(ACTION_ACCOUNT_OPERATION_REJECTED, "USER", targetId, actorId, payload, null);
+    }
+
+    /**
      * Records one authentication rate-limit rejection. The raw identity is
      * deliberately not passed here; only the internal scope is stored.
      */
@@ -417,10 +508,20 @@ public class AuditEventService {
             UUID entityId,
             UUID actorId,
             String afterData) {
+        writeInCurrentTransaction(action, entityType, entityId, actorId, null, afterData);
+    }
+
+    private void writeInCurrentTransaction(
+            String action,
+            String entityType,
+            UUID entityId,
+            UUID actorId,
+            String beforeData,
+            String afterData) {
         // saveAndFlush makes an audit failure roll back the caller's metadata and
         // outbox transaction instead of leaving a silent divergence.
         auditLogRepository.saveAndFlush(buildEntry(
-                action, entityType, entityId, actorId, null, afterData, null));
+                action, entityType, entityId, actorId, beforeData, afterData, null));
     }
 
     private AuditLog buildEntry(
@@ -457,6 +558,22 @@ public class AuditEventService {
             return "\"UNKNOWN\"";
         }
         return "\"" + value + "\"";
+    }
+
+    private static String jsonTokenArray(Collection<String> values) {
+        if (values == null || values.isEmpty()) {
+            return "[]";
+        }
+        StringBuilder result = new StringBuilder("[");
+        boolean first = true;
+        for (String value : values) {
+            if (!first) {
+                result.append(',');
+            }
+            result.append(jsonToken(value));
+            first = false;
+        }
+        return result.append(']').toString();
     }
 
     private static boolean markAudited(HttpServletRequest request, String event) {

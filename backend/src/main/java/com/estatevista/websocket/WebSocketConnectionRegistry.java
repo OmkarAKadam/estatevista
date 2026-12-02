@@ -11,6 +11,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import com.estatevista.authorization.PlatformRole;
 import com.estatevista.config.WebSocketSecurityProperties;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.WebSocketSession;
@@ -25,6 +26,7 @@ import org.springframework.web.socket.WebSocketSession;
  * transport is closed, so an outbound dispatch either completes first or is
  * suppressed.</p>
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Component
 public final class WebSocketConnectionRegistry {
 

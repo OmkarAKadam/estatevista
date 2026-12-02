@@ -50,6 +50,9 @@ app:
     admin-mutation:
       max-attempts: 1000
       window-seconds: 60
+    account-activation:
+      max-attempts: 1000
+      window-seconds: 900
     favorite-mutation:
       max-attempts: 1000
       window-seconds: 60

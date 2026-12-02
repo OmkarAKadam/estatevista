@@ -6,6 +6,8 @@ import com.estatevista.notification.event.NotificationEvent;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -29,6 +31,13 @@ public final class NotificationRealtimePublisher {
 
     private final SimpMessagingTemplate messaging;
 
+    /** Operator bootstrap/recovery mode has no STOMP broker; delivery is skipped. */
+    @Autowired
+    public NotificationRealtimePublisher(ObjectProvider<SimpMessagingTemplate> messagingProvider) {
+        this(messagingProvider.getIfAvailable());
+    }
+
+    /** Constructor retained for isolated publisher tests. */
     public NotificationRealtimePublisher(SimpMessagingTemplate messaging) {
         this.messaging = messaging;
     }
@@ -51,6 +60,9 @@ public final class NotificationRealtimePublisher {
     }
 
     private void deliver(UUID recipientId, NotificationEvent event) {
+        if (messaging == null) {
+            return;
+        }
         try {
             messaging.convertAndSendToUser(recipientId.toString(), DESTINATION, event);
         } catch (RuntimeException exception) {

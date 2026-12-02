@@ -11,6 +11,7 @@ import com.estatevista.authorization.AccountAuthorizationService;
 import com.estatevista.authorization.AuthenticatedAccount;
 import com.estatevista.authorization.PlatformRole;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Component;
  * live connection state immediately before dispatch; a failed recheck drops
  * the frame and records a redacted security event without message content.
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Component
 public final class WebSocketOutboundAuthorizationInterceptor implements ChannelInterceptor {
 

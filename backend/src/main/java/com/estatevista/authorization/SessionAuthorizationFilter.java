@@ -43,7 +43,7 @@ public final class SessionAuthorizationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof SessionAuthenticationToken) {
+        if (authentication instanceof SessionAuthenticationToken sessionToken) {
             Optional<AuthenticatedAccount> account = accountAuthorizationService.resolve(authentication);
             if (account.isEmpty()) {
                 SecurityContextHolder.clearContext();
@@ -52,7 +52,7 @@ public final class SessionAuthorizationFilter extends OncePerRequestFilter {
             } else {
                 AuthenticatedAccount current = account.get();
                 Authentication refreshed = new SessionAuthenticationToken(
-                        current.id().toString(), current.authorities());
+                        current.id().toString(), current.authorities(), sessionToken.lifecycleRevision());
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
                 context.setAuthentication(refreshed);
                 SecurityContextHolder.setContext(context);

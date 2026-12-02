@@ -155,7 +155,7 @@ public class AuthController {
         }
 
         SessionAuthenticationToken authentication =
-                new SessionAuthenticationToken(account.id().toString(), account.authorities());
+                new SessionAuthenticationToken(account.id().toString(), account.authorities(), user.lifecycleRevision());
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);

@@ -3,6 +3,7 @@ package com.estatevista.config;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.scheduling.TaskScheduler;
 
 import com.estatevista.authorization.StompAuthorizationInterceptor;
@@ -29,6 +30,7 @@ import org.springframework.web.socket.config.annotation.WebSocketTransportRegist
  * inbound CONNECT/SUBSCRIBE/SEND boundary, the final outbound authorization
  * boundary, authoritative session lifecycle checks and bounded limits.</p>
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {

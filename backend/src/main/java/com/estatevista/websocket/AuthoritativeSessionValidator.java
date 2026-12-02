@@ -11,6 +11,7 @@ import com.estatevista.authorization.PlatformRole;
 import com.estatevista.config.SecureCsrfTokenRepository;
 import com.estatevista.config.WebSocketSecurityProperties;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Service;
  * use a short-lived positive-result cache. Destruction events are never used
  * as the authority. A repository failure always fails closed.</p>
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Service
 public final class AuthoritativeSessionValidator {
 

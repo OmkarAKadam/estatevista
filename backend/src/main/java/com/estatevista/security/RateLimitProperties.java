@@ -24,6 +24,7 @@ public class RateLimitProperties {
     private Limit propertyDetail = new Limit(300, 60);
     private Limit authenticatedApi = new Limit(300, 60);
     private Limit adminMutation = new Limit(60, 60);
+    private Limit accountActivation = new Limit(10, 900);
     private Limit favoriteMutation = new Limit(60, 60);
     private Limit inquirySubmissionBurst = new Limit(5, 60);
     private Limit inquirySubmissionSustained = new Limit(30, 3600);
@@ -101,6 +102,14 @@ public class RateLimitProperties {
 
     public void setFavoriteMutation(Limit favoriteMutation) {
         this.favoriteMutation = favoriteMutation;
+    }
+
+    public Limit getAccountActivation() {
+        return accountActivation;
+    }
+
+    public void setAccountActivation(Limit accountActivation) {
+        this.accountActivation = accountActivation;
     }
 
     public Limit getInquirySubmissionBurst() {

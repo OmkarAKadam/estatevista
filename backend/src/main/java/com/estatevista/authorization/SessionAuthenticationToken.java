@@ -18,8 +18,20 @@ public final class SessionAuthenticationToken extends UsernamePasswordAuthentica
 
     private static final long serialVersionUID = 1L;
 
+    private final long lifecycleRevision;
+
     public SessionAuthenticationToken(
             String principal, Collection<? extends GrantedAuthority> authorities) {
+        this(principal, authorities, 0);
+    }
+
+    public SessionAuthenticationToken(String principal,
+            Collection<? extends GrantedAuthority> authorities, long lifecycleRevision) {
         super(principal, null, authorities);
+        this.lifecycleRevision = lifecycleRevision;
+    }
+
+    public long lifecycleRevision() {
+        return lifecycleRevision;
     }
 }

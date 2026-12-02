@@ -20,6 +20,7 @@ import com.estatevista.config.AllowedOrigins;
 import com.estatevista.config.AppProperties;
 import com.estatevista.config.WebSocketSecurityProperties;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -30,6 +31,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 /** Protected inbound STOMP boundary: CONNECT CSRF, session and frame authorization. */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Component
 public final class WebSocketSecurityInterceptor implements ChannelInterceptor {
 

@@ -1,5 +1,6 @@
 package com.estatevista.auth;
 
+import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -105,9 +106,9 @@ public class AuthService {
                 user.getAccountStatus().name());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthenticatedUserResponse authenticate(LoginRequest request) {
-        var verified = credentialVerificationService.verify(request.getEmail(), request.getPassword());
+        var verified = credentialVerificationService.verifyForLogin(request.getEmail(), request.getPassword());
         if (verified.isEmpty()) {
             throw invalidCredentials();
         }
@@ -119,7 +120,12 @@ public class AuthService {
 
         User user = userRepository.findById(account.id())
                 .orElseThrow(AuthService::invalidCredentials);
-        return toAuthenticatedUser(user);
+        // S8-D14: only a fully verified ACTIVE account reaches this point. The
+        // timestamp is server-owned; failed logins never update it.
+        user.setLastLoginAt(Instant.now());
+        userRepository.save(user);
+        long lifecycleRevision = userRepository.accountLifecycleRevision(user.getId());
+        return toAuthenticatedUser(user, lifecycleRevision);
     }
 
     @Transactional(readOnly = true)
@@ -128,7 +134,7 @@ public class AuthService {
         if (user.getAccountStatus() != AccountStatus.ACTIVE) {
             throw unauthorized();
         }
-        return toAuthenticatedUser(user);
+        return toAuthenticatedUser(user, 0);
     }
 
     private User requireAuthenticatedUser(Authentication authentication) {
@@ -146,7 +152,7 @@ public class AuthService {
         return userRepository.findById(userId).orElseThrow(AuthService::unauthorized);
     }
 
-    private static AuthenticatedUserResponse toAuthenticatedUser(User user) {
+    private static AuthenticatedUserResponse toAuthenticatedUser(User user, long lifecycleRevision) {
         String roleName = user.getRole() == null ? null : user.getRole().getName();
         String status = user.getAccountStatus() == null ? null : user.getAccountStatus().name();
         return new AuthenticatedUserResponse(
@@ -155,7 +161,8 @@ public class AuthService {
                 user.getLastName(),
                 user.getEmail(),
                 roleName,
-                status);
+                status,
+                lifecycleRevision);
     }
 
     private static ApiException invalidCredentials() {

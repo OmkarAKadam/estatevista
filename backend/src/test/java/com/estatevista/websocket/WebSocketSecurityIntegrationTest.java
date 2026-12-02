@@ -109,6 +109,9 @@ class WebSocketSecurityIntegrationTest {
     @Autowired
     private NotificationRealtimePublisher notificationPublisher;
 
+    @Autowired
+    private com.estatevista.admin.service.OperatorAccountService operatorAccounts;
+
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(TIMEOUT)
             .build();
@@ -124,6 +127,239 @@ class WebSocketSecurityIntegrationTest {
         for (WebSocketConnectionRegistry.ConnectionRecord record : List.copyOf(registry.all())) {
             revocation.revokeConnection(record, WebSocketSessionRevocationService.REASON_SESSION_REVOKED);
         }
+    }
+
+    @Test
+    void ownerLifecycleRevokesPersistedSessionsAndConnectedTransports() throws Exception {
+        var initialOne = CompletableFuture.supplyAsync(this::bootstrapForLifecycleTest);
+        var initialTwo = CompletableFuture.supplyAsync(this::bootstrapForLifecycleTest);
+        var bootstraps = java.util.stream.Stream.of(initialOne.get(15, TimeUnit.SECONDS),
+                initialTwo.get(15, TimeUnit.SECONDS)).filter(java.util.Objects::nonNull).toList();
+        assertThat(bootstraps).hasSize(1);
+        var operator = bootstraps.getFirst();
+        var pending = new Credentials(operator.accountId(), null, null, operator.email());
+        UUID agentId = null;
+        UUID adminId = null;
+        UUID provisionedAdminId = null;
+        try {
+            jdbcTemplate.update("""
+                    update account_action_tokens set created_at = now() - interval '74 hours',
+                        expires_at = now() - interval '2 hours' where user_id = ?
+                    """, pending.userId());
+            assertThat(activateAccount(operator.rawActivationToken())).isEqualTo(400);
+            var replacement = operatorAccounts.reissue(pending.email());
+            assertThat(activateAccount(operator.rawActivationToken())).isEqualTo(400);
+            var first = CompletableFuture.supplyAsync(() -> activateUnchecked(replacement.rawActivationToken()));
+            var second = CompletableFuture.supplyAsync(() -> activateUnchecked(replacement.rawActivationToken()));
+            assertThat(List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(200, 400);
+            var owner = newSession(pending);
+            var unrelated = newUser("stage84-unrelated");
+            assertThat(getRequest("/api/v1/admin/users", null).statusCode()).isEqualTo(401);
+            assertThat(managedRequest(unrelated, "GET", "", null).statusCode()).isEqualTo(403);
+            var ordinaryAdmin = newUserWithRole("stage84-admin", "ADMIN");
+            assertThat(managedRequest(ordinaryAdmin, "GET", "", null).statusCode()).isEqualTo(403);
+            var listed = managedRequest(owner, "GET", "?role=ADMIN&status=ACTIVE&size=1", null);
+            assertThat(listed.statusCode()).isEqualTo(200);
+            assertThat(listed.headers().firstValue("Cache-Control")).contains("no-store");
+            assertThat(objectMapper.readTree(listed.body()).path("data").size()).isEqualTo(1);
+            assertThat(getRequest("/api/v1/admin/users?size=101", owner).statusCode()).isEqualTo(400);
+            assertThat(getRequest("/api/v1/admin/users?q=unmatched-stage84", owner).body())
+                    .contains("\"data\":[]");
+
+            String adminRequest = """
+                    {"role":"ADMIN","firstName":"New","lastName":"Administrator",
+                    "email":"%s","currentPassword":"%s"}
+                    """.formatted("admin-" + UUID.randomUUID() + "@example.com", PASSWORD);
+            var createAdminOne = CompletableFuture.supplyAsync(() -> createManagedUnchecked(owner, adminRequest));
+            var createAdminTwo = CompletableFuture.supplyAsync(() -> createManagedUnchecked(owner, adminRequest));
+            var duplicateResults = List.of(createAdminOne.get(15, TimeUnit.SECONDS),
+                    createAdminTwo.get(15, TimeUnit.SECONDS));
+            assertThat(duplicateResults.stream().map(HttpResponse::statusCode).toList())
+                    .containsExactlyInAnyOrder(201, 409);
+            var adminCreated = duplicateResults.stream().filter(response -> response.statusCode() == 201)
+                    .findFirst().orElseThrow();
+            provisionedAdminId = UUID.fromString(objectMapper.readTree(adminCreated.body()).path("data")
+                    .path("account").path("id").asText());
+
+            String agentEmail = "agent-" + UUID.randomUUID() + "@example.com";
+            var created = managedRequest(owner, "POST", "", """
+                    {"role":"AGENT","firstName":"Field","lastName":"Agent","email":"%s",
+                    "agencyName":"Agency","currentPassword":"%s"}
+                    """.formatted(agentEmail, PASSWORD));
+            assertThat(created.statusCode()).isEqualTo(201);
+            var createdData = objectMapper.readTree(created.body()).path("data");
+            agentId = UUID.fromString(createdData.path("account").path("id").asText());
+            String item = "/" + agentId;
+            String profile = "{\"firstName\":\"Revised\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item, profile).statusCode()).isEqualTo(200);
+            String forbiddenProfile = "{\"owner\":null,\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item, forbiddenProfile).statusCode()).isEqualTo(400);
+            assertThat(managedRequest(owner, "PATCH", item,
+                    profile.replace(PASSWORD, "wrong-test-password")).statusCode()).isEqualTo(403);
+            var detail = managedRequest(owner, "GET", item, null);
+            assertThat(detail.body()).doesNotContain("activationToken", "passwordHash").contains("Revised");
+            assertThat(validator.sessionsForPrincipal(agentId.toString())).isEmpty();
+            assertThat(jdbcTemplate.queryForObject(
+                    "select count(*) from agent_profiles where user_id = ?", Long.class, agentId)).isEqualTo(1L);
+            String enable = "{\"status\":\"ACTIVE\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item + "/status", enable).statusCode()).isEqualTo(409);
+            var rotated = managedRequest(owner, "POST", item + "/activation",
+                    "{\"currentPassword\":\"%s\"}".formatted(PASSWORD));
+            assertThat(rotated.statusCode()).isEqualTo(200);
+            assertThat(activateAccount(createdData.path("activationToken").asText())).isEqualTo(400);
+            assertThat(activateAccount(objectMapper.readTree(rotated.body()).path("data")
+                    .path("activationToken").asText())).isEqualTo(200);
+            var sessionOne = newSession(new Credentials(agentId, null, null, agentEmail));
+            var sessionTwo = newSession(sessionOne);
+            var socketOne = connectAndAuthenticate(sessionOne);
+            var socketTwo = connectAndAuthenticate(sessionTwo);
+            assertThat(socketOne.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            assertThat(socketTwo.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            String disable = "{\"status\":\"INACTIVE\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item + "/status", disable).statusCode()).isEqualTo(200);
+            assertRevokedOrRejected(socketOne);
+            assertRevokedOrRejected(socketTwo);
+            assertThat(validator.sessionsForPrincipal(agentId.toString())).isEmpty();
+            assertThat(managedRequest(owner, "PATCH", item + "/status", enable).statusCode()).isEqualTo(200);
+            assertThat(getMe(sessionOne).statusCode()).isEqualTo(401);
+            assertThat(getMe(sessionTwo).statusCode()).isEqualTo(401);
+            assertThat(getMe(newSession(sessionOne)).statusCode()).isEqualTo(200);
+            assertThat(getMe(unrelated).statusCode()).isEqualTo(200);
+            var loginAt = jdbcTemplate.queryForObject(
+                    "select last_login_at from users where id = ?", java.time.OffsetDateTime.class, agentId);
+            assertThat(loginAt).isNotNull();
+            assertThat(failLogin(agentEmail)).isEqualTo(401);
+            assertThat(jdbcTemplate.queryForObject(
+                    "select last_login_at from users where id = ?", java.time.OffsetDateTime.class, agentId))
+                    .isEqualTo(loginAt);
+            String suspend = "{\"status\":\"SUSPENDED\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item + "/status", suspend).statusCode()).isEqualTo(200);
+            assertThat(managedRequest(owner, "PATCH", item + "/status", disable).statusCode()).isEqualTo(409);
+            assertThat(managedRequest(owner, "PATCH", item + "/status", enable).statusCode()).isEqualTo(200);
+            String promote = "{\"role\":\"ADMIN\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item + "/role", promote).statusCode()).isEqualTo(200);
+            String demote = "{\"role\":\"AGENT\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item + "/role", demote).statusCode()).isEqualTo(200);
+            assertThat(jdbcTemplate.queryForObject(
+                    "select count(*) from agent_profiles where user_id = ?", Long.class, agentId)).isEqualTo(1L);
+            assertThat(jdbcTemplate.queryForObject("""
+                    select count(*) from audit_logs where actor_id = ? and entity_id = ?
+                      and action = 'ACCOUNT_ROLE_CHANGED' and before_data is not null and after_data is not null
+                    """, Long.class, owner.userId(), agentId)).isEqualTo(2L);
+            assertThat(jdbcTemplate.queryForObject("""
+                    select count(*) from audit_logs where entity_id = ?
+                      and (before_data::text like '%password%' or after_data::text like '%activationToken%')
+                    """, Long.class, agentId)).isZero();
+
+            adminId = ordinaryAdmin.userId();
+            String ownerGrant = "{\"owner\":true,\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", "/" + adminId + "/owner", ownerGrant).statusCode())
+                    .isEqualTo(200);
+            assertThat(getMe(ordinaryAdmin).statusCode()).isEqualTo(401);
+            var secondOwner = newSession(ordinaryAdmin);
+            String revoke = "{\"owner\":false,\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            var removeFirst = CompletableFuture.supplyAsync(() ->
+                    managedUnchecked(secondOwner, "/" + owner.userId() + "/owner", revoke));
+            var removeSecond = CompletableFuture.supplyAsync(() ->
+                    managedUnchecked(owner, "/" + secondOwner.userId() + "/owner", revoke));
+            assertThat(List.of(removeFirst.get(15, TimeUnit.SECONDS), removeSecond.get(15, TimeUnit.SECONDS)))
+                    .anyMatch(status -> status == 200).anyMatch(status -> status == 401 || status == 403);
+            assertThat(jdbcTemplate.queryForObject(
+                    "select count(*) from owner_authorizations where revoked_at is null", Long.class))
+                    .isEqualTo(1L);
+        } finally {
+            for (UUID account : new UUID[]{operator.accountId(), agentId, adminId, provisionedAdminId}) {
+                if (account != null) {
+                    jdbcTemplate.update("delete from account_action_tokens where user_id = ?", account);
+                    jdbcTemplate.update("delete from owner_authorizations where user_id = ?", account);
+                }
+            }
+        }
+    }
+
+    private com.estatevista.admin.service.OperatorAccountService.OperatorResult bootstrapForLifecycleTest() {
+        try {
+            return operatorAccounts.bootstrap(
+                    "stage84-" + UUID.randomUUID() + "@example.com", "Platform", "Operator");
+        } catch (IllegalStateException exception) {
+            if (exception.getMessage().startsWith("Bootstrap refused: an owner grant already exists")) {
+                return null;
+            }
+            throw exception;
+        }
+    }
+
+    private HttpResponse<String> createManagedUnchecked(Credentials owner, String body) {
+        try {
+            return managedRequest(owner, "POST", "", body);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Provisioning HTTP request failed", exception);
+        }
+    }
+
+    private int failLogin(String email) throws Exception {
+        var csrfResponse = getRequest("/api/v1/auth/csrf", null);
+        var request = HttpRequest.newBuilder(apiUri("/api/v1/auth/login"))
+                .timeout(TIMEOUT).header(HttpHeaders.ORIGIN, ORIGIN)
+                .header(HttpHeaders.COOKIE, sessionCookie(csrfResponse, null))
+                .header("X-CSRF-TOKEN", csrfResponse.headers().firstValue("X-CSRF-TOKEN").orElseThrow())
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"email\":\"%s\",\"password\":\"wrong-test-password\"}".formatted(email)));
+        return httpClient.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
+    private int activateUnchecked(String token) {
+        try {
+            return activateAccount(token);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Activation HTTP request failed", exception);
+        }
+    }
+
+    private int managedUnchecked(Credentials owner, String suffix, String body) {
+        try {
+            return managedRequest(owner, "PATCH", suffix, body).statusCode();
+        } catch (Exception exception) {
+            throw new IllegalStateException("Lifecycle HTTP request failed", exception);
+        }
+    }
+
+    private int activateAccount(String token) throws Exception {
+        var csrfResponse = getRequest("/api/v1/auth/csrf", null);
+        var request = HttpRequest.newBuilder(apiUri("/api/v1/auth/reset-password"))
+                .timeout(TIMEOUT).header(HttpHeaders.ORIGIN, ORIGIN)
+                .header(HttpHeaders.COOKIE, sessionCookie(csrfResponse, null))
+                .header("X-CSRF-TOKEN", csrfResponse.headers().firstValue("X-CSRF-TOKEN").orElseThrow())
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"token\":\"%s\",\"newPassword\":\"%s\"}".formatted(token, PASSWORD)));
+        return httpClient.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
+    private HttpResponse<String> managedRequest(
+            Credentials credentials, String method, String suffix, String body) throws Exception {
+        var request = HttpRequest.newBuilder(apiUri("/api/v1/admin/users" + suffix))
+                .timeout(TIMEOUT).header(HttpHeaders.ORIGIN, ORIGIN)
+                .header(HttpHeaders.COOKIE, credentials.cookie())
+                .header("X-CSRF-TOKEN", credentials.csrfToken())
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(body));
+        return httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> getMe(Credentials credentials) throws Exception {
+        return getRequest("/api/v1/auth/me", credentials);
+    }
+
+    private HttpResponse<String> getRequest(String path, Credentials credentials) throws Exception {
+        var request = HttpRequest.newBuilder(apiUri(path)).timeout(TIMEOUT).header(HttpHeaders.ORIGIN, ORIGIN);
+        if (credentials != null) {
+            request.header(HttpHeaders.COOKIE, credentials.cookie());
+        }
+        return httpClient.send(request.GET().build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test

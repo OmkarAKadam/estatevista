@@ -25,7 +25,6 @@ import com.estatevista.notification.event.NotificationContract;
 import com.estatevista.notification.event.NotificationEvent;
 import com.estatevista.notification.repository.NotificationRepository;
 import com.estatevista.notification.service.NotificationRealtimePublisher;
-import com.estatevista.user.entity.AccountStatus;
 import com.estatevista.user.entity.User;
 
 import jakarta.persistence.EntityManager;
@@ -97,11 +96,16 @@ public class ChatMessageService {
     }
 
     public SendResult send(AuthenticatedAccount account, ChatSendRequest request) {
+        return send(account, request, null);
+    }
+
+    public SendResult send(
+            AuthenticatedAccount account, ChatSendRequest request, Authentication authentication) {
         AuthenticatedAccount trusted = account != null ? account : throwUnauthorized();
         validate(request);
 
         try {
-            return sendTemplate.execute(status -> persist(trusted, request));
+            return sendTemplate.execute(status -> persist(trusted, request, authentication));
         } catch (RuntimeException exception) {
             if (!isUniqueViolation(exception)) {
                 throw exception;
@@ -170,13 +174,18 @@ public class ChatMessageService {
                 visible.stream().map(ChatMapper::toMessage).toList(), limit, nextCursor, hasMore);
     }
 
-    private SendResult persist(AuthenticatedAccount account, ChatSendRequest request) {
+    private SendResult persist(
+            AuthenticatedAccount account, ChatSendRequest request, Authentication authentication) {
         Conversation conversation = conversations.requireConversation(account, request.getConversationId());
         if (conversation.getAssignedAgent() == null
-                || conversation.getAssignedAgent().getAccountStatus() != AccountStatus.ACTIVE) {
+                || !lockEligibleAgent(conversation.getAssignedAgent().getId())) {
             // Inactive original participants disable protected messaging without
             // transferring, deleting or exposing the conversation to anyone else.
             throw new ApiException(ErrorCode.NOT_FOUND, ErrorCode.NOT_FOUND.defaultMessage());
+        }
+
+        if (authentication != null && !accounts.requireActive(authentication).equals(account)) {
+            throwUnauthorized();
         }
 
         entityManager.createNativeQuery("select pg_advisory_xact_lock(hashtext(:key))")
@@ -214,6 +223,16 @@ public class ChatMessageService {
         notifyOtherParticipant(conversation, recipientId);
         return new SendResult(
                 ChatMapper.toMessage(message), true, conversation.getId(), account.id(), recipientId);
+    }
+
+    private boolean lockEligibleAgent(UUID userId) {
+        return !entityManager.createNativeQuery("""
+                        select u.id from users u join roles r on r.id = u.role_id
+                        where u.id = :id and u.account_status = 'ACTIVE' and r.name = 'AGENT'
+                        for share of u
+                        """, UUID.class)
+                .setParameter("id", userId)
+                .getResultList().isEmpty();
     }
 
     private void notifyOtherParticipant(Conversation conversation, UUID recipientId) {

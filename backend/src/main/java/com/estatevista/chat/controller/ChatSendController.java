@@ -17,9 +17,11 @@ import com.estatevista.common.exception.ErrorCode;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
 import tools.jackson.databind.ObjectMapper;
@@ -36,6 +38,7 @@ import tools.jackson.databind.ObjectMapper;
  * {@code @Controller} beans, so this stereotype is required even though no HTTP
  * route is exposed.</p>
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Controller
 public class ChatSendController {
 
@@ -84,7 +87,7 @@ public class ChatSendController {
             actorId = account.id();
             ChatSendRequest request = parse(body);
             validateShape(request);
-            ChatMessageService.SendResult result = messages.send(account, request);
+            ChatMessageService.SendResult result = messages.send(account, request, (Authentication) principal);
             publishAfterCommit(user, result);
         } catch (ApiException exception) {
             reject(user, actorId, conversationId, idempotencyKey, reasonFor(exception));

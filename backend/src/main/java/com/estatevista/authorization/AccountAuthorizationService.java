@@ -50,7 +50,14 @@ public class AccountAuthorizationService {
 
         return userRepository.findById(userId)
                 .filter(user -> user.getAccountStatus() == AccountStatus.ACTIVE)
+                .filter(user -> !(authentication instanceof SessionAuthenticationToken session)
+                        || isSessionCurrent(userId, session))
                 .map(this::toAccount);
+    }
+
+    public boolean isSessionCurrent(UUID userId, SessionAuthenticationToken session) {
+        return userId.toString().equals(session.getName())
+                && userRepository.accountLifecycleRevision(userId) == session.lifecycleRevision();
     }
 
     /** Resolves a STOMP/WebSocket principal, which is an {@link Authentication}. */

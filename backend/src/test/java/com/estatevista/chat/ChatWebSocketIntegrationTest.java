@@ -131,6 +131,12 @@ class ChatWebSocketIntegrationTest {
     @Autowired
     private AuthoritativeSessionValidator validator;
 
+    @Autowired
+    private com.estatevista.admin.service.OperatorAccountService ownerOperator;
+
+    @Autowired
+    private com.estatevista.admin.service.AccountActivationService activation;
+
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(TIMEOUT)
             .build();
@@ -652,6 +658,126 @@ class ChatWebSocketIntegrationTest {
             closeQuietly(sender);
             closeQuietly(otherSenderSession);
         }
+    }
+
+    @Test
+    void ownerDeactivationSuppressesQueuedChatAndPreservesTheOriginalConversation() throws Exception {
+        Fixture fixture = newConversationFixture("owner-lifecycle");
+        var initial = ownerOperator.bootstrap(emailFor("owner-lifecycle"), "Platform", "Operator");
+        createdUserIds.add(initial.accountId());
+        try {
+            var request = new com.estatevista.admin.dto.ResetPasswordRequest();
+            request.setToken(initial.rawActivationToken());
+            request.setNewPassword(PASSWORD);
+            activation.activate(request);
+            Credentials owner = freshLogin(initial.accountId(), initial.email());
+            assertThat(managedChange(owner, fixture.agent().userId(), "role", "ADMIN")).isEqualTo(409);
+            Credentials prospectiveBuyer = newUser("ineligible-new-contact");
+
+            Connected buyer = connectAndAuthenticate(fixture.buyer());
+            Connected agent = connectAndAuthenticate(fixture.agent());
+            Gate gate = arm(1, soleStompSessionId(fixture.agent()));
+            try {
+                var sent = sendAsync(
+                        buyer.session, fixture.conversationId(), "owner lifecycle fixture message", UUID.randomUUID());
+                awaitQueued(gate);
+                ControlledOutboundExecutor.INSTANCE.disarm();
+                assertThat(changeAccountStatus(owner, fixture.agent().userId(), "INACTIVE")).isEqualTo(200);
+                release(gate);
+                sent.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+                assertThat(awaitChatFrames(agent, EVENT_WINDOW)).isEmpty();
+                assertThat(validator.sessionsForPrincipal(fixture.agent().userId().toString())).isEmpty();
+                assertThat(chatHistoryStatus(fixture.buyer(), fixture.conversationId())).isEqualTo(200);
+                assertThat(chatHistoryStatus(fixture.agent(), fixture.conversationId())).isEqualTo(401);
+                assertThat(jdbcTemplate.queryForObject(
+                        "select assigned_agent_id from conversations where id = ?",
+                        UUID.class, fixture.conversationId())).isEqualTo(fixture.agent().userId());
+                assertThat(jdbcTemplate.queryForObject(
+                        "select status from properties where id = ?", String.class, fixture.propertyId()))
+                        .isEqualTo("PUBLISHED");
+                assertThat(messageRows(fixture.conversationId())).hasSize(1);
+                assertThat(httpClient.send(HttpRequest.newBuilder(apiUri(
+                                "/api/v1/properties/" + fixture.propertyId())).GET().build(),
+                        HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
+                assertThat(tryNewContact(prospectiveBuyer, fixture.propertyId(), "conversations", "{}"))
+                        .isEqualTo(404);
+                assertThat(tryNewContact(prospectiveBuyer, fixture.propertyId(), "inquiries",
+                        "{\"message\":\"New contact fixture\"}")).isEqualTo(404);
+
+                assertThat(changeAccountStatus(owner, fixture.agent().userId(), "ACTIVE")).isEqualTo(200);
+                assertThat(chatHistoryStatus(fixture.agent(), fixture.conversationId())).isEqualTo(401);
+                Credentials freshAgent = freshLogin(fixture.agent().userId(), fixture.agent().email());
+                assertThat(chatHistoryStatus(freshAgent, fixture.conversationId())).isEqualTo(200);
+                Connected restored = connectAndAuthenticate(freshAgent);
+                try {
+                    send(restored.session, fixture.conversationId(), "restored original agent", UUID.randomUUID());
+                    assertThat(awaitChatFrames(restored, EVENT_WINDOW)).isNotEmpty();
+                    assertThat(messageRows(fixture.conversationId())).hasSize(2);
+                } finally {
+                    closeQuietly(restored);
+                }
+            } finally {
+                release(gate);
+                closeQuietly(buyer);
+                closeQuietly(agent);
+            }
+
+            for (String propertyStatus : List.of("UNAVAILABLE", "SOLD", "RENTED", "ARCHIVED")) {
+                jdbcTemplate.update("update properties set status=? where id=?",
+                        propertyStatus, fixture.propertyId());
+                Credentials prior = freshLogin(fixture.agent().userId(), fixture.agent().email());
+                assertThat(changeAccountStatus(owner, fixture.agent().userId(), "INACTIVE")).isEqualTo(200);
+                assertThat(chatHistoryStatus(fixture.buyer(), fixture.conversationId())).isEqualTo(200);
+                assertThat(chatHistoryStatus(prior, fixture.conversationId())).isEqualTo(401);
+                assertThat(changeAccountStatus(owner, fixture.agent().userId(), "ACTIVE")).isEqualTo(200);
+                assertThat(chatHistoryStatus(prior, fixture.conversationId())).isEqualTo(401);
+                Credentials next = freshLogin(fixture.agent().userId(), fixture.agent().email());
+                assertThat(chatHistoryStatus(next, fixture.conversationId())).isEqualTo(200);
+            }
+        } finally {
+            jdbcTemplate.update("delete from account_action_tokens where user_id = ?", initial.accountId());
+            jdbcTemplate.update("delete from owner_authorizations where user_id = ?", initial.accountId());
+        }
+    }
+
+    private Credentials freshLogin(UUID id, String email) throws Exception {
+        Bootstrap anonymous = anonymousBootstrap();
+        trackSession(anonymous.cookie());
+        return reauthenticate(new Credentials(id, anonymous.cookie(), anonymous.csrfToken(), email));
+    }
+
+    private int changeAccountStatus(Credentials owner, UUID target, String status) throws Exception {
+        return managedChange(owner, target, "status", status);
+    }
+
+    private int managedChange(Credentials owner, UUID target, String field, String value) throws Exception {
+        return httpClient.send(HttpRequest.newBuilder(apiUri("/api/v1/admin/users/" + target + "/" + field))
+                        .timeout(TIMEOUT)
+                        .header(HttpHeaders.ORIGIN, ORIGIN)
+                        .header(HttpHeaders.COOKIE, owner.cookie())
+                        .header("X-CSRF-TOKEN", owner.csrfToken())
+                        .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .method("PATCH", HttpRequest.BodyPublishers.ofString("""
+                                {"%s":"%s","currentPassword":"%s"}
+                                """.formatted(field, value, PASSWORD))).build(),
+                        HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
+    private int tryNewContact(Credentials buyer, UUID property, String resource, String body) throws Exception {
+        return httpClient.send(HttpRequest.newBuilder(apiUri("/api/v1/properties/" + property + "/" + resource))
+                        .timeout(TIMEOUT)
+                        .header(HttpHeaders.ORIGIN, ORIGIN)
+                        .header(HttpHeaders.COOKIE, buyer.cookie())
+                        .header("X-CSRF-TOKEN", buyer.csrfToken())
+                        .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+                        HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
+    private int chatHistoryStatus(Credentials user, UUID conversation) throws Exception {
+        return httpClient.send(HttpRequest.newBuilder(apiUri("/api/v1/conversations/" + conversation + "/messages"))
+                        .timeout(TIMEOUT).header(HttpHeaders.COOKIE, user.cookie()).GET().build(),
+                        HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
     @Test

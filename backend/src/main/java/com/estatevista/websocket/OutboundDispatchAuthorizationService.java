@@ -17,6 +17,7 @@ import com.estatevista.chat.repository.ConversationRepository;
 import com.estatevista.chat.repository.MessageRepository;
 import com.estatevista.notification.event.NotificationContract;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.stereotype.Component;
 
 import com.estatevista.websocket.WebSocketConnectionRegistry.ConnectionRecord;
@@ -32,6 +33,7 @@ import tools.jackson.databind.ObjectMapper;
  * it returns a decision and the caller closes the connection after releasing
  * the lock.</p>
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Component
 public final class OutboundDispatchAuthorizationService {
 

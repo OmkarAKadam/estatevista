@@ -10,6 +10,7 @@ import com.estatevista.config.WebSocketSecurityProperties;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.CloseStatus;
@@ -24,6 +25,7 @@ import org.springframework.web.socket.WebSocketSession;
  * introduced. Callers already authorized by their own workflow invoke these
  * methods directly.</p>
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Service
 public final class WebSocketSessionRevocationService {
 
@@ -84,8 +86,13 @@ public final class WebSocketSessionRevocationService {
         for (String sessionId : sessions.keySet()) {
             validator.deleteSession(sessionId);
         }
+        return closeSocketsForAccount(userId, reason);
+    }
+
+    public int closeSocketsForAccount(UUID userId, String reason) {
         int closed = 0;
         for (WebSocketConnectionRegistry.ConnectionRecord record : registry.forUser(userId)) {
+            validator.invalidateCache(record.springSessionId());
             if (closeRecord(record, reason)) {
                 closed++;
             }

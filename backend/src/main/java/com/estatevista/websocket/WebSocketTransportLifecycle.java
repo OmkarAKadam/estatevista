@@ -11,6 +11,7 @@ import com.estatevista.websocket.OutboundDispatchAuthorizationService.Boundary;
 import com.estatevista.websocket.OutboundDispatchAuthorizationService.Decision;
 import com.estatevista.websocket.OutboundDispatchAuthorizationService.Frame;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
@@ -34,6 +35,7 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent;
  * revocation takes the write lock, so it either completes first or waits for
  * the in-flight frame to finish.</p>
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Component
 public final class WebSocketTransportLifecycle implements WebSocketHandlerDecoratorFactory {
 

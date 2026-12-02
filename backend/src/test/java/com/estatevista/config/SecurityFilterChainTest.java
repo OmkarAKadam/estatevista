@@ -107,6 +107,12 @@ class SecurityFilterChainTest {
     private NotificationService notificationService;
 
     @MockitoBean
+    private com.estatevista.admin.service.ManagedAccountService managedAccountService;
+
+    @MockitoBean
+    private com.estatevista.admin.service.AccountActivationService accountActivationService;
+
+    @MockitoBean
     private AccountAuthorizationService accountAuthorizationService;
 
     @MockitoBean
