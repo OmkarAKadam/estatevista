@@ -3,7 +3,7 @@
 **Branch:** `stage-8-dashboards-notifications`  
 **Baseline:** `4eb22b50b06ac72df57f3da7a147e100aed4a7ee` (Stage 8.1 documentation commit)  
 **Phase:** Stage 8.1 reconciliation completed; Stage 8.2 and 8.3 implemented; Stage 8.4 architecture approved
-**Implementation status:** Stage 8.2 and 8.3 are closed. Stage 8.4 backend verification passed and is recorded in the Stage 8.4 completion report. Stage 8.5 frontend verification is recorded in the Stage 8.5 completion report. Stage 8.6 remains gated.
+**Implementation status:** Stage 8.2 and 8.3 are closed. Stages 8.4, 8.5 and 8.6 are verified in their respective completion reports. The Stage 8.6 report retains managed browser BFCache restoration as a verification follow-up.
 
 ## 1. Purpose and authority
 
@@ -23,7 +23,7 @@ Stage 8 work must preserve the accepted Stage 6 and Stage 7 contracts:
 - Single-instance backend deployment only for Stage 8. Multi-instance support and F-6 remain Stage 9 work. P-12 production origin/cookie/WSS topology remains an unresolved Stage 9 deployment prerequisite.
 - Stage 7 WebSocket, outbound authorization, revalidation, and revocation guarantees must not be weakened.
 - Buyer/agent idle `30m`; administrator idle `15m`; absolute session timeout `12h`; maximum five concurrent HTTP sessions per account; proactive HTTP and WebSocket revocation.
-- F-5 covers absolute session timeout, administrator idle timeout and concurrent session limits in Stage 8.6. F-8 covers rate limiting, audit timestamps and proactive revocation. Stage 8.4 addresses successful-login tracking, account auditing and lifecycle revocation. Broader expiry and remaining F-8 evidence stay open.
+- F-5 covers the 12-hour absolute timeout, role-specific idle timeout and concurrent session cap. Stage 8.6 verified these policies under S8-D13. F-8 covers rate limiting, audit timestamps and proactive revocation. Stage 8.6 reverified the applicable Stage 6, 7 and 8.4 obligations and added session-cap eviction auditing and expiry evidence.
 - V1–V19 are the immutable Stage 8.3 migration baseline. V20 is authorized for the two tables in S8-D16.
 - Stage 7 acceptance obligations remain open where they were not proven: visible-tab messages outside the actual viewport, chat-specific private-state cleanup after session expiry, and the combined original-agent reactivation matrix. The absence of `BroadcastChannel`/`storage` synchronization is an accepted Stage 7 limitation; each tab relies on server-authoritative REST state and socket revocation.
 
@@ -43,7 +43,7 @@ Stage 8 work must preserve the accepted Stage 6 and Stage 7 contracts:
 | S8-D10 | Owner capability as an authorized permission within the existing `ADMIN` role, not a fourth role. | `APPROVED — STAGE 8.4` | Owner approved the concrete mechanism in S8-D16. The capability is a database-backed `PLATFORM_OWNER` permission, never a fourth role or a session-trusted authority. |
 | S8-D11 | Prefer deactivation/soft deletion over physical account deletion; preserve history; define reactivation and revocation. | `APPROVED — STAGE 8.4` | Owner authorized deactivation and reactivation. No physical deletion or destructive cascade is introduced. Sessions are revoked on lifecycle changes and are never restored by reactivation. |
 | S8-D12 | Keep self-service `/users/me` unchanged; add privileged owner-scoped account management under an approved ADMIN permission. | `APPROVED — STAGE 8.4` | Owner authorized owner-restricted creation and management of `AGENT` and `ADMIN` accounts, privilege-escalation protection, final-owner protection, and explicit auditing. Buyer account management remains excluded. |
-| S8-D13 | Session policy: buyer/agent idle `30m`, admin idle `15m`, absolute `12h`, max five concurrent HTTP sessions, proactive HTTP/WebSocket revocation, no separate session store. | `APPROVED — GATED TO STAGE 8.6` | Owner explicitly authorized these values and behaviors. Stage 8.4 reuses the existing revocation service; it does not implement the Stage 8.6 timeout topology. |
+| S8-D13 | Session policy: buyer/agent idle `30m`, admin and owner idle `15m`, absolute `12h`, max five concurrent authenticated HTTP sessions, proactive HTTP/WebSocket revocation and Spring Session JDBC. | `APPROVED — VERIFIED IN STAGE 8.6` | The owner authorized the policy. Security Architecture §8.5 specifies oldest-session eviction at the cap. The Stage 8.6 contract records the single-instance enforcement and activity semantics. |
 | S8-D14 | Capture `User.lastLoginAt` on successful login alongside the existing audit event. | `APPROVED — STAGE 8.4` | Owner approved this decision in the Stage 8.4 authorization. The value is written only after successful credential verification and ACTIVE-status validation, using a server timestamp. Failed logins never update it. |
 | S8-D15 | Extend the existing vanilla HTML/CSS/JavaScript frontend; no framework or build system. | `APPROVED — GATED TO STAGE 8.5` | Owner explicitly authorized the existing HTML/CSS/Bootstrap/Vanilla JavaScript architecture. No Stage 8.5 frontend work is included in Stage 8.4. |
 | S8-D16 | Owner permission identifier, persistence, grant/revoke store, and V20 scope. | `APPROVED — STAGE 8.4` | Owner approved `PLATFORM_OWNER`, the additive `owner_authorizations` table, revalidation from database state on every privileged operation, and owner-only grant/revoke. V20 is authorized only for `owner_authorizations` and `account_action_tokens`. |
@@ -150,7 +150,7 @@ These details finalize `S8-D05`–`S8-D07` under delegated technical discretion.
 
 - `S8-D08` remains `PROPOSED — PENDING OWNER APPROVAL`. No dedupe table, unique key, V20 migration, or in-memory-only business deduplication claim is introduced. Existing transactional `NEW_MESSAGE` behavior is relied upon for exact message retries only.
 - `S8-D09` remains `PROPOSED — PENDING OWNER APPROVAL`. No deletion, pruning job, or retention cutoff is implemented; all historical notifications are preserved.
-- Stage 8.4 backend and Stage 8.5 frontend verification are recorded separately. Stage 8.6 remains gated.
+- Stage 8.4 backend, Stage 8.5 frontend and Stage 8.6 session verification are recorded separately.
 
 ## 6. Owner permission provisioning and recovery requirements
 
@@ -190,7 +190,7 @@ On 2 December 2026, the repository owner explicitly approved S8-D14 and S8-D16 t
 - Notification deduplication strategy and whether it requires durable storage beyond V20 (`S8-D08`).
 - Notification retention/pruning schedule (`S8-D09`).
 - Additional notification triggers and their exact recipients/privacy boundaries.
-- Stage 8.6 deployment-time session enforcement topology and P-12 production origins.
+- P-12 production origins and the remaining multi-instance F-7 topology.
 - Any email provider, sender domain, or password-reset token flow beyond the Stage 8.4 activation fallback.
 
 ## 8. Acceptance obligations preserved from prior stages
@@ -198,7 +198,7 @@ On 2 December 2026, the repository owner explicitly approved S8-D14 and S8-D16 t
 - Stage 7 multi-tab behavior: no `BroadcastChannel` or `storage` synchronization is claimed; server-authoritative REST and logout/deactivation revocation remain the guarantees.
 - Original-agent reactivation: historical assignment remains immutable and its reactivation matrix remains a Stage 8 acceptance obligation.
 - Stage 8.5 verified that a visible document does not advance chat read state when an incoming message is outside the viewport. Scrolling the message into view advances the read position.
-- Stage 8.5 verified chat private-state cleanup in Chromium after actual JDBC session expiry. Stage 8.6 must verify its timeout policies and cleanup under the new enforcement paths.
+- Stage 8.6 reverified Chromium chat cleanup after JDBC expiry and verified logical idle and absolute cutoffs, owner/account revocation, concurrent cap eviction and delayed-response cleanup on protected pages.
 - P-12 exact production hostnames, cookie topology, and WSS origins remain Stage 9 prerequisites.
 
 ## 9. Approval ledger
@@ -217,7 +217,7 @@ On 2 December 2026, the repository owner explicitly approved S8-D14 and S8-D16 t
 | S8-D10 | Approved | Stage 8.4 backend verified |
 | S8-D11 | Approved | Stage 8.4 backend verified |
 | S8-D12 | Approved | Stage 8.4 backend verified |
-| S8-D13 | Approved | Stage 8.6 only |
+| S8-D13 | Approved | Stage 8.6 implementation verified |
 | S8-D14 | Approved | Stage 8.4 backend verified |
 | S8-D15 | Approved | Stage 8.5 frontend verified |
 | S8-D16 | Approved | V20 and owner grant/revoke authorized |
@@ -230,7 +230,7 @@ On 2 December 2026, the repository owner explicitly approved S8-D14 and S8-D16 t
 - Stage 8.3 REST, publisher, and generic payloads are authorized by `S8-D05`–`S8-D07`; `S8-D08` and `S8-D09` gate only durable dedupe and retention/pruning respectively.
 - Stage 8.4 is authorized by `S8-D10`–`S8-D12`, `S8-D14`, and `S8-D16`–`S8-D19`. Its V20 scope is closed to the two approved tables.
 - Stage 8.5 requires no new dashboard metrics beyond §4; presentation must render only returned fields.
-- Stage 8.6 requires deployment/session topology decisions; P-12 remains Stage 9. The Stage 8.4 revocation behavior does not implement the Stage 8.6 timeout topology.
+- Stage 8.6 uses the approved single-instance topology. F-6, remaining multi-instance F-7 and P-12 remain Stage 9 obligations.
 - Every later sub-stage must preserve Stage 6, Stage 7, and Stage 8.2 acceptance evidence unless an explicitly approved change invalidates a specific claim.
 
 ## 11. Stage 8.5 frontend integration
