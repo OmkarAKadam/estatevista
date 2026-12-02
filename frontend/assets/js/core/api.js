@@ -642,6 +642,8 @@ export async function apiRequest(path, options = {}) {
     return publicReadRequest(path, init, options);
   }
 
+  if (csrfProtected) options.signal?.throwIfAborted();
+  const csrfGeneration = csrfBootstrapGeneration;
   let response;
   try {
     response = await fetch(requestUrl(path), { ...init, signal: options.signal });
@@ -652,7 +654,7 @@ export async function apiRequest(path, options = {}) {
     throw networkError();
   }
 
-  captureCsrfToken(response);
+  if (!options.signal?.aborted && csrfGeneration === csrfBootstrapGeneration) captureCsrfToken(response);
   const payload = await parseBody(response);
 
   if (!response.ok) {

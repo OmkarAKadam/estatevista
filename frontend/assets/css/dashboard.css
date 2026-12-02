@@ -1,0 +1,75 @@
+/* Stage 8.5 surfaces reuse the existing EstateVista shell and inputs. */
+.stage-content {
+  --stage-forest: #1e3a2e;
+  --stage-linen: #faf8f5;
+  --stage-bronze: #6d5c39;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stage-content [hidden], .stage-activation [hidden] { display: none !important; }
+.stage-content .btn, .stage-activation .btn, .stage-content input, .stage-content select,
+.stage-content textarea, .stage-activation input, .stage-dialog .btn,
+.stage-dialog input, .stage-dialog textarea, .stage-dialog select { min-height: 44px; }
+.stage-content :focus-visible, .stage-activation :focus-visible, .stage-dialog :focus-visible {
+  outline: 3px solid #6d5c39;
+  outline-offset: 3px;
+}
+.stage-panel {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  background: #fff;
+  border: 1px solid #c7cbb8;
+  border-radius: .65rem;
+  margin-block-end: 1rem;
+  min-width: 0;
+}
+.stage-panel h2, .stage-panel h3 { color: var(--stage-forest, #1e3a2e); }
+.stage-panel h2 { font-size: 1.25rem; }
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+.stage-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .75rem;
+  margin: 0;
+}
+.stage-metrics div { background: var(--stage-linen); padding: .75rem; border-radius: .35rem; }
+.stage-metrics dd { font-size: 1.35rem; margin: .25rem 0 0; font-variant-numeric: tabular-nums; }
+.stage-toolbar, .stage-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+.stage-toolbar { margin-block-end: 1rem; }
+.stage-toolbar > .mgmt-field { flex: 1 1 9rem; min-width: 0; }
+.stage-list { list-style: none; margin: 0; padding: 0; }
+.stage-list > li { padding: .85rem 0; border-top: 1px solid #e3e5db; }
+.stage-list p { margin: .3rem 0; }
+.stage-list__unread { padding-inline-start: .65rem !important; border-inline-start: 4px solid #3e5a3f; }
+.stage-pagination { margin-block-start: 1rem; }
+.stage-form { display: grid; gap: .8rem; max-width: 36rem; }
+.stage-form .btn { justify-self: start; }
+.stage-form label, .stage-activation label { font-weight: 600; display: block; margin-block-end: .25rem; }
+.stage-dialog {
+  color: #231f20;
+  background: #faf8f5;
+  border: 1px solid #c7cbb8;
+  border-radius: .65rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  width: min(33rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+.stage-dialog::backdrop { background: #0f1f17ae; }
+.stage-dialog output { display: block; padding: .5rem; border: 1px solid #c7cbb8; overflow-wrap: anywhere; user-select: all; }
+.stage-activation { width: min(100% - 2rem, 32rem); margin: 2rem auto; }
+.stage-activation form { display: grid; gap: .8rem; margin-block: 1rem; }
+.stage-activation .mgmt-field button { margin-block-start: .4rem; }
+.stage-activation [role=status]:empty { display: none; }
+.stage-time { color: #3d4337; font-size: .875rem; }
+.stage-account-summary { margin-bottom: .5rem; }
+.stage-account-summary strong { margin-inline-end: .4rem; }
+.stage-account-meta { display: grid; gap: .5rem; }
+.stage-account-meta dt { font-weight: 600; }
+.stage-account-meta dd { margin: 0; }
+[data-dash-sidebar] .dash-sidebar__link { min-height: 44px; display: flex; align-items: center; }
+[data-dash-sidebar] .dash-sidebar__logout, [data-dash-menu-toggle] { min-height: 44px; min-width: 44px; }
+[data-dash-menu-toggle][hidden] { display: none; }

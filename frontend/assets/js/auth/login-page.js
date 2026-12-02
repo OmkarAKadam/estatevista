@@ -1,3 +1,4 @@
+import { overviewUrl } from "../dashboard/navigation.js";
 /**
  * Login page behaviour.
  *
@@ -69,7 +70,7 @@ if (params.get("expired") === "1" && sessionNotice) {
 
 initializeSession().then((state) => {
   if (state.status === "authenticated") {
-    window.location.replace(resolveSameOriginTarget(nextTarget).href);
+    window.location.replace(resolveSameOriginTarget(nextTarget, overviewUrl(state.user.role)).href);
   }
 });
 
@@ -134,13 +135,13 @@ async function handleSubmit(event) {
   setFormBusy(form, submitButton, true, "Signing in…");
 
   try {
-    await login({
+    const user = await login({
       email: emailInput.value.trim(),
       password: passwordInput.value
     });
 
     passwordInput.value = "";
-    window.location.assign(resolveSameOriginTarget(nextTarget).href);
+    window.location.assign(resolveSameOriginTarget(nextTarget, overviewUrl(user.role)).href);
   } catch (error) {
     const matched = applyApiFieldErrors(form, error);
     if (matched) {
@@ -158,4 +159,5 @@ async function handleSubmit(event) {
 
 if (form && emailInput && passwordInput && submitButton && alertElement) {
   form.addEventListener("submit", handleSubmit);
+  submitButton.disabled = false;
 }

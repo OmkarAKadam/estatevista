@@ -5,6 +5,8 @@
  */
 
 import { initializeSession, logout } from "./auth-service.js";
+import { overviewUrl } from "../dashboard/navigation.js";
+import { mountNotificationIndicator } from "../dashboard/notifications.js";
 import { getAuthState, subscribe } from "./auth-state.js";
 
 let navigationInitialized = false;
@@ -68,6 +70,10 @@ export function renderAuthNavigation(state = getAuthState()) {
   });
   participantLinks.forEach((link) => {
     link.hidden = !participant;
+    if (participant) {
+      const anchor = link.matches("a") ? link : link.querySelector("a");
+      if (anchor) anchor.href = overviewUrl(state.user.role) + "conversations.html";
+    }
   });
 
   const containers = document.querySelectorAll("[data-auth-nav]");
@@ -95,7 +101,17 @@ export function renderAuthNavigation(state = getAuthState()) {
       logoutButton.type = "button";
       logoutButton.dataset.authLogout = "";
 
-      container.append(greeting, logoutButton, error);
+      const overview = createElement("a", "site-auth__link", "Dashboard");
+      overview.href = overviewUrl(user.role);
+      container.append(greeting, overview);
+      if (!document.querySelector("[data-dash-sidebar]") &&
+          window.location.pathname.startsWith("/dashboard/")) {
+        const notifications = createElement("a", "site-auth__link", "Notifications");
+        notifications.href = "/dashboard/notifications.html";
+        container.append(notifications);
+        mountNotificationIndicator(notifications, user);
+      }
+      container.append(logoutButton, error);
       return;
     }
 
@@ -114,9 +130,9 @@ export function renderAuthNavigation(state = getAuthState()) {
 }
 
 async function handleLogoutClick(button) {
-  const container = button.closest("[data-auth-nav]");
+  const container = button.closest("[data-auth-nav], [data-dash-sidebar]");
   const error = container ? container.querySelector("[data-auth-error]") : null;
-  const target = (container && container.dataset.authHomeHref) || "index.html";
+  const target = (container && container.dataset.authHomeHref) || "/index.html";
   const originalLabel = button.textContent;
 
   if (error) {
@@ -153,6 +169,12 @@ export function initAuthNavigation() {
   navigationInitialized = true;
 
   subscribe(renderAuthNavigation);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && !document.body.dataset.stagePage &&
+        (document.querySelector("[data-dash-sidebar]") || location.pathname.startsWith("/dashboard/"))) {
+      location.reload();
+    }
+  });
   renderAuthNavigation(getAuthState());
 
   document.addEventListener("click", (event) => {

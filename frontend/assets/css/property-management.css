@@ -1060,6 +1060,8 @@
 }
 
 @media (max-width: 991.98px) {
+  .dash-sidebar:not(.is-open) { visibility: hidden; }
+
   .mgmt-table-wrap {
     display: none;
   }

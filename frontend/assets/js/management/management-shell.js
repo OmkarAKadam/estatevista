@@ -6,10 +6,12 @@
  * authorization boundary for every API call.
  */
 
-import { ApiError } from "../core/api.js";
+import { apiRequest, ApiError } from "../core/api.js";
 import { clearSessionState } from "../auth/auth-service.js";
 import { requireAuthentication } from "../auth/auth-ui.js";
-import { ROLES } from "./constants.js";
+import { getAuthRevision, getAuthState, subscribe } from "../auth/auth-state.js";
+import { ROLE_NAMES, roleLinks } from "../dashboard/navigation.js";
+import { mountNotificationIndicator } from "../dashboard/notifications.js";
 import { element } from "./dom.js";
 
 let expiredRedirectInFlight = false;
@@ -68,33 +70,24 @@ export function showAccessDenied() {
   }
 }
 
-const SIDEBAR_ITEMS = Object.freeze({
-  [ROLES.ADMIN]: Object.freeze([
-    { key: "overview", label: "Overview", href: "/index.html" },
-    { key: "properties", label: "Properties", href: "./properties.html" },
-    { key: "assignments", label: "Assignments", href: "./property-assignments.html" },
-    { key: "inquiries", label: "Inquiries", href: "./inquiries.html" },
-    { key: "help", label: "Help", href: "/about.html" }
-  ]),
-  [ROLES.AGENT]: Object.freeze([
-    { key: "overview", label: "Overview", href: "/index.html" },
-    { key: "properties", label: "Properties", href: "./properties.html" },
-    { key: "inquiries", label: "Inquiries", href: "./inquiries.html" },
-    { key: "conversations", label: "Conversations", href: "./conversations.html" },
-    { key: "help", label: "Help", href: "/about.html" }
-  ])
-});
-
 /**
  * Populate the compact dashboard shell. Sidebar navigation is rendered with
  * textContent and shares the existing logout control from auth-ui.js.
  */
-export function initManagementShell({ role, active = "properties", title = "" }) {
+let disposeShell = () => {};
+
+export function initManagementShell({ role, active = "properties", title = "", owner = false }) {
+  disposeShell();
+  const lifecycle = new AbortController();
+  const { signal } = lifecycle;
+  const user = getAuthState().user;
+  const revision = getAuthRevision();
+  let disposeNotifications;
   const sidebar = document.querySelector("[data-dash-sidebar]");
   if (sidebar) {
     const heading = element("p", {
       className: "dash-sidebar__eyebrow",
-      text: role === ROLES.ADMIN ? "Administrator" : "Agent"
+      text: ROLE_NAMES[role]
     });
     const brand = element("a", { className: "dash-sidebar__brand", attributes: { href: "/index.html" } });
     brand.append(
@@ -111,17 +104,27 @@ export function initManagementShell({ role, active = "properties", title = "" })
     );
 
     const list = element("ul", { className: "dash-sidebar__list" });
-    (SIDEBAR_ITEMS[role] || []).forEach((item) => {
+    const appendLink = ([key, label, href]) => {
       const link = element("a", {
         className: "dash-sidebar__link",
-        text: item.label,
-        attributes: { href: item.href }
+        text: label,
+        attributes: { href }
       });
-      if (item.key === active) {
+      if (key === active) {
         link.setAttribute("aria-current", "page");
       }
       list.append(element("li", { className: "dash-sidebar__item" }, [link]));
-    });
+      if (key === "notifications" && user) disposeNotifications = mountNotificationIndicator(link, user);
+    };
+    roleLinks(role).forEach(appendLink);
+    const ownerLink = ["users", "Account management", "/dashboard/admin/users.html"];
+    if (owner) appendLink(ownerLink);
+    else if (role === "ADMIN" && user) {
+      apiRequest("/admin/users?page=0&size=1", { signal }).then((result) => {
+        if (!signal.aborted && getAuthRevision() === revision &&
+            result?.success === true && Array.isArray(result.data)) appendLink(ownerLink);
+      }).catch(() => {});
+    }
 
     const logout = element("button", {
       className: "btn btn-secondary btn-sm dash-sidebar__logout",
@@ -129,19 +132,23 @@ export function initManagementShell({ role, active = "properties", title = "" })
       type: "button"
     });
     logout.dataset.authLogout = "";
+    const logoutError = element("p", {
+      className: "site-auth__error",
+      attributes: { "data-auth-error": "", role: "alert", tabindex: "-1", hidden: "" }
+    });
 
     clear(sidebar);
     sidebar.append(
       brand,
       heading,
       element("nav", { attributes: { "aria-label": "Management" } }, [list]),
-      element("div", { className: "dash-sidebar__footer" }, [logout])
+      element("div", { className: "dash-sidebar__footer" }, [logout, logoutError])
     );
   }
 
   const roleBadge = document.querySelector("[data-dash-role]");
   if (roleBadge) {
-    roleBadge.textContent = role === ROLES.ADMIN ? "Administrator" : "Agent";
+    roleBadge.textContent = ROLE_NAMES[role];
   }
   const topbarTitle = document.querySelector("[data-dash-title]");
   if (topbarTitle && title) {
@@ -150,10 +157,30 @@ export function initManagementShell({ role, active = "properties", title = "" })
 
   const toggle = document.querySelector("[data-dash-menu-toggle]");
   const scrim = document.querySelector("[data-dash-scrim]");
+  const unsubscribe = subscribe(() => {
+    if (getAuthRevision() !== revision) disposeShell();
+  });
+  disposeShell = () => {
+    lifecycle.abort();
+    unsubscribe();
+    disposeNotifications?.();
+    clear(sidebar);
+    sidebar?.classList.remove("is-open");
+    if (scrim) scrim.hidden = true;
+    if (toggle) {
+      toggle.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  };
+  window.addEventListener("pagehide", disposeShell, { signal });
   if (toggle && sidebar) {
+    toggle.hidden = false;
     const setOpen = (open) => {
       sidebar.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) window.requestAnimationFrame(() => {
+        if (sidebar.classList.contains("is-open")) sidebar.querySelector("a")?.focus();
+      });
       if (scrim) {
         scrim.hidden = !open;
       }
@@ -161,13 +188,13 @@ export function initManagementShell({ role, active = "properties", title = "" })
 
     toggle.addEventListener("click", () => {
       setOpen(!sidebar.classList.contains("is-open"));
-    });
+    }, { signal });
 
     if (scrim) {
       scrim.addEventListener("click", () => {
         setOpen(false);
         toggle.focus();
-      });
+      }, { signal });
     }
 
     document.addEventListener("keydown", (event) => {
@@ -175,8 +202,9 @@ export function initManagementShell({ role, active = "properties", title = "" })
         setOpen(false);
         toggle.focus();
       }
-    });
+    }, { signal });
   }
+  return disposeShell;
 }
 
 /**
