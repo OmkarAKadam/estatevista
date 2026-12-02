@@ -363,6 +363,161 @@ class WebSocketSecurityIntegrationTest {
     }
 
     @Test
+    void authenticatedIdlePolicyDistinguishesActivityFromBackgroundTraffic() throws Exception {
+        var buyer = newUser("idle-policy-buyer");
+        var agent = newUserWithRole("idle-policy-agent", "AGENT");
+        var admin = newUserWithRole("idle-policy-admin", "ADMIN");
+        var owner = newUserWithRole("idle-policy-owner", "ADMIN");
+        UUID grantId = UUID.randomUUID();
+        jdbcTemplate.update("insert into owner_authorizations(id, user_id) values (?, ?)", grantId, owner.userId());
+        try {
+            for (Credentials account : List.of(buyer, agent, admin, owner)) {
+                String id = sessionId(account.cookie());
+                int expected = account == admin || account == owner ? 900 : 1800;
+                assertThat(jdbcTemplate.queryForObject(
+                        "select max_inactive_interval from spring_session where session_id = ?",
+                        Integer.class, id)).isEqualTo(expected);
+                long before = sessionActivity(id);
+                assertThat(getMe(account).statusCode()).isEqualTo(200);
+                assertThat(getRequest("/api/v1/auth/csrf", account).statusCode()).isEqualTo(200);
+                assertThat(getRequest("/api/v1/notifications/unread-count", account).statusCode()).isEqualTo(200);
+                assertThat(getRequest("/api/v1/notifications?page=0", account).statusCode()).isEqualTo(200);
+                assertThat(sessionActivity(id)).isEqualTo(before);
+                assertThat(getRequest("/api/v1/users/me", account).statusCode()).isEqualTo(200);
+                assertThat(sessionActivity(id)).isGreaterThan(before);
+                rewriteAuthenticatedAt(account, Instant.now().minus(Duration.ofHours(2)).toEpochMilli());
+                // Keep the physical expiry in the future to exercise the logical boundary.
+                jdbcTemplate.update("""
+                        update spring_session set last_access_time =
+                            floor(extract(epoch from clock_timestamp()) * 1000)::bigint - ? + 10000
+                        where session_id = ?
+                        """, 1000L * expected, id);
+                assertThat(getMe(account).statusCode()).isEqualTo(200);
+                jdbcTemplate.update("""
+                        update spring_session set last_access_time =
+                            floor(extract(epoch from clock_timestamp()) * 1000)::bigint - ?
+                        where session_id = ?
+                        """, 1000L * expected, id);
+                assertThat(getMe(account).statusCode()).isEqualTo(401);
+                assertThat(getMe(account).statusCode()).isEqualTo(401);
+            }
+        } finally {
+            jdbcTemplate.update("delete from owner_authorizations where id = ?", grantId);
+        }
+    }
+
+    @Test
+    void absoluteAndLegacySessionsFailClosedWithFreshIdleClocks() throws Exception {
+        var buyer = newUser("absolute-policy");
+        var legacy = newSession(buyer);
+        var absoluteSocket = connectAndAuthenticate(buyer);
+        try {
+            assertThat(absoluteSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            rewriteAuthenticatedAt(legacy, null);
+            assertThat(getRequest("/api/v1/users/me", legacy).statusCode()).isEqualTo(401);
+            long nearlyAbsolute = Instant.now().minus(Duration.ofHours(12)).plusSeconds(60).toEpochMilli();
+            rewriteAuthenticatedAt(buyer, nearlyAbsolute);
+            assertThat(getRequest("/api/v1/users/me", buyer).statusCode()).isEqualTo(200);
+            assertThat(jdbcTemplate.queryForObject("""
+                    select expiry_time from spring_session where session_id = ?
+                    """, Long.class, sessionId(buyer.cookie())))
+                    .isEqualTo(nearlyAbsolute + Duration.ofHours(12).toMillis());
+            rewriteAuthenticatedAt(buyer, Instant.now().minus(Duration.ofHours(12)).toEpochMilli());
+            assertThat(getMe(buyer).statusCode()).isEqualTo(401);
+            assertRevokedOrRejected(absoluteSocket);
+            assertThat(getMe(newSession(buyer)).statusCode()).isEqualTo(200);
+        } finally {
+            absoluteSocket.session.close();
+        }
+    }
+
+    @Test
+    void idleExpiredSocketClosesOnRevalidationWithoutHttpActivity() throws Exception {
+        var buyer = newUser("idle-ws");
+        String id = sessionId(buyer.cookie());
+        long before = sessionActivity(id);
+        var socket = connectAndAuthenticate(buyer);
+        try {
+            assertThat(socket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            assertThat(sessionActivity(id)).isEqualTo(before);
+            rewriteAuthenticatedAt(buyer, Instant.now().minus(Duration.ofHours(2)).toEpochMilli());
+            jdbcTemplate.update("""
+                    update spring_session set last_access_time =
+                        floor(extract(epoch from clock_timestamp()) * 1000)::bigint - 1800000
+                    where session_id = ?
+                    """, id);
+            revalidator.revalidateAll();
+            assertRevokedOrRejected(socket);
+            assertThat(getMe(buyer).statusCode()).isEqualTo(401);
+        } finally {
+            socket.session.close();
+        }
+    }
+
+    @Test
+    void concurrentLoginsEvictOldestWithUnrelatedSessionAndSocketPreservation() throws Exception {
+        var first = newUser("session-cap");
+        var unrelated = newUser("session-cap-unrelated");
+        var oldestSocket = connectAndAuthenticate(first);
+        var unrelatedSocket = connectAndAuthenticate(unrelated);
+        try {
+            assertThat(oldestSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            assertThat(unrelatedSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            var second = newSession(first);
+            var third = newSession(first);
+            newSession(first);
+            newSession(first);
+            assertThat(validator.sessionsForPrincipal(first.userId().toString())).hasSize(5);
+            assertThat(failLogin(first.email())).isEqualTo(401);
+            assertThat(getMe(first).statusCode()).isEqualTo(200);
+            var a = CompletableFuture.supplyAsync(() -> newSessionForConcurrentTest(first));
+            var b = CompletableFuture.supplyAsync(() -> newSessionForConcurrentTest(first));
+            assertThat(getMe(a.get(20, TimeUnit.SECONDS)).statusCode()).isEqualTo(200);
+            assertThat(getMe(b.get(20, TimeUnit.SECONDS)).statusCode()).isEqualTo(200);
+            assertThat(validator.sessionsForPrincipal(first.userId().toString())).hasSize(5);
+            assertThat(getMe(first).statusCode()).isEqualTo(401);
+            assertThat(getMe(second).statusCode()).isEqualTo(401);
+            assertThat(getMe(third).statusCode()).isEqualTo(200);
+            assertThat(getMe(unrelated).statusCode()).isEqualTo(200);
+            assertRevokedOrRejected(oldestSocket);
+            assertThat(unrelatedSocket.session.isOpen()).isTrue();
+            assertThat(jdbcTemplate.queryForObject("""
+                    select count(*) from audit_logs where actor_id = ? and action = 'SESSION_LIMIT_EVICTION'
+                    """, Long.class, first.userId())).isEqualTo(2L);
+        } finally {
+            oldestSocket.session.close();
+            unrelatedSocket.session.close();
+        }
+    }
+
+    private Credentials newSessionForConcurrentTest(Credentials account) {
+        try {
+            return newSession(account);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Concurrent test login failed", exception);
+        }
+    }
+
+    private long sessionActivity(String id) {
+        return jdbcTemplate.queryForObject("select last_access_time from spring_session where session_id = ?", Long.class, id);
+    }
+
+    private void rewriteAuthenticatedAt(Credentials account, Long time) {
+        String id = sessionId(account.cookie());
+        var context = org.springframework.security.core.context.SecurityContextHolder.createEmptyContext();
+        var authorities = List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_BUYER"));
+        var token = new com.estatevista.authorization.SessionAuthenticationToken(
+                account.userId().toString(), authorities, 0, time == null ? 0 : time);
+        context.setAuthentication(token);
+        jdbcTemplate.update("""
+                update spring_session_attributes set attribute_bytes = ?
+                where attribute_name = 'SPRING_SECURITY_CONTEXT' and session_primary_id = (
+                  select primary_id from spring_session where session_id = ?)
+                """, org.springframework.util.SerializationUtils.serialize(context), id);
+        if (time != null) jdbcTemplate.update("update spring_session set creation_time = ? where session_id = ?", time, id);
+    }
+
+    @Test
     void authenticatedHandshakeAndConnectFrameAreAuthorized() throws Exception {
         Credentials user = newUser("connect");
         Connected connected = connectAndAuthenticate(user);
@@ -1143,7 +1298,8 @@ class WebSocketSecurityIntegrationTest {
             default -> UUID.fromString("00000000-0000-0000-0000-000000000001");
         };
         jdbcTemplate.update("UPDATE users SET role_id = ? WHERE id = ?", roleId, user.userId());
-        return reauthenticate(user);
+        jdbcTemplate.update("delete from spring_session where session_id = ?", sessionId(user.cookie()));
+        return newSession(user);
     }
 
     private Credentials newUser(String label) throws Exception {

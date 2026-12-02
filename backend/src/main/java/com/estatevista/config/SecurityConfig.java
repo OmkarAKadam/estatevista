@@ -8,6 +8,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import com.estatevista.audit.AuditEventService;
+import com.estatevista.auth.AuthenticatedSessionPolicy;
+import com.estatevista.websocket.WebSocketSessionRevocationService;
 import com.estatevista.authorization.AccountAuthorizationService;
 import com.estatevista.authorization.SessionAuthorizationFilter;
 import com.estatevista.common.exception.ErrorCode;
@@ -86,7 +88,9 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             SecurityContextRepository securityContextRepository,
-            CsrfTokenRepository csrfTokenRepository) throws Exception {
+            CsrfTokenRepository csrfTokenRepository,
+            ObjectProvider<AuthenticatedSessionPolicy> sessionPolicy,
+            ObjectProvider<WebSocketSessionRevocationService> sessionRevocation) throws Exception {
         AuthenticationEntryPoint authenticationEntryPoint = (request, response, exception) ->
                 writeJsonError(request, response, ErrorCode.UNAUTHORIZED, null);
         AccessDeniedHandler accessDeniedHandler = (request, response, exception) -> {
@@ -277,7 +281,8 @@ public class SecurityConfig {
         AccountAuthorizationService resolver = accountAuthorizationService.getIfAvailable();
         if (resolver != null) {
             http.addFilterAfter(
-                    new SessionAuthorizationFilter(resolver, securityContextRepository),
+                    new SessionAuthorizationFilter(resolver, securityContextRepository, sessionPolicy.getIfAvailable(),
+                            authenticationEntryPoint, sessionRevocation.getIfAvailable()),
                     SecurityContextHolderFilter.class);
         }
 

@@ -92,7 +92,6 @@ public final class WebSocketSessionRevocationService {
     public int closeSocketsForAccount(UUID userId, String reason) {
         int closed = 0;
         for (WebSocketConnectionRegistry.ConnectionRecord record : registry.forUser(userId)) {
-            validator.invalidateCache(record.springSessionId());
             if (closeRecord(record, reason)) {
                 closed++;
             }
@@ -106,7 +105,6 @@ public final class WebSocketSessionRevocationService {
             return 0;
         }
         int closed = closeSocketsForSession(oldSessionId, REASON_SESSION_ROTATED);
-        validator.invalidateCache(oldSessionId);
         return closed;
     }
 
@@ -118,11 +116,6 @@ public final class WebSocketSessionRevocationService {
 
     public boolean revokeConnection(String connectionId, String reason) {
         return closeRecord(registry.byHandshake(connectionId), reason);
-    }
-
-    /** Clears any bounded positive-result cache entry for a destroyed session. */
-    public void invalidateCache(String springSessionId) {
-        validator.invalidateCache(springSessionId);
     }
 
     private boolean closeRecord(

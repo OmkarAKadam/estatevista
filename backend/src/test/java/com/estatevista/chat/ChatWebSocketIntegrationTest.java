@@ -1349,7 +1349,8 @@ class ChatWebSocketIntegrationTest {
             default -> UUID.fromString("00000000-0000-0000-0000-000000000001");
         };
         jdbcTemplate.update("UPDATE users SET role_id = ? WHERE id = ?", roleId, user.userId());
-        return reauthenticate(user);
+        jdbcTemplate.update("delete from spring_session where principal_name = ?", user.userId().toString());
+        return freshLogin(user.userId(), user.email());
     }
 
     /**

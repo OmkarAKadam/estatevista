@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.UUID;
 
 import com.estatevista.audit.AuditEventService;
+import com.estatevista.auth.AuthenticatedSessionPolicy;
+import com.estatevista.authorization.SessionAuthenticationToken;
+import org.springframework.beans.factory.ObjectProvider;
 import com.estatevista.authorization.AccountAuthorizationService;
 import com.estatevista.authorization.AuthenticatedAccount;
 import com.estatevista.authorization.PlatformRole;
@@ -61,6 +64,7 @@ public class ChatMessageService {
     private final AuditEventService audit;
     private final EntityManager entityManager;
     private final TransactionTemplate sendTemplate;
+    private final AuthenticatedSessionPolicy sessions;
 
     public ChatMessageService(
             AccountAuthorizationService accounts,
@@ -70,8 +74,10 @@ public class ChatMessageService {
             NotificationRealtimePublisher notificationPublisher,
             AuditEventService audit,
             EntityManager entityManager,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager,
+            ObjectProvider<AuthenticatedSessionPolicy> sessions) {
         this.accounts = accounts;
+        this.sessions = sessions.getIfAvailable();
         this.conversations = conversations;
         this.messages = messages;
         this.notifications = notifications;
@@ -96,19 +102,24 @@ public class ChatMessageService {
     }
 
     public SendResult send(AuthenticatedAccount account, ChatSendRequest request) {
-        return send(account, request, null);
+        return send(account, request, null, null);
     }
 
     public SendResult send(
-            AuthenticatedAccount account, ChatSendRequest request, Authentication authentication) {
+            AuthenticatedAccount account, ChatSendRequest request, Authentication authentication, String sessionId) {
         AuthenticatedAccount trusted = account != null ? account : throwUnauthorized();
         validate(request);
 
         try {
-            return sendTemplate.execute(status -> persist(trusted, request, authentication));
+            return sendTemplate.execute(status -> persist(trusted, request, authentication, sessionId));
         } catch (RuntimeException exception) {
             if (!isUniqueViolation(exception)) {
                 throw exception;
+            }
+            if (sessionId != null && (sessions == null
+                    || !(authentication instanceof SessionAuthenticationToken token)
+                    || !sessions.valid(sessionId, token, trusted.role()))) {
+                throwUnauthorized();
             }
             Message existing = messages.findByConversationIdAndSenderIdAndIdempotencyKey(
                             request.getConversationId(), trusted.id(), request.getIdempotencyKey())
@@ -175,7 +186,7 @@ public class ChatMessageService {
     }
 
     private SendResult persist(
-            AuthenticatedAccount account, ChatSendRequest request, Authentication authentication) {
+            AuthenticatedAccount account, ChatSendRequest request, Authentication authentication, String sessionId) {
         Conversation conversation = conversations.requireConversation(account, request.getConversationId());
         if (conversation.getAssignedAgent() == null
                 || !lockEligibleAgent(conversation.getAssignedAgent().getId())) {
@@ -191,6 +202,11 @@ public class ChatMessageService {
         entityManager.createNativeQuery("select pg_advisory_xact_lock(hashtext(:key))")
                 .setParameter("key", "send:" + conversation.getId())
                 .getResultList();
+        if (sessionId != null && (sessions == null
+                || !(authentication instanceof SessionAuthenticationToken token)
+                || !sessions.lockForChat(sessionId, token, account.role()))) {
+            throwUnauthorized();
+        }
 
         Message existing = messages.findByConversationIdAndSenderIdAndIdempotencyKey(
                         conversation.getId(), account.id(), request.getIdempotencyKey())

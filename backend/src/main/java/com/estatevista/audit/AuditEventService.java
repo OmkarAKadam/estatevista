@@ -107,6 +107,14 @@ public class AuditEventService {
         write(ACTION_LOGIN_SUCCESS, "USER", userId, userId, "{\"outcome\":\"SUCCESS\"}", null);
     }
 
+    public void recordSessionIssuanceInTransaction(UUID userId, int evictions) {
+        writeInCurrentTransaction(ACTION_LOGIN_SUCCESS, "USER", userId, userId, "{\"outcome\":\"SUCCESS\"}");
+        if (evictions > 0) {
+            writeInCurrentTransaction("SESSION_LIMIT_EVICTION", "USER", userId, userId,
+                    "{\"evictedCount\":" + evictions + "}");
+        }
+    }
+
     public void recordLoginFailure() {
         write(ACTION_LOGIN_FAILURE, "AUTHENTICATION", null, null,
                 "{\"outcome\":\"INVALID_CREDENTIALS\"}", null);
