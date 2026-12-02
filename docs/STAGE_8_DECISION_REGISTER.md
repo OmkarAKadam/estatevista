@@ -3,7 +3,7 @@
 **Branch:** `stage-8-dashboards-notifications`  
 **Baseline:** `4eb22b50b06ac72df57f3da7a147e100aed4a7ee` (Stage 8.1 documentation commit)  
 **Phase:** Stage 8.1 reconciliation completed; Stage 8.2 and 8.3 implemented; Stage 8.4 architecture approved
-**Implementation status:** Stage 8.2 and 8.3 are closed. Stage 8.4 backend verification passed and is recorded in the Stage 8.4 completion report. Stage 8.5 and 8.6 remain gated.
+**Implementation status:** Stage 8.2 and 8.3 are closed. Stage 8.4 backend verification passed and is recorded in the Stage 8.4 completion report. Stage 8.5 frontend verification is recorded in the Stage 8.5 completion report. Stage 8.6 remains gated.
 
 ## 1. Purpose and authority
 
@@ -150,7 +150,7 @@ These details finalize `S8-D05`–`S8-D07` under delegated technical discretion.
 
 - `S8-D08` remains `PROPOSED — PENDING OWNER APPROVAL`. No dedupe table, unique key, V20 migration, or in-memory-only business deduplication claim is introduced. Existing transactional `NEW_MESSAGE` behavior is relied upon for exact message retries only.
 - `S8-D09` remains `PROPOSED — PENDING OWNER APPROVAL`. No deletion, pruning job, or retention cutoff is implemented; all historical notifications are preserved.
-- Stage 8.4 architecture approval and implementation verification are separate. Stage 8.5 and 8.6 remain gated.
+- Stage 8.4 backend and Stage 8.5 frontend verification are recorded separately. Stage 8.6 remains gated.
 
 ## 6. Owner permission provisioning and recovery requirements
 
@@ -197,8 +197,8 @@ On 2 December 2026, the repository owner explicitly approved S8-D14 and S8-D16 t
 
 - Stage 7 multi-tab behavior: no `BroadcastChannel` or `storage` synchronization is claimed; server-authoritative REST and logout/deactivation revocation remain the guarantees.
 - Original-agent reactivation: historical assignment remains immutable and its reactivation matrix remains a Stage 8 acceptance obligation.
-- Visible-tab messages outside the actual viewport must not advance unread state; Stage 7 only proved hidden-tab and visible-return behavior.
-- Chat-specific private-state cleanup after session expiry remains open; generic 401 and logout/deactivation cleanup do not close it.
+- Stage 8.5 verified that a visible document does not advance chat read state when an incoming message is outside the viewport. Scrolling the message into view advances the read position.
+- Stage 8.5 verified chat private-state cleanup in Chromium after actual JDBC session expiry. Stage 8.6 must verify its timeout policies and cleanup under the new enforcement paths.
 - P-12 exact production hostnames, cookie topology, and WSS origins remain Stage 9 prerequisites.
 
 ## 9. Approval ledger
@@ -219,7 +219,7 @@ On 2 December 2026, the repository owner explicitly approved S8-D14 and S8-D16 t
 | S8-D12 | Approved | Stage 8.4 backend verified |
 | S8-D13 | Approved | Stage 8.6 only |
 | S8-D14 | Approved | Stage 8.4 backend verified |
-| S8-D15 | Approved | Stage 8.5 only |
+| S8-D15 | Approved | Stage 8.5 frontend verified |
 | S8-D16 | Approved | V20 and owner grant/revoke authorized |
 | S8-D17 | Approved | Operator bootstrap/recovery authorized |
 | S8-D18 | Approved | Activation token and one-time owner delivery authorized |
@@ -232,3 +232,7 @@ On 2 December 2026, the repository owner explicitly approved S8-D14 and S8-D16 t
 - Stage 8.5 requires no new dashboard metrics beyond §4; presentation must render only returned fields.
 - Stage 8.6 requires deployment/session topology decisions; P-12 remains Stage 9. The Stage 8.4 revocation behavior does not implement the Stage 8.6 timeout topology.
 - Every later sub-stage must preserve Stage 6, Stage 7, and Stage 8.2 acceptance evidence unless an explicitly approved change invalidates a specific claim.
+
+## 11. Stage 8.5 frontend integration
+
+The [Stage 8.5 frontend contract](STAGE_8_5_FRONTEND_CONTRACT.md) maps the accepted dashboards, notifications, account-management, activation and profile routes to their interfaces. Owner navigation relies on successful authorization by the existing bounded account-directory endpoint. Stage 8.5 uses the existing session and origin controls and adds no API or migration.
