@@ -1234,3 +1234,9 @@ V19 does not add a monotonic sequence column, conversation status `CHECK`, new c
 ## 25.5 Boundaries
 
 This section resolves architecture contracts only. F-3 socket lifecycle implementation remains a Stage 7.2 gate, chat persistence and V19 remain Stage 7.3 work, and F-8 remnants plus Stage 8/9 obligations are unchanged. No acceptance scenario is executed by this reconciliation.
+
+## Stage 8.4 migration V20
+
+V20 adds `owner_authorizations` and `account_action_tokens`. Owner grants are unique per user, with nullable actor references and auditable grant and revocation times. Token hashes are unique, with a partial unique index allowing one outstanding token per account and purpose. The activation purpose, expiry ordering, and mutually exclusive consumption and revocation states are constrained in PostgreSQL. Target references restrict deletion. Existing accounts are untouched and receive no owner grant automatically.
+
+The migration is additive and runs after V19. Database rollback after enabling the feature requires an operator-managed backup and recovery decision because removing these tables would lose grants and outstanding token state. Preserve the tables and audit records when reverting an application deployment.

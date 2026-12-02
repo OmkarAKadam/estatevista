@@ -3955,3 +3955,12 @@ Local validation reports and verification scripts under `docs/validation/` remai
 This addendum records implementation and verification status only. It does not reapprove the whole security document, close future acceptance scenarios, authorize production deployment, or broaden Stage 7.2 scope.
 
 **End of document.**
+
+
+## Stage 8.4 privileged account controls
+
+`PLATFORM_OWNER` is a database-backed capability for an active administrator. The Stage 8 decision register ?6.1 defines its lifecycle and current-password confirmation. A PostgreSQL transaction advisory lock serializes owner mutations, operator recovery, and credential activation and reissuance. The owner mutation checks the acting session and current account inside that lock.
+
+Operators with authorized host and database access run the application JAR with `owner-operator bootstrap`, `owner-operator recover` or `owner-operator reissue` in a trusted interactive terminal with recording disabled. The command requests the target email and explicit confirmation and starts a non-web application context. Bootstrap also asks for the new administrator's name. Bootstrap delivers the initial pending owner token once. Reissue targets the pending owner when the token is lost or expired and invalidates the previous token. Break-glass recovery selects an existing active administrator when there is no usable or pending initial owner. The recovered administrator uses their existing password to start a fresh session.
+
+Lifecycle and recovery changes write the security audit and delete indexed JDBC sessions in the same database transaction. The count of committed append-only lifecycle audit events provides a revision check against late session writes and stale authorization at protected HTTP and WebSocket boundaries. Servlet mutations also close affected transports after commit. The original property, inquiry and conversation assignments survive lifecycle changes.

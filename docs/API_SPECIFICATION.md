@@ -1422,3 +1422,11 @@ The API specification is accepted as the baseline for EstateVista V2 implementat
 The clarifications above must be reflected in the relevant API documentation and implementation tasks.
 
 No major API redesign is required.
+
+## Stage 8.4 privileged account management
+
+The Stage 8 decision register ?6.1 governs the owner-only routes under `/api/v1/admin/users`. `GET` on the collection accepts zero-based `page` (default 0, maximum 10,000), `size` (default 20, maximum 100), optional literal case-insensitive substring `q` over first name, last name and email, plus optional `role` and `status`. Results exclude buyers and sort by creation timestamp and UUID, both descending. Page metadata sits beside `data`.
+
+The collection accepts `POST` to provision an agent or administrator. Item `GET` returns safe metadata, and item `PATCH` edits first name, last name and phone. Item subroutes `PATCH /status`, `PATCH /role` and `PATCH /owner` accept only their respective new value and `currentPassword`. `POST /activation` on an item reissues an uninitialized account's token and requires `currentPassword`. Creation and reissuance return `account`, `activationToken` and `activationExpiresAt` under `data` once with `Cache-Control: no-store`.
+
+The recipient sends `token` and `newPassword` as JSON to `POST /api/v1/auth/reset-password`, with a cookie and matching CSRF header from `GET /api/v1/auth/csrf` and an allowed Origin or Referer. The request body is the sole token transport. This endpoint initializes pending privileged accounts, consumes the token, and returns 200 without authenticating the recipient. Invalid, expired, revoked and consumed tokens return the same invalid-token response.
