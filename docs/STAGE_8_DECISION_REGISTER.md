@@ -3,7 +3,7 @@
 **Branch:** `stage-8-dashboards-notifications`  
 **Baseline:** `4eb22b50b06ac72df57f3da7a147e100aed4a7ee` (Stage 8.1 documentation commit)  
 **Phase:** Stage 8.1 reconciliation completed; Stage 8.2 and 8.3 implemented; Stage 8.4 architecture approved
-**Implementation status:** Stage 8.2 and 8.3 are closed. Stages 8.4, 8.5 and 8.6 are verified in their respective completion reports. The Stage 8.6 report retains managed browser BFCache restoration as a verification follow-up.
+**Implementation status:** Stages 8.1–8.6 are verified for their approved scopes. Stage 8.7 reverified the integrated implementation and recommends Stage 8 for formal closure. Genuine browser-managed BFCache restoration was unavailable under the Chromium test topology and is carried to Stage 9.
 
 ## 1. Purpose and authority
 
@@ -35,9 +35,9 @@ Stage 8 work must preserve the accepted Stage 6 and Stage 7 contracts:
 | S8-D02 | Fixed, authorization-scoped dashboard response DTOs with count/summary blocks and bounded recent-item lists. No raw entities or unbounded collections; no private message bodies. | `APPROVED FOR STAGE 8.2` | Owner authorized fixed authorization-scoped response contracts. Final field shapes are recorded in §4. Admin responses contain no conversations, messages, message bodies, or transcripts. |
 | S8-D03 | Build dashboard aggregation from existing read-only repositories/services; no dashboard table, materialized view, or V20 schema change. | `APPROVED FOR STAGE 8.2` | Owner authorized reuse of the existing architecture and prohibited unauthorized schema expansion. Aggregation must be query/projection based; V1–V19 remain unchanged. |
 | S8-D04 | Enforce dashboard access with authenticated role checks plus service-layer ownership checks. Admin receives platform aggregates only. | `APPROVED FOR STAGE 8.2` | Owner authorized strict role and resource-level authorization and the administrator privacy boundary. Exact matchers and no-store protection are required by §4. |
-| S8-D05 | Notification center REST contract: recipient-scoped list, unread count, mark-one-read, mark-all-read. | `APPROVED — GATED TO STAGE 8.3` | Owner authorized REST as the authoritative notification source and individual/mark-all read functionality. No notification REST controller is implemented in Stage 8.2. |
-| S8-D06 | Reuse `/user/queue/notifications` with a production publisher routed through Stage 7 outbound authorization; no second transport. Administrators use REST polling and retain the existing WebSocket restriction. | `APPROVED — GATED TO STAGE 8.3` | Owner authorized secure WebSocket updates for eligible buyers/agents and REST polling for administrators. No notification publisher or WebSocket role change is implemented in Stage 8.2. |
-| S8-D07 | Minimal realtime notification payloads; generic content only; no private message content or sensitive account data. | `APPROVED — GATED TO STAGE 8.3` | Owner authorized generic notification content and preservation of chat privacy. Dashboard recent activity reuses only generic stored notification metadata and never returns message bodies. |
+| S8-D05 | Notification center REST contract: recipient-scoped list, unread count, mark-one-read, mark-all-read. | `APPROVED — IMPLEMENTED IN STAGE 8.3` | REST is the authoritative notification source. Individual and bulk reads preserve the first-read timestamp. |
+| S8-D06 | Reuse `/user/queue/notifications` with a publisher routed through Stage 7 outbound authorization. Administrators use REST polling and retain the existing WebSocket restriction. | `APPROVED — IMPLEMENTED IN STAGE 8.3` | Buyer and agent events use the existing transport. Stage 8.7 requires persisted recipient validation for individual notification hints. |
+| S8-D07 | Minimal real-time notification payloads containing generic content. | `APPROVED — IMPLEMENTED IN STAGE 8.3` | Dashboard recent activity uses generic stored notification metadata. The final transport checks the approved fields and scalar values. |
 | S8-D08 | Notification deduplication strategy; durable dedupe/V20 requires separate approval. | `PROPOSED — PENDING OWNER APPROVAL` | Owner required this decision to be identified for later approval. No dedupe table, key, or publisher is implemented in Stage 8.2. |
 | S8-D09 | Notification retention/pruning policy; no physical deletion by default. | `PROPOSED — PENDING OWNER APPROVAL` | Owner required this decision to be identified for later approval. No pruning job or deletion workflow is implemented in Stage 8.2. |
 | S8-D10 | Owner capability as an authorized permission within the existing `ADMIN` role, not a fourth role. | `APPROVED — STAGE 8.4` | Owner approved the concrete mechanism in S8-D16. The capability is a database-backed `PLATFORM_OWNER` permission, never a fourth role or a session-trusted authority. |
@@ -45,7 +45,7 @@ Stage 8 work must preserve the accepted Stage 6 and Stage 7 contracts:
 | S8-D12 | Keep self-service `/users/me` unchanged; add privileged owner-scoped account management under an approved ADMIN permission. | `APPROVED — STAGE 8.4` | Owner authorized owner-restricted creation and management of `AGENT` and `ADMIN` accounts, privilege-escalation protection, final-owner protection, and explicit auditing. Buyer account management remains excluded. |
 | S8-D13 | Session policy: buyer/agent idle `30m`, admin and owner idle `15m`, absolute `12h`, max five concurrent authenticated HTTP sessions, proactive HTTP/WebSocket revocation and Spring Session JDBC. | `APPROVED — VERIFIED IN STAGE 8.6` | The owner authorized the policy. Security Architecture §8.5 specifies oldest-session eviction at the cap. The Stage 8.6 contract records the single-instance enforcement and activity semantics. |
 | S8-D14 | Capture `User.lastLoginAt` on successful login alongside the existing audit event. | `APPROVED — STAGE 8.4` | Owner approved this decision in the Stage 8.4 authorization. The value is written only after successful credential verification and ACTIVE-status validation, using a server timestamp. Failed logins never update it. |
-| S8-D15 | Extend the existing vanilla HTML/CSS/JavaScript frontend; no framework or build system. | `APPROVED — GATED TO STAGE 8.5` | Owner explicitly authorized the existing HTML/CSS/Bootstrap/Vanilla JavaScript architecture. No Stage 8.5 frontend work is included in Stage 8.4. |
+| S8-D15 | Extend the existing vanilla HTML/CSS/JavaScript frontend. | `APPROVED — IMPLEMENTED IN STAGE 8.5` | Owner explicitly authorized the existing HTML/CSS/Bootstrap/Vanilla JavaScript architecture. Stage 8.6 extended protected page lifecycle behavior within that architecture. |
 | S8-D16 | Owner permission identifier, persistence, grant/revoke store, and V20 scope. | `APPROVED — STAGE 8.4` | Owner approved `PLATFORM_OWNER`, the additive `owner_authorizations` table, revalidation from database state on every privileged operation, and owner-only grant/revoke. V20 is authorized only for `owner_authorizations` and `account_action_tokens`. |
 | S8-D17 | Initial owner bootstrap and break-glass recovery mechanism. | `APPROVED — STAGE 8.4` | Owner approved a one-shot Spring Boot operator command, never an HTTP endpoint. Bootstrap refuses when any owner grant exists; recovery refuses when an active owner exists and may only grant an existing `ACTIVE ADMIN`. Both are explicit, audited, and run with the web server disabled. |
 | S8-D18 | Credential initialization and one-time activation delivery. | `APPROVED — STAGE 8.4` | Owner approved hashed, single-use `ACCOUNT_ACTIVATION` tokens with a 72-hour expiry. New AGENT/ADMIN accounts are `INACTIVE` and set their own password. Because no email provider is configured, the raw token is returned once in the owner-only creation response with `no-store`, never logged or persisted, and is delivered out of band by the owner. The API/security documents record this as the current fallback. |
@@ -81,7 +81,7 @@ These details are non-material implementation choices made under delegated discr
 | `inquiries.active` | Buyer inquiries in `NEW` or `IN_PROGRESS`. |
 | `inquiries.byStatus` | Buyer inquiry counts by the four supported statuses. |
 | `conversations.total` | Buyer conversations from immutable buyer assignment. |
-| `conversations.unreadMessages` | Sum of visible messages from other participants after the buyer's read state; zero when no read state exists. |
+| `conversations.unreadMessages` | Visible incoming messages after the buyer's read position. An initialized state with no read position counts all visible incoming messages. A missing state row contributes zero. |
 | `recentActivity` | Latest 10 generic notification rows for the buyer within 90 days: `id`, `type`, `title`, `resourceType`, `resourceId`, `occurredAt`, `isRead`. No message body or transcript. |
 
 ### 4.3 Agent dashboard (`GET /api/v1/dashboard/agent`)
@@ -95,7 +95,7 @@ These details are non-material implementation choices made under delegated discr
 | `inquiries.active` | Historically assigned inquiries in `NEW` or `IN_PROGRESS`. |
 | `inquiries.byStatus` | Historically assigned inquiry counts by all four supported statuses. |
 | `conversations.total` | Conversations whose immutable `assignedAgent` is the authenticated agent. |
-| `conversations.unreadMessages` | Sum of visible messages from other participants after the agent's read state; zero when no read state exists. |
+| `conversations.unreadMessages` | Visible incoming messages after the agent's read position. An initialized state with no read position counts all visible incoming messages. A missing state row contributes zero. |
 | `recentActivity` | Latest 10 generic notification rows for the agent within 90 days with the same fields as the buyer view. |
 
 ### 4.4 Administrator dashboard (`GET /api/v1/dashboard/admin`)
@@ -236,3 +236,9 @@ On 2 December 2026, the repository owner explicitly approved S8-D14 and S8-D16 t
 ## 11. Stage 8.5 frontend integration
 
 The [Stage 8.5 frontend contract](STAGE_8_5_FRONTEND_CONTRACT.md) maps the accepted dashboards, notifications, account-management, activation and profile routes to their interfaces. Owner navigation relies on successful authorization by the existing bounded account-directory endpoint. Stage 8.5 uses the existing session and origin controls and adds no API or migration.
+
+## 12. Stage 8 verification handoff
+
+The [Stage 9 handoff](STAGE_9_HANDOFF.md) records production prerequisites and follow-up verification. S8-D08 and S8-D09 remain pending owner decisions. The approved session contract continues to treat STOMP traffic as passive.
+
+Stage 8.7 passed the exact-source regression with 687 backend tests against PostgreSQL and 76 frontend tests. Live acceptance covered authenticated HTTP and WebSocket enforcement, Chromium session cleanup and packaged owner recovery. Merge, remote synchronization and production readiness are separate from this verification.

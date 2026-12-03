@@ -858,7 +858,7 @@ Counters are all-time current-state counts. Recent-activity lists cover the trai
 | `inquiries.active` | number | Buyer inquiries in `NEW` or `IN_PROGRESS`. |
 | `inquiries.byStatus` | object | Counts for `NEW`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`. |
 | `conversations.total` | number | Conversations from immutable buyer assignment. |
-| `conversations.unreadMessages` | number | Visible messages from other participants after the buyer's read state; zero when no read state exists. |
+| `conversations.unreadMessages` | number | Visible incoming messages after the buyer's read position. An initialized state with no read position counts all visible incoming messages. A missing state row contributes zero. |
 | `recentActivity` | array | Latest recipient-scoped generic notifications with `id`, `type`, `title`, `resourceType`, `resourceId`, `occurredAt`, `isRead`. Notification body is excluded. |
 
 ### Agent dashboard
@@ -872,7 +872,7 @@ Counters are all-time current-state counts. Recent-activity lists cover the trai
 | `inquiries.active` | number | Historically assigned inquiries in `NEW` or `IN_PROGRESS`. |
 | `inquiries.byStatus` | object | Historically assigned inquiry counts for all four statuses. |
 | `conversations.total` | number | Conversations whose immutable `assignedAgent` is the authenticated agent. |
-| `conversations.unreadMessages` | number | Visible messages from other participants after the agent's read state; zero when no read state exists. |
+| `conversations.unreadMessages` | number | Visible incoming messages after the agent's read position. An initialized state with no read position counts all visible incoming messages. A missing state row contributes zero. |
 | `recentActivity` | array | Latest recipient-scoped generic notifications using the buyer activity fields. |
 
 Property reassignment changes only `assignedProperties`; it never rewrites historical inquiry or conversation assignment.
