@@ -225,28 +225,20 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<ApiResponse<Object>> logout(
-            HttpServletRequest request,
-            HttpServletResponse response) {
+    public ResponseEntity<ApiResponse<Object>> logout(HttpServletRequest request) {
         UUID actorId = authenticatedActorId();
         SecurityContextHolder.clearContext();
         var session = request.getSession(false);
         if (session != null) {
             String sessionId = session.getId();
-            // Remove persisted authority first so queued frames fail even if a
-            // socket cannot be closed immediately.
+            // Spring Session also expires the configured cookie when it commits the response.
+            // Remove persisted authority before closing the transport.
             session.invalidate();
             if (webSocketRevocation != null) {
                 webSocketRevocation.closeSocketsForSession(
                         sessionId, WebSocketSessionRevocationService.REASON_LOGOUT);
             }
         }
-        var cookie = new jakarta.servlet.http.Cookie("EV_SESSION", "");
-        cookie.setPath("/");
-        cookie.setHttpOnly(true);
-        cookie.setMaxAge(0);
-        cookie.setSecure(request.isSecure());
-        response.addCookie(cookie);
         auditEventService.recordLogout(actorId);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())

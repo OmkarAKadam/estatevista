@@ -10,8 +10,8 @@
 ## Target platform
 
 EstateVista is a static multi-page site with no build step. The planned host is
-[Vercel](https://vercel.com/), using its GitHub integration and deploying the
-production branch.
+[Vercel](https://vercel.com/), using the approved GitHub source and a separately
+authorized production promotion.
 
 | Setting | Planned value |
 |---|---|
@@ -66,8 +66,8 @@ honoured for its full duration as an absolute expiry timestamp shared by all
 public-read channels; a later response cannot shorten it, and waits longer than
 one JavaScript timer are chunked against that expiry. Missing, malformed or
 CORS-inaccessible values fall back to a documented 60-second cooldown. The
-production CORS allow-list is unchanged and does not expose `Retry-After`, so
-the fallback applies there unless the approved API configuration changes.
+backend exposes `Retry-After` and `X-CSRF-TOKEN` to the approved exact origin.
+Verify browser access to both headers on the hosted topology before release.
 
 ---
 
@@ -95,10 +95,15 @@ These prerequisites are not all complete yet.
 3. Set the framework preset to **Other** and Root Directory to `frontend`.
 4. Leave the build command, install command and output directory at their
    no-build defaults; the output is the `frontend` root.
-5. Deploy from the `main` branch.
-6. Inject `window.ESTATEVISTA_CONFIG.apiBaseUrl` into the deployed HTML before
-   the module scripts load, using the approved API hostname.
-7. Confirm that later pushes to `main` create production deployments.
+5. Disable automatic production promotion from GitHub before connecting the
+   production project. Prepare the approved revision in isolated staging.
+6. Inject `window.ESTATEVISTA_CONFIG.apiBaseUrl` into the staging HTML before
+   the module scripts load, using the approved staging API hostname.
+7. Verify the staging build and runtime configuration. Promote the approved
+   production artifact only after the required checks and explicit approval.
+
+See the [production security checklist](../docs/STAGE_9_PRODUCTION_SECURITY_CHECKLIST.md)
+for the P-12 release gates.
 
 The GitHub remote exists and is recorded in `README.md`. No Vercel project,
 deployment, or production API hostname is configured by this document.

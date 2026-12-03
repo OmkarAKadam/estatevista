@@ -4,7 +4,7 @@ This register records inherited work and owner decisions for Stage 9 planning. T
 
 ## Deployment prerequisites
 
-- Resolve F-6 configurable logout-cookie handling before using a different production cookie name.
+- Verify F-6 configured logout-cookie issuance and expiration on the selected hosted topology. Stage 9.2 uses the Spring Session cookie serializer for both paths. See the [production security checklist](STAGE_9_PRODUCTION_SECURITY_CHECKLIST.md).
 - Resolve P-12 exact production hostnames, accepted web and WebSocket origins, cookie attributes/scope and TLS/WSS routing. Verify the selected single-instance topology in deployment smoke tests.
 - Preserve F-7 single-instance guarantees. Multi-instance deployment requires explicit approval and verification of coordinated session revocation, CSRF bootstrap and transport authorization.
 - Configure production secrets through the deployment environment. Verify Java 21, production session configuration, clean and in-place production database migrations, and the final deployment configuration.

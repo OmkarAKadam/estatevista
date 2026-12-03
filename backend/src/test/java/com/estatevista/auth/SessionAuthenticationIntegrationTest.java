@@ -285,8 +285,16 @@ class SessionAuthenticationIntegrationTest {
                 .andReturn();
 
         Cookie cleared = logout.getResponse().getCookie(SESSION_COOKIE);
+        assertThat(logout.getResponse().getHeaders(HttpHeaders.SET_COOKIE).stream().distinct().count())
+                .isEqualTo(1);
         assertThat(cleared).isNotNull();
         assertThat(cleared.getMaxAge()).isZero();
+        assertThat(cleared.getPath()).isEqualTo(sessionCookie.getPath());
+        assertThat(cleared.getDomain()).isEqualTo(sessionCookie.getDomain());
+        assertThat(cleared.isHttpOnly()).isEqualTo(sessionCookie.isHttpOnly());
+        assertThat(cleared.getSecure()).isEqualTo(sessionCookie.getSecure());
+        assertThat(cleared.getAttribute("SameSite")).isEqualToIgnoringCase("Lax");
+        assertThat(cleared.getAttribute("SameSite")).isEqualToIgnoringCase(sessionCookie.getAttribute("SameSite"));
         assertThat(countSessionRows(sessionCookie)).isZero();
 
         mockMvc.perform(get("/api/v1/auth/me").cookie(sessionCookie))
