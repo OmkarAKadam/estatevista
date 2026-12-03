@@ -496,12 +496,14 @@ public class ManagedAccountService {
         if (userId == null) {
             return;
         }
-        jdbc.update("delete from spring_session where principal_name = ?", userId.toString());
+        List<String> revoked = jdbc.queryForList(
+                "delete from spring_session where principal_name = ? returning session_id",
+                String.class, userId.toString());
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 try {
-                    revokeNow(userId);
+                    revokeNow(revoked);
                 } catch (RuntimeException exception) {
                     org.slf4j.LoggerFactory.getLogger(ManagedAccountService.class)
                             .warn("Account sockets could not be closed after lifecycle commit: {}",
@@ -511,11 +513,13 @@ public class ManagedAccountService {
         });
     }
 
-    private void revokeNow(UUID userId) {
+    private void revokeNow(List<String> sessionIds) {
         WebSocketSessionRevocationService revocation = revocationProvider.getIfAvailable();
         if (revocation != null) {
-            revocation.closeSocketsForAccount(
-                    userId, WebSocketSessionRevocationService.REASON_ACCOUNT_REVOKED);
+            for (String sessionId : sessionIds) {
+                revocation.closeSocketsForSession(
+                        sessionId, WebSocketSessionRevocationService.REASON_ACCOUNT_REVOKED);
+            }
         }
     }
 

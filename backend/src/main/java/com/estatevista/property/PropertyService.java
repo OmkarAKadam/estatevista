@@ -205,7 +205,8 @@ public class PropertyService {
             UUID propertyId, Authentication authentication,
             PropertyUpdateRequest request, boolean fullReplacement) {
         AuthenticatedAccount actor = accounts.requireActive(authentication);
-        Property property = requireProperty(propertyId);
+        Property property = propertyRepository.findByIdForUpdate(propertyId)
+                .orElseThrow(PropertyService::notFound);
         resources.requirePropertyManagement(actor, propertyId);
         rejectArchived(actor, property);
 
@@ -313,7 +314,8 @@ public class PropertyService {
             PropertyAssignmentRequest request) {
         AuthenticatedAccount actor = accounts.requireActive(authentication);
         resources.requireAdmin(actor);
-        Property property = requireProperty(propertyId);
+        Property property = propertyRepository.findByIdForUpdate(propertyId)
+                .orElseThrow(PropertyService::notFound);
         resources.requirePropertyManagement(actor, propertyId);
         if (request == null || request.getPrimaryAgentId() == null) {
             throw validation("primaryAgentId", "is required");
@@ -339,7 +341,8 @@ public class PropertyService {
     public PropertyDetailResponse archive(UUID propertyId, Authentication authentication) {
         AuthenticatedAccount actor = accounts.requireActive(authentication);
         resources.requireAdmin(actor);
-        Property property = requireProperty(propertyId);
+        Property property = propertyRepository.findByIdForUpdate(propertyId)
+                .orElseThrow(PropertyService::notFound);
         if (property.getStatus() == PropertyStatus.ARCHIVED) {
             throw conflict("Property is already archived");
         }
@@ -1075,7 +1078,8 @@ public class PropertyService {
     }
 
     private User requireActiveAgent(UUID agentId) {
-        User agent = userRepository.findById(agentId)
+        // Role transitions use the same row lock before checking assignments.
+        User agent = userRepository.findByIdForUpdate(agentId)
                 .orElseThrow(() -> notFound("primaryAgentId"));
         if (agent.getRole() == null
                 || !ROLE_AGENT.equals(agent.getRole().getName())

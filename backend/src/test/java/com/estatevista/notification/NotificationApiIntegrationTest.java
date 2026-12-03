@@ -319,6 +319,9 @@ class NotificationApiIntegrationTest {
                 .andExpect(status().isBadRequest());
         mockMvc.perform(listRequest(session).param("size", "51"))
                 .andExpect(status().isBadRequest());
+        mockMvc.perform(listRequest(session).param("page", "2147483647").param("size", "2"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
         mockMvc.perform(listRequest(session).param("isRead", "perhaps"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/v1/notifications/unknown")

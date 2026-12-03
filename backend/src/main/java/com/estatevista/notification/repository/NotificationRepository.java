@@ -50,6 +50,10 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     /** Loads a notification only when it belongs to the supplied recipient. */
     Optional<Notification> findByIdAndRecipient_Id(UUID id, UUID recipientId);
 
+    boolean existsByIdAndRecipient_Id(UUID id, UUID recipientId);
+
+    boolean existsByIdAndRecipient_IdAndResourceId(UUID id, UUID recipientId, UUID resourceId);
+
     /**
      * Idempotent individual read transition. The first committed timestamp wins
      * because already-read rows are excluded and existing timestamps are retained.

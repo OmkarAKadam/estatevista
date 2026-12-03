@@ -109,6 +109,9 @@ public class NotificationService {
                     ErrorCode.BAD_REQUEST,
                     "page must be zero or greater and size must be between 1 and " + MAX_SIZE);
         }
+        if ((long) page * size > Integer.MAX_VALUE) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, "Notification page offset is too large");
+        }
     }
 
     private static ApiException forbidden() {

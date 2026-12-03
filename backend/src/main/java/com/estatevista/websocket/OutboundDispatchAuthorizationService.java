@@ -2,6 +2,7 @@ package com.estatevista.websocket;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -16,6 +17,7 @@ import com.estatevista.chat.entity.Message;
 import com.estatevista.chat.repository.ConversationRepository;
 import com.estatevista.chat.repository.MessageRepository;
 import com.estatevista.notification.event.NotificationContract;
+import com.estatevista.notification.repository.NotificationRepository;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.stereotype.Component;
@@ -91,6 +93,7 @@ public final class OutboundDispatchAuthorizationService {
     private final AccountAuthorizationService accounts;
     private final ConversationRepository conversations;
     private final MessageRepository messages;
+    private final NotificationRepository notifications;
     private final AuditEventService audit;
     private final ObjectMapper objectMapper;
     private final ConcurrentHashMap<String, Instant> lastAudit = new ConcurrentHashMap<>();
@@ -101,6 +104,7 @@ public final class OutboundDispatchAuthorizationService {
             AccountAuthorizationService accounts,
             ConversationRepository conversations,
             MessageRepository messages,
+            NotificationRepository notifications,
             AuditEventService audit,
             ObjectMapper objectMapper) {
         this.registry = registry;
@@ -108,6 +112,7 @@ public final class OutboundDispatchAuthorizationService {
         this.accounts = accounts;
         this.conversations = conversations;
         this.messages = messages;
+        this.notifications = notifications;
         this.audit = audit;
         this.objectMapper = objectMapper;
     }
@@ -240,31 +245,40 @@ public final class OutboundDispatchAuthorizationService {
             return drop(boundary, record, "NOTIFICATION_EVENT_INVALID", destination);
         }
         String eventType = string(event.get("eventType"));
+        UUID id = uuid(event.get("id"));
+        UUID resourceId = uuid(event.get("resourceId"));
         boolean valid = switch (eventType == null ? "" : eventType) {
-            case NotificationContract.EVENT_CREATED -> event.keySet().stream()
-                    .allMatch(NOTIFICATION_CREATED_KEYS::contains)
-                    && event.containsKey("createdAt")
-                    && uuid(event.get("id")) != null
-                    && uuid(event.get("resourceId")) != null
+            case NotificationContract.EVENT_CREATED -> event.keySet().equals(NOTIFICATION_CREATED_KEYS)
+                    && isInstant(event.get("createdAt"))
+                    && id != null && resourceId != null
                     && NotificationContract.NEW_MESSAGE.equals(event.get("notificationType"))
                     && NotificationContract.NEW_MESSAGE_TITLE.equals(event.get("title"))
                     && NotificationContract.CONVERSATION_RESOURCE.equals(event.get("resourceType"))
-                    && Boolean.FALSE.equals(event.get("isRead"));
-            case NotificationContract.EVENT_READ -> event.keySet().stream()
-                    .allMatch(NOTIFICATION_READ_KEYS::contains)
-                    && uuid(event.get("id")) != null
-                    && event.containsKey("readAt")
-                    && Boolean.TRUE.equals(event.get("isRead"));
-            case NotificationContract.EVENT_READ_ALL -> event.keySet().stream()
-                    .allMatch(NOTIFICATION_READ_ALL_KEYS::contains)
-                    && event.get("updatedCount") instanceof Number
-                    && event.containsKey("readAt");
+                    && Boolean.FALSE.equals(event.get("isRead"))
+                    && notifications.existsByIdAndRecipient_IdAndResourceId(id, record.userId(), resourceId);
+            case NotificationContract.EVENT_READ -> event.keySet().equals(NOTIFICATION_READ_KEYS)
+                    && id != null && isInstant(event.get("readAt"))
+                    && Boolean.TRUE.equals(event.get("isRead"))
+                    && notifications.existsByIdAndRecipient_Id(id, record.userId());
+            case NotificationContract.EVENT_READ_ALL -> event.keySet().equals(NOTIFICATION_READ_ALL_KEYS)
+                    && event.get("updatedCount") instanceof Integer count && count > 0
+                    && isInstant(event.get("readAt"));
             default -> false;
         };
         if (!valid) {
             return drop(boundary, record, "NOTIFICATION_EVENT_INVALID", destination);
         }
         return Decision.allow();
+    }
+
+    private static boolean isInstant(Object value) {
+        if (!(value instanceof String timestamp)) return false;
+        try {
+            Instant.parse(timestamp);
+            return true;
+        } catch (DateTimeParseException exception) {
+            return false;
+        }
     }
 
     private Decision drop(

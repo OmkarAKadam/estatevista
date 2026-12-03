@@ -67,10 +67,12 @@ class WebSocketBoundaryUnitTest {
                     registry, validator, revocation, accounts, audit);
     private final ConversationRepository conversations = mock(ConversationRepository.class);
     private final MessageRepository messages = mock(MessageRepository.class);
+    private final com.estatevista.notification.repository.NotificationRepository notifications =
+            mock(com.estatevista.notification.repository.NotificationRepository.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final OutboundDispatchAuthorizationService authorization =
             new OutboundDispatchAuthorizationService(
-                    registry, validator, accounts, conversations, messages, audit, objectMapper);
+                    registry, validator, accounts, conversations, messages, notifications, audit, objectMapper);
 
     @Test
     void revalidationIntervalAboveHardMaximumFailsClosed() {
@@ -176,6 +178,8 @@ class WebSocketBoundaryUnitTest {
     @Test
     void finalTransportBoundaryAllowsSubscribedNotificationQueueFrameWithoutChatLookups() {
         Fixture fixture = fixture();
+        when(notifications.existsByIdAndRecipient_IdAndResourceId(any(), eq(fixture.userId()), any()))
+                .thenReturn(true);
         registry.addSubscription(fixture.record(), "/user/queue/notifications", "sub-notes");
         Frame frame = new Frame(
                 "/user/queue/notifications", "sub-notes", validNotificationCreatedJson());
@@ -190,6 +194,8 @@ class WebSocketBoundaryUnitTest {
     @Test
     void notificationQueueFramesUseBoundarySpecificDropReasons() {
         Fixture fixture = fixture();
+        when(notifications.existsByIdAndRecipient_IdAndResourceId(any(), eq(fixture.userId()), any()))
+                .thenReturn(true);
         registry.addSubscription(fixture.record(), "/user/queue/notifications", "sub-notes");
         Frame frame = new Frame(
                 "/user/queue/notifications", "sub-notes", validNotificationCreatedJson());

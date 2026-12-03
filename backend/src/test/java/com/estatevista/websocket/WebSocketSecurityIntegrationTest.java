@@ -1040,6 +1040,8 @@ class WebSocketSecurityIntegrationTest {
 
             UUID notificationId = UUID.randomUUID();
             UUID conversationId = UUID.randomUUID();
+            insertNotificationFixture(recipient.userId(), notificationId, conversationId);
+            notificationPublisher.publish(unrelated.userId(), createdEvent(notificationId, conversationId));
             notificationPublisher.publish(recipient.userId(), createdEvent(notificationId, conversationId));
 
             String frame = awaitFrameContaining(ownerSocket, NotificationContract.EVENT_CREATED);
@@ -1085,12 +1087,16 @@ class WebSocketSecurityIntegrationTest {
         try {
             assertThat(revokedSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
             subscribeNotifications(revokedSocket);
+            awaitNotificationSubscriptions(revoked.userId(), 1);
+            UUID notificationId = UUID.randomUUID();
+            UUID conversationId = UUID.randomUUID();
+            insertNotificationFixture(revoked.userId(), notificationId, conversationId);
             assertThat(revocation.revokeSession(
                     sessionId(revoked.cookie()), WebSocketSessionRevocationService.REASON_LOGOUT))
                     .isEqualTo(1);
             assertThat(revokedSocket.handler.closed.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS).getCode())
                     .isEqualTo(4003);
-            notificationPublisher.publish(revoked.userId(), createdEvent(UUID.randomUUID(), UUID.randomUUID()));
+            notificationPublisher.publish(revoked.userId(), createdEvent(notificationId, conversationId));
             assertThat(revokedSocket.handler.frames.poll(1, TimeUnit.SECONDS)).isNull();
         } finally {
             revokedSocket.session.close();
@@ -1101,6 +1107,10 @@ class WebSocketSecurityIntegrationTest {
         try {
             assertThat(expiredSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
             subscribeNotifications(expiredSocket);
+            awaitNotificationSubscriptions(expired.userId(), 1);
+            UUID notificationId = UUID.randomUUID();
+            UUID conversationId = UUID.randomUUID();
+            insertNotificationFixture(expired.userId(), notificationId, conversationId);
             long expiredAt = System.currentTimeMillis() - Duration.ofHours(1).toMillis();
             jdbcTemplate.update(
                     "UPDATE spring_session SET last_access_time = ?, expiry_time = ? WHERE session_id = ?",
@@ -1108,7 +1118,7 @@ class WebSocketSecurityIntegrationTest {
             assertThat(revalidator.revalidateAll()).isGreaterThanOrEqualTo(1);
             assertThat(expiredSocket.handler.closed.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS).getCode())
                     .isEqualTo(4003);
-            notificationPublisher.publish(expired.userId(), createdEvent(UUID.randomUUID(), UUID.randomUUID()));
+            notificationPublisher.publish(expired.userId(), createdEvent(notificationId, conversationId));
             assertThat(expiredSocket.handler.frames.poll(1, TimeUnit.SECONDS)).isNull();
         } finally {
             expiredSocket.session.close();
@@ -1153,6 +1163,13 @@ class WebSocketSecurityIntegrationTest {
     private static void subscribeNotifications(Connected connected) throws Exception {
         send(connected.session,
                 "SUBSCRIBE\nid:notes\ndestination:/user/queue/notifications\n\n\u0000");
+    }
+
+    private void insertNotificationFixture(UUID recipientId, UUID notificationId, UUID conversationId) {
+        jdbcTemplate.update("""
+                insert into notifications(id, recipient_id, type, title, body, resource_type, resource_id, is_read)
+                values (?, ?, 'NEW_MESSAGE', 'New message', 'Test notification', 'CONVERSATION', ?, false)
+                """, notificationId, recipientId, conversationId);
     }
 
     private static NotificationCreatedEvent createdEvent(UUID notificationId, UUID conversationId) {

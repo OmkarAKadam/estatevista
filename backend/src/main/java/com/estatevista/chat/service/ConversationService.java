@@ -2,7 +2,6 @@ package com.estatevista.chat.service;
 
 import java.sql.SQLException;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -177,48 +176,15 @@ public class ConversationService {
     }
 
     private CreatedConversation createEligibleConversation(UUID buyerId, UUID propertyId) {
-        // The first read only identifies which user rows may need locking. Every
-        // eligibility decision below is made again after the rows are locked so
-        // a status change committed between the read and the lock cannot be
-        // silently ignored.
-        Property property = properties.findById(propertyId).orElseThrow(ConversationService::notFound);
-        UUID initialAgentId = property.getPrimaryAgent() == null
-                ? null
-                : property.getPrimaryAgent().getId();
-        users.findById(buyerId).orElseThrow(ConversationService::notFound);
-
-        // Stable UUID order avoids deadlocks between simultaneous creations that
-        // involve the same user rows.
-        List<UUID> initialUserIds = new ArrayList<>();
-        initialUserIds.add(buyerId);
-        if (initialAgentId != null) {
-            initialUserIds.add(initialAgentId);
-        }
-        initialUserIds.sort(UUID::compareTo);
-        lockUsers(initialUserIds);
-        entityManager.createNativeQuery("select id from properties where id = :id for update")
-                .setParameter("id", propertyId)
-                .getResultList();
-
-        property = properties.findById(propertyId).orElseThrow(ConversationService::notFound);
-        entityManager.refresh(property);
+        // Inquiry submission and property assignment lock the property first.
+        // Keep that order before locking the buyer and current agent.
+        Property property = properties.findByIdForUpdate(propertyId)
+                .orElseThrow(ConversationService::notFound);
         requirePublishedAgent(property);
 
-        User agent = users.findById(property.getPrimaryAgent().getId())
-                .orElseThrow(ConversationService::notFound);
-        if (!agent.getId().equals(initialAgentId)) {
-            // A reassignment committed before the property lock may name an
-            // agent that was not in the first lock set. Lock that row in the
-            // same stable UUID order before trusting its status.
-            List<UUID> reassignedUserIds = new ArrayList<>(List.of(buyerId, agent.getId()));
-            reassignedUserIds.sort(UUID::compareTo);
-            lockUsers(reassignedUserIds);
-            entityManager.refresh(property);
-            requirePublishedAgent(property);
-            agent = users.findById(property.getPrimaryAgent().getId())
-                    .orElseThrow(ConversationService::notFound);
-        }
-
+        UUID agentId = property.getPrimaryAgent().getId();
+        lockUsers(List.of(buyerId, agentId));
+        User agent = users.findById(agentId).orElseThrow(ConversationService::notFound);
         User buyer = users.findById(buyerId).orElseThrow(ConversationService::notFound);
         entityManager.refresh(buyer);
         requireActiveRole(buyer, PlatformRole.BUYER);

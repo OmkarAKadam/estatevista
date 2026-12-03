@@ -201,6 +201,11 @@ class DashboardApiIntegrationTest {
         JsonNode buyerBody = objectMapper.readTree(result.getResponse().getContentAsString());
         assertThat(buyerBody.at("/data/recentActivity/0/isRead").asBoolean()).isTrue();
 
+        insertReadState(conversationB, buyer.getId(), null, null);
+        mockMvc.perform(dashboardGet("/api/v1/dashboard/buyer", buyerSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.conversations.unreadMessages").value(2L));
+
         Session otherSession = login(otherBuyer.getEmail());
         mockMvc.perform(dashboardGet("/api/v1/dashboard/buyer", otherSession))
                 .andExpect(status().isOk())
@@ -265,6 +270,11 @@ class DashboardApiIntegrationTest {
                 .andExpect(jsonPath("$.data.conversations.total").value(2L))
                 .andExpect(jsonPath("$.data.conversations.unreadMessages").value(0L))
                 .andExpect(jsonPath("$.data.recentActivity.length()").value(1));
+
+        insertReadState(historicalConversation, agent.getId(), null, null);
+        mockMvc.perform(dashboardGet("/api/v1/dashboard/agent", agentSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.conversations.unreadMessages").value(1L));
 
         Session otherAgentSession = login(otherAgent.getEmail());
         mockMvc.perform(dashboardGet("/api/v1/dashboard/agent", otherAgentSession))
@@ -605,7 +615,7 @@ class DashboardApiIntegrationTest {
                 INSERT INTO conversation_read_states (
                     conversation_id, user_id, last_read_message_id, last_read_at)
                 VALUES (?, ?, ?, ?)
-                """, conversationId, userId, lastReadMessageId, Timestamp.from(readAt));
+                """, conversationId, userId, lastReadMessageId, readAt == null ? null : Timestamp.from(readAt));
     }
 
     private List<UUID> insertBuyerNotifications(User buyer, Instant base) {
