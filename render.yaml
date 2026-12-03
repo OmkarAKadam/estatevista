@@ -1,0 +1,64 @@
+# Render Blueprint - EstateVista V2 Stage 9.3 approved topology.
+#
+# Zero recurring hosting cost:
+#   - Budget:             $0 recurring
+#   - Frontend:          served by the Spring Boot artifact (single origin)
+#   - Backend:           Render Free Web Service (Docker, Java 21, Linux)
+#   - Database:          Neon Free PostgreSQL
+#   - Media:             Cloudinary Free
+#   - Domain:            Render-provided HTTPS subdomain (*.onrender.com)
+#
+# This blueprint only *declares* the approved topology. No external resource is
+# created by this file. Deployment is controlled manual promotion; automatic
+# production promotion is disabled.
+
+services:
+  - type: web
+    runtime: docker
+    name: estatevista-api
+    plan: free
+    dockerfilePath: backend/Dockerfile
+    healthCheckPath: /api/v1/health
+    # Controlled manual promotion: automatic deploys stay off.
+    autoDeployTrigger: off
+    # Graceful shutdown window granted by Render after SIGTERM (default 30s,
+    # maximum 300s). Spring Boot performs a graceful shutdown.
+    maxShutdownDelaySeconds: 120
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # Database (Neon Free PostgreSQL). No defaults; values are supplied by the
+      # owner through Render environment variable configuration.
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      # Trusted proxy: Render terminates TLS and forwards to the service.
+      - key: FORWARD_HEADERS_STRATEGY
+        value: native
+      # Session cookie: host-only, Secure, HttpOnly, SameSite=Lax, path=/.
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      # Single-origin: the approved hosted origin. Exact origin, no wildcard.
+      - key: APP_CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: APP_WEBSOCKET_ALLOWED_ORIGINS
+        sync: false
+      # Media provider (Cloudinary Free). Secrets are supplied by the owner;
+      # no value is committed or generated here.
+      - key: CLOUDINARY_ENABLED
+        value: "false"
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+# No Render PostgreSQL service is provisioned here. The approved database is
+# Neon Free PostgreSQL 18 (external); supply DB_URL / DB_USERNAME / DB_PASSWORD
+# to the web service. Do not add a `databases:` block for Render Postgres.

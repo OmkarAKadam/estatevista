@@ -54,6 +54,31 @@ Comma-separated origins are validated as exact `http`/`https` origins. Blank
 entries, wildcards, unresolved `${...}` placeholders, paths, queries, fragments,
 and user info are rejected at startup.
 
+## Docker and production packaging (Stage 9.3)
+
+The approved Stage 9.3 topology serves the static frontend and REST API from a
+single Spring Boot origin. The frontend sources in `../frontend` are copied
+into the executable JAR during the Maven build (frontend static resources
+packaging execution); protected design-reference assets are excluded.
+
+- `Dockerfile` (repository root context required): multi-stage build producing a
+  Java 21 Linux runtime image with `SPRING_PROFILES_ACTIVE=prod`, memory ceiling
+  `-XX:MaxRAMPercentage=75.0`, graceful shutdown and `${PORT:-8080}` binding.
+- `render.yaml`: Render Blueprint for the approved free topology (free web
+  service, Docker runtime, health check
+  `/api/v1/health`, manual promotion only, graceful shutdown window).
+  No `databases:` block is declared: the approved database is external
+  Neon Free PostgreSQL 18, supplied via `DB_URL` / `DB_USERNAME` / `DB_PASSWORD`.
+
+Build locally:
+
+```bash
+docker build -f backend/Dockerfile -t estatevista-backend .
+```
+
+The production runtime requires explicit database and origin environment
+variables; see `backend/.env.example` and `frontend/DEPLOYMENT.md`.
+
 ## Structure
 
 ```text

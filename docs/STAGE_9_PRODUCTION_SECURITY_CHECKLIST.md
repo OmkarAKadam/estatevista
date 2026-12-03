@@ -1,6 +1,17 @@
 # Stage 9 production security verification
 
-**P-12 remains open.** The approved topology uses Vercel for the static frontend, a single Render JVM for direct REST and WSS, Neon PostgreSQL and Cloudinary. Exact staging and production FQDNs, provider settings and credentials remain owner decisions. Run the checks on isolated hosted staging before requesting production authorization. Local Java 21 and browser results are separate evidence.
+**P-12 remains open.** The Stage 9.3 approved topology serves the static
+frontend, REST and WebSocket from a single origin on a Render Free web service
+(Docker, Java 21) with the database on Neon Free PostgreSQL and media on
+Cloudinary Free; the frontend is packaged into the Spring Boot artifact and the
+API uses relative same-origin REST and WebSocket endpoints. Exact staging and
+production FQDNs, provider settings and credentials remain owner decisions.
+Run the checks on isolated hosted staging before requesting production
+authorization. Local Java 21 and browser results are separate evidence.
+
+The local same-origin packaging, Docker runtime configuration and static-route
+authorization prepared during Stage 9.3 are reviewed; the hosted execution of
+the P-12 gates still requires separate authorization and evidence.
 
 | Gate | Hosted verification and release evidence |
 |---|---|

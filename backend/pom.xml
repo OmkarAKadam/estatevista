@@ -130,6 +130,45 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <!-- The approved topology serves the existing static frontend from
+                 the Spring Boot artifact. The frontend remains the single source
+                 of truth; protected design-reference files are never packaged. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <executions>
+                    <execution>
+                        <id>package-frontend-static-resources</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/../frontend</directory>
+                                    <includes>
+                                        <include>*.html</include>
+                                        <include>dashboard/**/*.html</include>
+                                        <include>assets/**</include>
+                                        <include>vendor/**</include>
+                                    </includes>
+                                    <excludes>
+                                        <exclude>assets/Reference Pages/**</exclude>
+                                        <exclude>assets/images/brand/estatevista-favicon.ico</exclude>
+                                        <exclude>assets/images/brand/estatevista-favicon.png</exclude>
+                                        <exclude>assets/images/brand/estatevista-favicon.svg</exclude>
+                                        <exclude>assets/images/brand/logo.png</exclude>
+                                        <exclude>assets/images/brand/logo.svg</exclude>
+                                    </excludes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- Coverage is evidence of execution, not proof of correctness.
                  No threshold is enforced: Stage 2 has no approved coverage gate,
                  and an arbitrary threshold would create a false quality signal. -->

@@ -24,3 +24,22 @@ This register records inherited work and owner decisions for Stage 9 planning. T
 - Review outstanding formal documentation approvals and Stage 1 conditional approval obligations.
 - Plan the complete frontend visual redesign as a separate workstream.
 - Review the chat-only idle policy with the owner. The approved implementation treats WebSocket traffic as passive. A future change could renew the idle clock only for the first successful persisted user-initiated send, in the same transaction under the already bound JDBC lease. Passive frames and idempotent retries would leave the clock unchanged. The absolute cutoff, lock order and revocation would still govern the send. This option benefits chat-heavy workflows and expands the server actions that maintain an idle lease.
+
+## Stage 9.3 addendum (single-origin deployment preparation)
+
+The owner-approved Stage 9.3 infrastructure direction (zero recurring cost,
+Render Free backend serving the packaged frontend, Neon Free PostgreSQL, Cloudinary
+Free, Render-provided HTTPS subdomain, single-origin frontend/REST/WebSocket,
+Java 21 on Linux, Docker, GitHub Actions, controlled manual promotion) was assessed
+and prepared locally:
+
+- The frontend is packaged into the Spring Boot JAR; public static GET routes are
+  permitted in the security chain while `/api/**`, `/actuator/**`, `/ws` and `/error`
+  remain deny-by-default.
+- Same-origin REST and WebSocket endpoint configuration was prepared in the
+  frontend runtime configuration.
+- Minimal Java 21 Docker runtime and Render Blueprint (`render.yaml`) were added.
+- Database, media, deployment and security documentation was updated.
+
+Hosted verification, P-12 closure and production promotion remain owner decisions
+and separate authorization; they were not executed in Stage 9.3.

@@ -1,17 +1,16 @@
 /**
  * EstateVista V2 frontend runtime configuration.
  *
- * The frontend is static and hosted separately from the API. Local development
- * defaults to the API on port 8080. Non-local deployments must inject an
- * explicit API base URL before the module scripts run, because the approved
- * architecture has no frontend-to-API proxy and no production hostname is
- * committed to the repository.
- *
- * Example (in the deployed HTML, before the module scripts):
+ * The approved Stage 9.3 topology serves the static frontend and the REST API
+ * from a single origin (the Spring Boot artifact on the hosting platform), so
+ * the API base URL can be resolved relatively from the page origin. Local
+ * development defaults to the API on port 8080. A hosted deployment injects an
+ * explicit value before the module scripts run:
  *   window.ESTATEVISTA_CONFIG = {
- *     apiBaseUrl: "https://api.example.com/api/v1",
+ *     apiBaseUrl: "",       // blank = same origin (relative REST endpoints)
  *     webSocketUrl: "wss://api.example.com/ws"
  *   };
+ * An absolute apiBaseUrl (for example a separately hosted API) is also accepted.
  *
  * Optional public-read resilience settings (bounded here):
  *   publicRequestTimeoutMs: 15000
@@ -112,13 +111,26 @@ function boundedInteger(value, fallback, minimum, maximum, label) {
 }
 
 export function getApiBaseUrl() {
-  const configured = runtimeConfig().apiBaseUrl;
+  const runtime = runtimeConfig();
+  const configured = typeof runtime.apiBaseUrl === "string" ? runtime.apiBaseUrl.trim() : runtime.apiBaseUrl;
   if (configured) {
     return validateApiBaseUrl(configured);
   }
 
   if (LOCAL_HOSTNAMES.has(window.location.hostname)) {
     return localApiBaseUrl();
+  }
+
+  // Stage 9.3 same-origin deployment: an explicitly blank `apiBaseUrl` selects
+  // the same origin that serves the page, so REST calls use relative endpoints.
+  if (typeof runtime.apiBaseUrl === "string") {
+    const url = new URL(window.location.origin);
+    if (url.protocol !== "https:" && !LOCAL_HOSTNAMES.has(url.hostname)) {
+      throw configurationError(
+        "The same-origin EstateVista API base URL must use https outside local development."
+      );
+    }
+    return `${url.origin}${API_BASE_PATH}`;
   }
 
   throw configurationError(

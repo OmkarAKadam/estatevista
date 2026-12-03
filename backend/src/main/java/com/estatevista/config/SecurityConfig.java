@@ -271,6 +271,31 @@ public class SecurityConfig {
                                 "/api/v1/property-subtypes",
                                 "/api/v1/amenities").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/health", "/actuator/health").permitAll()
+                        // Stage 9.3 single-origin deployment: the approved topology
+                        // serves the packaged static frontend from this same origin.
+                        // Public page routes and static assets are reachable without
+                        // a session; dashboard routes are client-side gated by the
+                        // authenticated frontend session lifecycle and every private
+                        // API surface stays behind its own explicit policy above.
+                        // The patterns never match /api/, /actuator/, /ws or /error.
+                        .requestMatchers(HttpMethod.GET, "/",
+                                "/index.html",
+                                "/about.html",
+                                "/activate.html",
+                                "/contact.html",
+                                "/favorites.html",
+                                "/login.html",
+                                "/properties.html",
+                                "/property-details.html",
+                                "/register.html",
+                                "/404.html").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/dashboard/**").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/assets/**",
+                                "/css/**",
+                                "/js/**",
+                                "/images/**",
+                                "/vendor/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll())
                 .securityContext(context -> context.securityContextRepository(securityContextRepository));
