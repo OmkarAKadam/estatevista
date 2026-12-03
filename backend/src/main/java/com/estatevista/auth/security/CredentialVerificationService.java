@@ -67,10 +67,19 @@ public class CredentialVerificationService {
      */
     @Transactional(readOnly = true)
     public Optional<VerifiedAccount> verify(String email, String rawPassword) {
+        return verify(email, rawPassword, false);
+    }
+
+    public Optional<VerifiedAccount> verifyForLogin(String email, String rawPassword) {
+        return verify(email, rawPassword, true);
+    }
+
+    private Optional<VerifiedAccount> verify(String email, String rawPassword, boolean lockAccount) {
         String normalizedEmail = normalizeEmail(email);
         Optional<User> user = normalizedEmail == null
                 ? Optional.empty()
-                : userRepository.findByEmailIgnoreCase(normalizedEmail);
+                : lockAccount ? userRepository.findByEmailForLogin(normalizedEmail)
+                        : userRepository.findByEmailIgnoreCase(normalizedEmail);
 
         String encodedHash = user.map(User::getPasswordHash).orElse(dummyEncodedPassword);
         boolean matches = matchesSafely(rawPassword, encodedHash);

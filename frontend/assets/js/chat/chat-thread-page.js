@@ -12,8 +12,7 @@ import {
   subscribe as subscribeAuth
 } from "../auth/auth-state.js";
 import {
-  CONNECTION_STATES,
-  createChatConnection
+  CONNECTION_STATES
 } from "./chat-connection.js";
 import {
   advanceRecoveryCursor,
@@ -40,6 +39,9 @@ import {
   reset as resetChatService,
   validateContent
 } from "./chat-service.js";
+import { clearSessionState } from "../auth/auth-service.js";
+import { joinChatConnection } from "./chat-hub.js";
+import { intersectsReadViewport } from "./chat-viewport.js";
 import { registerChatTeardown } from "./chat-lifecycle.js";
 import { clear, renderMessages, setText, show } from "./chat-view.js";
 
@@ -250,7 +252,7 @@ function applyConnectionState(next) {
   updateSendAvailability();
 
   if (next === CONNECTION_STATES.AUTH_FAILURE) {
-    clearPrivateState();
+    clearSessionState();
     showGuard(
       "Your session expired",
       "Sign in again to return to this conversation."
@@ -261,6 +263,15 @@ function applyConnectionState(next) {
 function clearPrivateState() {
   clear(refs.list);
   clearThreadPrivateState(state);
+  setText(refs.title, "Conversation");
+  setText(refs.roleLabel, "");
+  setText(refs.propertyTitle, "");
+  setText(refs.propertyStatus, "");
+  setText(refs.readIndicator, "");
+  show(refs.property, false);
+  show(refs.workspace, false);
+  show(refs.newMessages, false);
+  state.loadingOlder = false;
   state.sendTimers.forEach((timer) => window.clearTimeout(timer));
   state.sendTimers.clear();
   if (refs.input) {
@@ -277,15 +288,14 @@ function startConnection() {
   if (state.connection || state.destroyed) {
     return;
   }
-  state.connection = createChatConnection({
+  state.connection = joinChatConnection({
     onEvent: handleEvent,
     onStatus: applyConnectionState,
     onReconnect: () => {
       void recoverMissedMessages();
     }
   });
-  state.teardownDisposer = registerChatTeardown(() => state.connection?.destroy());
-  state.connection.start();
+  state.teardownDisposer = registerChatTeardown(destroyRuntime);
 }
 
 function clearSendTimer(idempotencyKey) {
@@ -528,7 +538,14 @@ async function markLatestRead() {
   const candidates = state.messages.filter(
     (message) => !message.pending && !message.failed && !isOwn(message)
   );
-  const latest = candidates[candidates.length - 1];
+  if (!refs.history || !refs.list || refs.workspace?.hidden) return;
+  const messages = new Map([...refs.list.querySelectorAll("[data-message-id]")]
+    .map((node) => [node.dataset.messageId, node]));
+  const view = refs.history.getBoundingClientRect();
+  const latest = candidates.findLast((message) => {
+    const node = messages.get(message.id);
+    return node && intersectsReadViewport(node.getBoundingClientRect(), view, window.innerWidth, window.innerHeight);
+  });
   if (!latest) {
     return;
   }
@@ -698,21 +715,11 @@ async function loadConversation() {
 function destroyRuntime() {
   state.destroyed = true;
   state.loadSequence += 1;
-  clear(refs.list);
-  if (markReadTimer !== null) {
-    window.clearTimeout(markReadTimer);
-    markReadTimer = null;
-  }
-  state.sendTimers.forEach((timer) => window.clearTimeout(timer));
-  state.sendTimers.clear();
+  window.clearTimeout(markReadTimer);
+  markReadTimer = null;
   state.connection?.destroy();
   state.connection = null;
-  if (state.teardownDisposer) {
-    state.teardownDisposer();
-    state.teardownDisposer = null;
-  }
-  clearThreadPrivateState(state);
-  resetChatService();
+  clearPrivateState();
 }
 
 function handleAuth() {
@@ -803,6 +810,8 @@ refs.composer?.addEventListener("submit", handleSubmit);
 refs.input?.addEventListener("input", handleInput);
 refs.input?.addEventListener("keydown", handleInputKeydown);
 document.addEventListener("visibilitychange", handleVisibility);
+refs.history?.addEventListener("scroll", scheduleMarkRead, { passive: true });
+window.addEventListener("scroll", handleVisibility, { passive: true });
 refs.retryLoad?.addEventListener("click", () => {
   show(refs.error, false);
   void loadConversation();
@@ -819,6 +828,8 @@ function handlePageHide() {
     state.unsubscribeAuth = null;
   }
   document.removeEventListener("visibilitychange", handleVisibility);
+  refs.history?.removeEventListener("scroll", scheduleMarkRead);
+  window.removeEventListener("scroll", handleVisibility);
   destroyRuntime();
 }
 
@@ -841,6 +852,8 @@ function handlePageShow(event) {
   show(refs.newMessages, false);
   show(refs.workspace, false);
   document.addEventListener("visibilitychange", handleVisibility);
+  refs.history?.addEventListener("scroll", scheduleMarkRead, { passive: true });
+  window.addEventListener("scroll", handleVisibility, { passive: true });
   if (!state.unsubscribeAuth) {
     state.unsubscribeAuth = subscribeAuth(handleAuth);
   }

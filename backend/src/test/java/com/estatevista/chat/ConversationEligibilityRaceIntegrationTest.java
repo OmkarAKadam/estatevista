@@ -202,7 +202,8 @@ class ConversationEligibilityRaceIntegrationTest {
             Integer waiting = jdbcTemplate.queryForObject("""
                     select count(*)::int from pg_stat_activity
                     where state = 'active' and wait_event_type = 'Lock' and query ilike ?
-                    """, Integer.class, "%" + fragment + "%for update%");
+                      and (query ilike '%for update%' or query ilike '%for no key update%')
+                    """, Integer.class, "%" + fragment + "%");
             if (waiting != null && waiting > 0) {
                 return;
             }

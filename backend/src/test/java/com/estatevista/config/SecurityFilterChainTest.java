@@ -42,8 +42,10 @@ import com.estatevista.auth.AuthService;
 import com.estatevista.authorization.AccountAuthorizationService;
 import com.estatevista.chat.service.ChatMessageService;
 import com.estatevista.chat.service.ConversationService;
+import com.estatevista.dashboard.service.DashboardService;
 import com.estatevista.favorite.service.FavoriteService;
 import com.estatevista.inquiry.service.InquiryService;
+import com.estatevista.notification.service.NotificationService;
 import com.estatevista.property.PropertyService;
 import com.estatevista.property.dto.ReferenceDataResponse;
 import com.estatevista.property.image.PropertyImageService;
@@ -97,6 +99,18 @@ class SecurityFilterChainTest {
 
     @MockitoBean
     private ChatMessageService chatMessageService;
+
+    @MockitoBean
+    private DashboardService dashboardService;
+
+    @MockitoBean
+    private NotificationService notificationService;
+
+    @MockitoBean
+    private com.estatevista.admin.service.ManagedAccountService managedAccountService;
+
+    @MockitoBean
+    private com.estatevista.admin.service.AccountActivationService accountActivationService;
 
     @MockitoBean
     private AccountAuthorizationService accountAuthorizationService;

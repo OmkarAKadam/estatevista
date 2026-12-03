@@ -2,62 +2,120 @@ package com.estatevista.authorization;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.regex.Pattern;
+
+import com.estatevista.auth.AuthenticatedSessionPolicy;
+import com.estatevista.websocket.WebSocketSessionRevocationService;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Re-verifies server-side session authentications before authorization.
- *
- * <p>Spring Session persists the {@code SecurityContext} in the session. Without
- * this filter, an account deactivated after login or an account with an
- * unsupported role would keep its previously granted authorities. The filter
- * replaces those authorities with a fresh database-derived view on every
- * request and removes the stored context when the account is no longer
- * eligible. It only acts on {@link SessionAuthenticationToken} instances
- * created by the Stage 3.4 login flow.</p>
- */
+/** Revalidates the account and persisted lease before granting session authority. */
 public final class SessionAuthorizationFilter extends OncePerRequestFilter {
 
-    private final AccountAuthorizationService accountAuthorizationService;
-    private final SecurityContextRepository securityContextRepository;
+    private static final Pattern INTERACTIVE_READ = Pattern.compile(
+            "/api/v1/(?:users/me|favorites(?:/.*)?|inquiries(?:/.*)?|"
+            + "agents/me/(?:inquiries|properties)(?:/.*)?|"
+            + "admin/(?:properties|inquiries)(?:/.*)?|admin/users/[^/]+)");
+    private static final Pattern AUTOMATIC_READ_STATE =
+            Pattern.compile("/api/v1/conversations/[^/]+/read-state");
 
-    public SessionAuthorizationFilter(
-            AccountAuthorizationService accountAuthorizationService,
-            SecurityContextRepository securityContextRepository) {
-        this.accountAuthorizationService = accountAuthorizationService;
-        this.securityContextRepository = securityContextRepository;
+    private final AccountAuthorizationService accounts;
+    private final SecurityContextRepository repository;
+    private final AuthenticatedSessionPolicy sessions;
+    private final AuthenticationEntryPoint unauthorized;
+    private final WebSocketSessionRevocationService sockets;
+
+    public SessionAuthorizationFilter(AccountAuthorizationService accounts, SecurityContextRepository repository,
+            AuthenticatedSessionPolicy sessions, AuthenticationEntryPoint unauthorized,
+            WebSocketSessionRevocationService sockets) {
+        this.accounts = accounts;
+        this.repository = repository;
+        this.sessions = sessions;
+        this.unauthorized = unauthorized;
+        this.sockets = sockets;
     }
 
     @Override
-    protected void doFilterInternal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            FilterChain filterChain) throws ServletException, IOException {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof SessionAuthenticationToken) {
-            Optional<AuthenticatedAccount> account = accountAuthorizationService.resolve(authentication);
-            if (account.isEmpty()) {
-                SecurityContextHolder.clearContext();
-                securityContextRepository.saveContext(
-                        SecurityContextHolder.createEmptyContext(), request, response);
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (!(authentication instanceof SessionAuthenticationToken token)) {
+            chain.doFilter(request, response);
+            return;
+        }
+
+        var session = request.getSession(false);
+        String id = session == null ? null : session.getId();
+        Optional<AuthenticatedAccount> account = accounts.resolve(token);
+        if (account.isEmpty() || (sessions != null && !sessions.valid(id, token, account.get().role()))) {
+            SecurityContextHolder.clearContext();
+            if (session != null) {
+                session.invalidate();
+                if (sockets != null) sockets.closeSocketsForSession(id, WebSocketSessionRevocationService.REASON_SESSION_EXPIRED);
             } else {
-                AuthenticatedAccount current = account.get();
-                Authentication refreshed = new SessionAuthenticationToken(
-                        current.id().toString(), current.authorities());
-                SecurityContext context = SecurityContextHolder.createEmptyContext();
-                context.setAuthentication(refreshed);
-                SecurityContextHolder.setContext(context);
+                repository.saveContext(SecurityContextHolder.createEmptyContext(), request, response);
+            }
+            if (isProtected(request)) {
+                unauthorized.commence(request, response, new InsufficientAuthenticationException("Session unavailable"));
+            } else {
+                chain.doFilter(request, response);
+            }
+            return;
+        }
+
+        var current = account.get();
+        var refreshed = new SessionAuthenticationToken(current.id().toString(), current.authorities(),
+                token.lifecycleRevision(), token.authenticatedAtMillis());
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(refreshed);
+        SecurityContextHolder.setContext(context);
+        chain.doFilter(request, response);
+        // Successful business requests alone qualify. The SQL guard rechecks
+        // expiry at completion so an in-flight request cannot revive a lease.
+        if (sessions != null && response.getStatus() >= 200 && response.getStatus() < 300
+                && qualifies(request.getMethod(), path(request))) {
+            try {
+                sessions.touch(id, refreshed, current.role());
+            } catch (RuntimeException exception) {
+                LoggerFactory.getLogger(SessionAuthorizationFilter.class)
+                        .warn("Session activity could not be recorded: {}", exception.getClass().getSimpleName());
             }
         }
-        filterChain.doFilter(request, response);
+    }
+
+    static boolean qualifies(String method, String path) {
+        if ("GET".equals(method)) return INTERACTIVE_READ.matcher(path).matches();
+        return ("POST".equals(method) || "PATCH".equals(method) || "PUT".equals(method) || "DELETE".equals(method))
+                && path.startsWith("/api/v1/") && !path.startsWith("/api/v1/auth/")
+                && !AUTOMATIC_READ_STATE.matcher(path).matches();
+    }
+
+    private static boolean isProtected(HttpServletRequest request) {
+        String path = path(request);
+        if (path.equals("/ws")) return true;
+        if (!path.startsWith("/api/v1/")) return false;
+        if (!"GET".equals(request.getMethod())) {
+            return !path.equals("/api/v1/auth/login") && !path.equals("/api/v1/auth/register")
+                    && !path.equals("/api/v1/auth/reset-password");
+        }
+        return !path.equals("/api/v1/auth/csrf") && !path.equals("/api/v1/health")
+                && !path.startsWith("/api/v1/properties")
+                && !path.startsWith("/api/v1/property-categories")
+                && !path.startsWith("/api/v1/property-subtypes")
+                && !path.startsWith("/api/v1/amenities");
+    }
+
+    private static String path(HttpServletRequest request) {
+        return request.getRequestURI().substring(request.getContextPath().length());
     }
 }

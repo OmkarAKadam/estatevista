@@ -79,7 +79,7 @@
             <div class="auth-alert" id="sessionNotice" role="status" tabindex="-1" hidden></div>
             <div class="auth-alert" id="loginAlert" role="alert" tabindex="-1" hidden></div>
 
-            <form class="auth-form" id="loginForm" novalidate aria-busy="false">
+            <form class="auth-form" id="loginForm" method="post" novalidate aria-busy="false">
               <div class="auth-field">
                 <label class="form-label" for="loginEmail">Email address</label>
                 <input class="form-control" type="email" id="loginEmail" name="email"
@@ -96,9 +96,10 @@
               </div>
 
               <div class="auth-actions">
-                <button class="btn btn-primary" type="submit" id="loginSubmit">Log in</button>
+                <button class="btn btn-primary" type="submit" id="loginSubmit" disabled>Log in</button>
               </div>
             </form>
+          <p><a href="/activate.html">Activate a provisioned account</a></p>
 
             <p class="auth-switch">
               New to EstateVista?

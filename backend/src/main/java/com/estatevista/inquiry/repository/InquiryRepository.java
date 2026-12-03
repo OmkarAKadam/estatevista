@@ -1,9 +1,11 @@
 package com.estatevista.inquiry.repository;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.estatevista.dashboard.repository.StatusCountProjection;
 import com.estatevista.inquiry.entity.Inquiry;
 
 import jakarta.persistence.LockModeType;
@@ -84,4 +86,40 @@ public interface InquiryRepository extends JpaRepository<Inquiry, UUID> {
 
     boolean existsByBuyer_IdAndProperty_IdAndStatusIn(
             UUID buyerId, UUID propertyId, Collection<String> statuses);
+
+    /** All-time current-state dashboard counters; assignment history is immutable. */
+    long countByBuyer_Id(UUID buyerId);
+
+    long countByBuyer_IdAndStatusIn(UUID buyerId, Collection<String> statuses);
+
+    long countByAssignedAgent_Id(UUID assignedAgentId);
+
+    long countByStatusIn(Collection<String> statuses);
+
+    long countByAssignedAgent_IdAndStatusIn(
+            UUID assignedAgentId, Collection<String> statuses);
+
+    @Query("""
+            select i.status as status, count(i) as count
+            from Inquiry i
+            where i.buyer.id = :buyerId
+            group by i.status
+            """)
+    List<StatusCountProjection> countByBuyerGroupByStatus(@Param("buyerId") UUID buyerId);
+
+    @Query("""
+            select i.status as status, count(i) as count
+            from Inquiry i
+            where i.assignedAgent.id = :assignedAgentId
+            group by i.status
+            """)
+    List<StatusCountProjection> countByAssignedAgentGroupByStatus(
+            @Param("assignedAgentId") UUID assignedAgentId);
+
+    @Query("""
+            select i.status as status, count(i) as count
+            from Inquiry i
+            group by i.status
+            """)
+    List<StatusCountProjection> countAllGroupByStatus();
 }

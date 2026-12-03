@@ -1,8 +1,10 @@
 package com.estatevista.property.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.estatevista.dashboard.repository.PropertyStatusCountProjection;
 import com.estatevista.property.entity.Property;
 import com.estatevista.property.entity.PropertyStatus;
 
@@ -29,4 +31,27 @@ public interface PropertyRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Property p where p.id = :id")
     Optional<Property> findByIdForUpdate(@Param("id") UUID id);
+
+    /** Current-state property counters used by dashboards. */
+    long countByStatus(PropertyStatus status);
+
+    long countByPrimaryAgent_Id(UUID agentId);
+
+    long countByPrimaryAgent_IdAndStatus(UUID agentId, PropertyStatus status);
+
+    @Query("""
+            select p.status as status, count(p) as count
+            from Property p
+            group by p.status
+            """)
+    List<PropertyStatusCountProjection> countAllGroupByStatus();
+
+    @Query("""
+            select p.status as status, count(p) as count
+            from Property p
+            where p.primaryAgent.id = :agentId
+            group by p.status
+            """)
+    List<PropertyStatusCountProjection> countByAgentGroupByStatus(
+            @Param("agentId") UUID agentId);
 }

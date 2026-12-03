@@ -39,6 +39,12 @@ const MAX_SAFE_COOLDOWN_MS = Number.MAX_SAFE_INTEGER - 1000;
    absolute expiry instead of wrapping into an immediate callback. */
 const MAX_TIMER_DELAY_MS = 2147483647;
 
+let unauthorizedObserver = null;
+
+export function setUnauthorizedObserver(observer) {
+  unauthorizedObserver = observer;
+}
+
 let csrfToken = null;
 let csrfRequest = null;
 let csrfBootstrapGeneration = 0;
@@ -642,6 +648,9 @@ export async function apiRequest(path, options = {}) {
     return publicReadRequest(path, init, options);
   }
 
+  if (csrfProtected) options.signal?.throwIfAborted();
+  const csrfGeneration = csrfBootstrapGeneration;
+  const notifyUnauthorized = unauthorizedObserver?.(path);
   let response;
   try {
     response = await fetch(requestUrl(path), { ...init, signal: options.signal });
@@ -652,7 +661,7 @@ export async function apiRequest(path, options = {}) {
     throw networkError();
   }
 
-  captureCsrfToken(response);
+  if (!options.signal?.aborted && csrfGeneration === csrfBootstrapGeneration) captureCsrfToken(response);
   const payload = await parseBody(response);
 
   if (!response.ok) {
@@ -665,6 +674,7 @@ export async function apiRequest(path, options = {}) {
       await ensureCsrfToken({ force: true });
       return apiRequest(path, { ...options, csrfRetried: true });
     }
+    if (response.status === 401 && !options.signal?.aborted) notifyUnauthorized?.();
     throw apiErrorFromResponse(response, payload);
   }
 

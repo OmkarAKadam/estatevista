@@ -786,7 +786,7 @@ This section describes responsibilities, not code.
 | Concern | Configuration responsibility |
 |---|---|
 | Public matchers | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`; public `GET` property-discovery endpoints; static error routes |
-| Authenticated matchers | `/api/v1/auth/logout`, `/api/v1/auth/me`, `/api/v1/users/me/**`, `/api/v1/notifications/**`, `/api/v1/dashboard/**`, `/api/v1/favorites/**`, `/api/v1/inquiries/**`, `/api/v1/conversations/**`, `/api/v1/agents/me/**`, `/api/v1/properties/**` mutations |
+| Authenticated matchers | `/api/v1/auth/logout`, `/api/v1/auth/me`, `/api/v1/users/me/**`, `/api/v1/notifications/**`, exact dashboard GET routes (below), `/api/v1/favorites/**`, `/api/v1/inquiries/**`, `/api/v1/conversations/**`, `/api/v1/agents/me/**`, `/api/v1/properties/**` mutations |
 | Role matchers | `/api/v1/admin/**` → `ADMIN`; `/api/v1/agents/me/**` → `AGENT`; buyer-only mutations → `BUYER`; shared participant endpoints require an additional ownership check |
 | Deny by default | `anyRequest().authenticated()` or deny; every `permitAll` entry reviewed and justified |
 | Session policy | `IF_REQUIRED`; session fixation `changeSessionId`; cookie as above; Spring Session JDBC |
@@ -1259,6 +1259,8 @@ Stage 6 clarification: all paths are under `/api/v1`; favorite batch state must 
 | PATCH | `/notifications/{notificationId}/read` | Owner | `recipient_id` from session | `401`, `403`, `404` |
 | PATCH | `/notifications/read-all` | Authenticated | Own only | `401` |
 
+Stage 8.3 implementation boundary: `SecurityConfig` declares exact GET/PATCH matchers for the four notification routes before a `/notifications/**` deny-all rule. Literal `unread-count` and `read-all` routes precede the variable notification-ID route. All four routes are `no-store`, consume the existing `authenticated-api` rate-limit bucket, and resolve the recipient from trusted session state only. Missing, foreign, or unauthorized notification IDs receive a generic `403`; inactive/suspended accounts receive `401`; no client identity field is accepted. ADMIN is authorized for these REST routes only and remains denied at the WebSocket handshake and subscription boundaries. Notification events use `/user/queue/notifications`, carry no message body or private content, and pass the existing Stage 7 CONNECT CSRF, exact-origin, session/account revalidation, subscription allowlist, final outbound authorization, and queued-frame revocation controls.
+
 #### 10.4.7 Dashboards and administration
 
 | Method | Endpoint | Allowed | Ownership / condition | Failure |
@@ -1268,6 +1270,8 @@ Stage 6 clarification: all paths are under `/api/v1`; favorite batch state must 
 | GET | `/dashboard/admin` | Admin | Platform aggregates | `401`, `403` |
 | GET | `/admin/overview` | Admin | Platform overview | `401`, `403` |
 | GET | `/admin/audit-logs` | Admin | Read-only; paginated | `401`, `403` |
+
+Stage 8.2 dashboard authorization uses exact GET matchers in the order `/dashboard/buyer` → `BUYER`, `/dashboard/agent` → `AGENT`, `/dashboard/admin` → `ADMIN`, followed by `denyAll()` for every other dashboard path. The service layer re-resolves the session principal, requires an `ACTIVE` account, and re-checks the exact role before querying. Buyer and agent aggregates are principal-scoped; administrator aggregates are platform-wide but limited to whitelisted property/inquiry audit actions and contain no private chat data. Responses are `no-store`, and the routes consume the existing `authenticated-api` rate-limit bucket.
 
 ### 10.5 Ownership and scoping rules
 
@@ -3951,3 +3955,12 @@ Local validation reports and verification scripts under `docs/validation/` remai
 This addendum records implementation and verification status only. It does not reapprove the whole security document, close future acceptance scenarios, authorize production deployment, or broaden Stage 7.2 scope.
 
 **End of document.**
+
+
+## Stage 8.4 privileged account controls
+
+`PLATFORM_OWNER` is a database-backed capability for an active administrator. The Stage 8 decision register ?6.1 defines its lifecycle and current-password confirmation. A PostgreSQL transaction advisory lock serializes owner mutations, operator recovery, and credential activation and reissuance. The owner mutation checks the acting session and current account inside that lock.
+
+Operators with authorized host and database access run the application JAR with `owner-operator bootstrap`, `owner-operator recover` or `owner-operator reissue` in a trusted interactive terminal with recording disabled. The command requests the target email and explicit confirmation and starts a non-web application context. Bootstrap also asks for the new administrator's name. Bootstrap delivers the initial pending owner token once. Reissue targets the pending owner when the token is lost or expired and invalidates the previous token. Break-glass recovery selects an existing active administrator when there is no usable or pending initial owner. The recovered administrator uses their existing password to start a fresh session.
+
+Lifecycle and recovery changes write the security audit and delete indexed JDBC sessions in the same database transaction. The count of committed append-only lifecycle audit events provides a revision check against late session writes and stale authorization at protected HTTP and WebSocket boundaries. Servlet mutations also close affected transports after commit. The original property, inquiry and conversation assignments survive lifecycle changes.

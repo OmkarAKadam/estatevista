@@ -2,8 +2,6 @@ package com.estatevista.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,12 +11,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
 import com.estatevista.audit.AuditEventService;
+import com.estatevista.auth.AuthenticatedSessionPolicy;
+import com.estatevista.authorization.PlatformRole;
+import com.estatevista.config.SecureCsrfTokenRepository;
 import com.estatevista.authorization.SessionAuthenticationToken;
 import com.estatevista.chat.entity.Conversation;
 import com.estatevista.chat.entity.ConversationReadState;
@@ -43,6 +46,7 @@ import com.estatevista.user.repository.RoleRepository;
 import com.estatevista.user.repository.UserRepository;
 
 import jakarta.persistence.EntityManager;
+import jakarta.servlet.http.Cookie;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -55,6 +59,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
+import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.transaction.AfterTransaction;
@@ -77,9 +87,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * mutations made inside each test still roll back with that transaction.</p>
  *
  * <p>HTTP calls use real repositories for fixtures, {@code MockMvc} for the
- * filter chain, and a {@code SessionAuthenticationToken} whose principal is the
- * user UUID string, which is the only identity {@code AccountAuthorizationService}
- * trusts. The rate-limit test only lowers the existing {@code authenticated_api}
+ * filter chain and a persisted JDBC session with the current policy metadata. The rate-limit test only lowers the existing {@code authenticated_api}
  * bucket's configured threshold; it does not introduce a chat-specific limit.</p>
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
@@ -98,6 +106,9 @@ class ChatRestIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JdbcIndexedSessionRepository sessions;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -690,8 +701,7 @@ class ChatRestIntegrationTest {
 
             // No helper reset here: the filter must see the exhausted shared
             // bucket keyed by the server-side principal and return 429.
-            mockMvc.perform(get("/api/v1/conversations")
-                            .with(authentication(session(buyer, "BUYER"))))
+            mockMvc.perform(withSession(get("/api/v1/conversations"), buyer, "BUYER", false))
                     .andExpect(status().is(429))
                     .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                     .andExpect(jsonPath("$.error.code").value("TOO_MANY_REQUESTS"));
@@ -798,17 +808,30 @@ class ChatRestIntegrationTest {
     private MockHttpServletRequestBuilder authenticated(
             MockHttpServletRequestBuilder request, User user, String role, boolean withCsrf) {
         rateLimitService.reset(RateLimitService.SCOPE_AUTHENTICATED_API, "user:" + user.getId());
-        request.header(HttpHeaders.ORIGIN, ORIGIN)
-                .with(authentication(session(user, role)));
-        if (withCsrf) {
-            request.with(csrf());
-        }
-        return request;
+        return withSession(request, user, role, withCsrf);
     }
 
-    private static SessionAuthenticationToken session(User user, String role) {
-        return new SessionAuthenticationToken(user.getId().toString(),
-                List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+    private MockHttpServletRequestBuilder withSession(
+            MockHttpServletRequestBuilder request, User user, String role, boolean withCsrf) {
+        return withSession(sessions, request, user, role, withCsrf);
+    }
+
+    private static <S extends Session> MockHttpServletRequestBuilder withSession(
+            SessionRepository<S> repository, MockHttpServletRequestBuilder request,
+            User user, String role, boolean withCsrf) {
+        S session = repository.createSession();
+        session.setMaxInactiveInterval(AuthenticatedSessionPolicy.idle(PlatformRole.valueOf(user.getRole().getName())));
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(new SessionAuthenticationToken(user.getId().toString(),
+                List.of(new SimpleGrantedAuthority("ROLE_" + role)), 0, session.getCreationTime().toEpochMilli()));
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+        var csrfToken = new DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", UUID.randomUUID().toString());
+        session.setAttribute(SecureCsrfTokenRepository.CSRF_SESSION_ATTRIBUTE_NAME, csrfToken);
+        repository.save(session);
+        String encoded = Base64.getEncoder().encodeToString(session.getId().getBytes(StandardCharsets.UTF_8));
+        request.header(HttpHeaders.ORIGIN, ORIGIN).cookie(new Cookie("EV_SESSION", encoded));
+        if (withCsrf) request.header(csrfToken.getHeaderName(), csrfToken.getToken());
+        return request;
     }
 
     private static String readStateJson(UUID lastReadMessageId) {

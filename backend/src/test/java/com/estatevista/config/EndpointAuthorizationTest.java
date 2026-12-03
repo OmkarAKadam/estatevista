@@ -4,10 +4,13 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,8 +32,10 @@ import com.estatevista.auth.AuthService;
 import com.estatevista.authorization.AccountAuthorizationService;
 import com.estatevista.chat.service.ChatMessageService;
 import com.estatevista.chat.service.ConversationService;
+import com.estatevista.dashboard.service.DashboardService;
 import com.estatevista.favorite.service.FavoriteService;
 import com.estatevista.inquiry.service.InquiryService;
+import com.estatevista.notification.service.NotificationService;
 import com.estatevista.property.PropertyService;
 import com.estatevista.security.RateLimitService;
 import com.estatevista.property.image.PropertyImageService;
@@ -86,6 +91,18 @@ class EndpointAuthorizationTest {
 
     @MockitoBean
     private ChatMessageService chatMessageService;
+
+    @MockitoBean
+    private DashboardService dashboardService;
+
+    @MockitoBean
+    private NotificationService notificationService;
+
+    @MockitoBean
+    private com.estatevista.admin.service.ManagedAccountService managedAccountService;
+
+    @MockitoBean
+    private com.estatevista.admin.service.AccountActivationService accountActivationService;
 
     @MockitoBean
     private AccountAuthorizationService accountAuthorizationService;
@@ -153,6 +170,46 @@ class EndpointAuthorizationTest {
                         .with(user("buyer").roles("BUYER"))
                         .header("X-Roles", "ADMIN")
                         .param("role", "ADMIN"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void notificationRoutesAllowEveryAuthenticatedRoleButRequireCsrfForWrites() throws Exception {
+        for (String role : List.of("BUYER", "AGENT", "ADMIN")) {
+            var principal = user("notify-" + role).roles(role);
+            mockMvc.perform(get("/api/v1/notifications").with(principal))
+                    .andExpect(status().isOk());
+            mockMvc.perform(get("/api/v1/notifications/unread-count")
+                            .with(user("notify-count-" + role).roles(role)))
+                    .andExpect(status().isOk());
+            mockMvc.perform(patch("/api/v1/notifications/11111111-1111-1111-1111-111111111111/read")
+                            .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                            .with(user("notify-one-" + role).roles(role)))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(patch("/api/v1/notifications/11111111-1111-1111-1111-111111111111/read")
+                            .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                            .with(user("notify-one-csrf-" + role).roles(role))
+                            .with(csrf()))
+                    .andExpect(status().isOk());
+            mockMvc.perform(patch("/api/v1/notifications/read-all")
+                            .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                            .with(user("notify-all-" + role).roles(role))
+                            .with(csrf()))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(get("/api/v1/notifications"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/api/v1/notifications/read-all")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                        .with(csrf()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/notifications")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                        .with(user("buyer").roles("BUYER"))
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/notifications/unknown").with(user("buyer").roles("BUYER")))
                 .andExpect(status().isForbidden());
     }
 

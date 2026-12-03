@@ -2,8 +2,10 @@ package com.estatevista.websocket;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -14,7 +16,10 @@ import com.estatevista.authorization.PlatformRole;
 import com.estatevista.chat.entity.Message;
 import com.estatevista.chat.repository.ConversationRepository;
 import com.estatevista.chat.repository.MessageRepository;
+import com.estatevista.notification.event.NotificationContract;
+import com.estatevista.notification.repository.NotificationRepository;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.stereotype.Component;
 
 import com.estatevista.websocket.WebSocketConnectionRegistry.ConnectionRecord;
@@ -30,6 +35,7 @@ import tools.jackson.databind.ObjectMapper;
  * it returns a decision and the caller closes the connection after releasing
  * the lock.</p>
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Component
 public final class OutboundDispatchAuthorizationService {
 
@@ -72,6 +78,13 @@ public final class OutboundDispatchAuthorizationService {
             "/user/queue/messages", "messages",
             "/user/queue/notifications", "notifications",
             "/user/queue/errors", "errors");
+    private static final Set<String> NOTIFICATION_CREATED_KEYS = Set.of(
+            "eventType", "id", "notificationType", "title", "resourceType",
+            "resourceId", "isRead", "createdAt");
+    private static final Set<String> NOTIFICATION_READ_KEYS = Set.of(
+            "eventType", "id", "isRead", "readAt");
+    private static final Set<String> NOTIFICATION_READ_ALL_KEYS = Set.of(
+            "eventType", "updatedCount", "readAt");
     private static final int MAX_AUDIT_KEYS = 512;
     private static final long AUDIT_COOLDOWN_MS = 30_000L;
 
@@ -80,6 +93,7 @@ public final class OutboundDispatchAuthorizationService {
     private final AccountAuthorizationService accounts;
     private final ConversationRepository conversations;
     private final MessageRepository messages;
+    private final NotificationRepository notifications;
     private final AuditEventService audit;
     private final ObjectMapper objectMapper;
     private final ConcurrentHashMap<String, Instant> lastAudit = new ConcurrentHashMap<>();
@@ -90,6 +104,7 @@ public final class OutboundDispatchAuthorizationService {
             AccountAuthorizationService accounts,
             ConversationRepository conversations,
             MessageRepository messages,
+            NotificationRepository notifications,
             AuditEventService audit,
             ObjectMapper objectMapper) {
         this.registry = registry;
@@ -97,6 +112,7 @@ public final class OutboundDispatchAuthorizationService {
         this.accounts = accounts;
         this.conversations = conversations;
         this.messages = messages;
+        this.notifications = notifications;
         this.audit = audit;
         this.objectMapper = objectMapper;
     }
@@ -146,6 +162,9 @@ public final class OutboundDispatchAuthorizationService {
         }
         if ("messages".equals(queue)) {
             return authorizeChatEvent(boundary, record, account, frame.body(), destination);
+        }
+        if ("notifications".equals(queue)) {
+            return authorizeNotificationEvent(boundary, record, frame.body(), destination);
         }
         return Decision.allow();
     }
@@ -212,6 +231,54 @@ public final class OutboundDispatchAuthorizationService {
             return drop(boundary, record, "MESSAGE_MISMATCH", destination);
         }
         return Decision.allow();
+    }
+
+    /**
+     * Final content boundary for notification frames. Notification events are
+     * fixed-shape hints; any unexpected field is dropped so private message
+     * content cannot be hidden in a legacy or malformed payload.
+     */
+    private Decision authorizeNotificationEvent(
+            Boundary boundary, ConnectionRecord record, String body, String destination) {
+        Map<String, Object> event = parseEvent(body);
+        if (event == null) {
+            return drop(boundary, record, "NOTIFICATION_EVENT_INVALID", destination);
+        }
+        String eventType = string(event.get("eventType"));
+        UUID id = uuid(event.get("id"));
+        UUID resourceId = uuid(event.get("resourceId"));
+        boolean valid = switch (eventType == null ? "" : eventType) {
+            case NotificationContract.EVENT_CREATED -> event.keySet().equals(NOTIFICATION_CREATED_KEYS)
+                    && isInstant(event.get("createdAt"))
+                    && id != null && resourceId != null
+                    && NotificationContract.NEW_MESSAGE.equals(event.get("notificationType"))
+                    && NotificationContract.NEW_MESSAGE_TITLE.equals(event.get("title"))
+                    && NotificationContract.CONVERSATION_RESOURCE.equals(event.get("resourceType"))
+                    && Boolean.FALSE.equals(event.get("isRead"))
+                    && notifications.existsByIdAndRecipient_IdAndResourceId(id, record.userId(), resourceId);
+            case NotificationContract.EVENT_READ -> event.keySet().equals(NOTIFICATION_READ_KEYS)
+                    && id != null && isInstant(event.get("readAt"))
+                    && Boolean.TRUE.equals(event.get("isRead"))
+                    && notifications.existsByIdAndRecipient_Id(id, record.userId());
+            case NotificationContract.EVENT_READ_ALL -> event.keySet().equals(NOTIFICATION_READ_ALL_KEYS)
+                    && event.get("updatedCount") instanceof Integer count && count > 0
+                    && isInstant(event.get("readAt"));
+            default -> false;
+        };
+        if (!valid) {
+            return drop(boundary, record, "NOTIFICATION_EVENT_INVALID", destination);
+        }
+        return Decision.allow();
+    }
+
+    private static boolean isInstant(Object value) {
+        if (!(value instanceof String timestamp)) return false;
+        try {
+            Instant.parse(timestamp);
+            return true;
+        } catch (DateTimeParseException exception) {
+            return false;
+        }
     }
 
     private Decision drop(

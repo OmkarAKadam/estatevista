@@ -34,6 +34,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.session.web.http.HttpSessionIdResolver;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -54,6 +55,8 @@ public class AuthController {
     private final AuditEventService auditEventService;
     private final CsrfTokenRepository csrfTokenRepository;
     private final WebSocketSessionRevocationService webSocketRevocation;
+    private AuthenticatedSessionIssuer sessionIssuer;
+    private HttpSessionIdResolver sessionIdResolver;
     private final SecurityContextRepository securityContextRepository =
             new HttpSessionSecurityContextRepository();
 
@@ -92,9 +95,13 @@ public class AuthController {
             RateLimitService rateLimitService,
             AuditEventService auditEventService,
             CsrfTokenRepository csrfTokenRepository,
-            ObjectProvider<WebSocketSessionRevocationService> webSocketRevocationProvider) {
+            ObjectProvider<WebSocketSessionRevocationService> webSocketRevocationProvider,
+            ObjectProvider<AuthenticatedSessionIssuer> sessionIssuerProvider,
+            ObjectProvider<HttpSessionIdResolver> sessionIdResolverProvider) {
         this(authService, rateLimitService, auditEventService, csrfTokenRepository,
                 webSocketRevocationProvider.getIfAvailable());
+        this.sessionIssuer = sessionIssuerProvider.getIfAvailable();
+        this.sessionIdResolver = sessionIdResolverProvider.getIfAvailable();
     }
 
     @PostMapping("/register")
@@ -134,6 +141,9 @@ public class AuthController {
         UnknownFieldGuard.reject(request.unknownFields());
         String rateLimitIdentity = request.getEmail() + "|" + httpRequest.getRemoteAddr();
         rateLimitService.acquire(RateLimitService.SCOPE_LOGIN, rateLimitIdentity);
+        if (sessionIssuer != null) {
+            return issueJdbcSession(request, httpRequest, httpResponse, rateLimitIdentity);
+        }
         AuthenticatedUserResponse user;
         AuthenticatedAccount account;
         try {
@@ -155,7 +165,7 @@ public class AuthController {
         }
 
         SessionAuthenticationToken authentication =
-                new SessionAuthenticationToken(account.id().toString(), account.authorities());
+                new SessionAuthenticationToken(account.id().toString(), account.authorities(), user.lifecycleRevision());
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
@@ -174,6 +184,30 @@ public class AuthController {
                 .cacheControl(CacheControl.noStore());
         response.header(CSRF_HEADER, regenerated.getToken());
         return response.body(ApiResponse.success("Login successful", user));
+    }
+
+    private ResponseEntity<ApiResponse<AuthenticatedUserResponse>> issueJdbcSession(
+            LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse,
+            String rateLimitIdentity) {
+        var previous = httpRequest.getSession(false);
+        CsrfToken regenerated = csrfTokenRepository.generateToken(httpRequest);
+        AuthenticatedSessionIssuer.Issued issued;
+        try {
+            issued = sessionIssuer.issue(request, previous == null ? null : previous.getId(), regenerated);
+        } catch (ApiException exception) {
+            auditEventService.recordLoginFailure();
+            throw exception;
+        }
+        sessionIdResolver.setSessionId(httpRequest, httpResponse, issued.id());
+        for (String revoked : issued.revoked()) {
+            if (webSocketRevocation != null) {
+                webSocketRevocation.closeSocketsForSession(revoked, "SESSION_REPLACED");
+            }
+        }
+        rateLimitService.reset(RateLimitService.SCOPE_LOGIN, rateLimitIdentity);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .header(CSRF_HEADER, regenerated.getToken())
+                .body(ApiResponse.success("Login successful", issued.user()));
     }
 
     @GetMapping("/me")
@@ -199,16 +233,12 @@ public class AuthController {
         var session = request.getSession(false);
         if (session != null) {
             String sessionId = session.getId();
-            // Close tracked sockets before the HTTP session disappears. Later
-            // frames are rejected by authoritative session validation even if
-            // a client races the close frame.
+            // Remove persisted authority first so queued frames fail even if a
+            // socket cannot be closed immediately.
+            session.invalidate();
             if (webSocketRevocation != null) {
                 webSocketRevocation.closeSocketsForSession(
                         sessionId, WebSocketSessionRevocationService.REASON_LOGOUT);
-            }
-            session.invalidate();
-            if (webSocketRevocation != null) {
-                webSocketRevocation.invalidateCache(sessionId);
             }
         }
         var cookie = new jakarta.servlet.http.Cookie("EV_SESSION", "");

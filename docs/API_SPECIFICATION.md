@@ -750,16 +750,28 @@ REST is used for retrieving message history and related operations.
 
 The backend must verify conversation participation before returning messages or updating read state.
 
-# 13. Notification APIs
+# 13. Notification APIs (Stage 8.3 final contract)
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| GET | `/notifications` | Authenticated | Retrieve own notifications |
-| GET | `/notifications/unread-count` | Authenticated | Retrieve unread count |
-| PATCH | `/notifications/{notificationId}/read` | Owner | Mark notification as read |
-| PATCH | `/notifications/read-all` | Authenticated | Mark all own notifications as read |
+| GET | `/api/v1/notifications` | Any authenticated active account | Retrieve own notifications |
+| GET | `/api/v1/notifications/unread-count` | Any authenticated active account | Retrieve authoritative own unread count |
+| PATCH | `/api/v1/notifications/{notificationId}/read` | Notification owner | Mark one own notification as read |
+| PATCH | `/api/v1/notifications/read-all` | Any authenticated active account | Mark own unread notifications as read |
 
-Example response:
+PostgreSQL is authoritative. Recipient identity is resolved only from the trusted server-side session principal. `resourceType`/`resourceId` are informational polymorphic references and never grant access to the underlying resource. Administrators use these REST routes; they do not gain notification WebSocket access or private-chat access.
+
+## 13.1 Collection
+
+Query parameters:
+
+| Parameter | Default | Rule |
+|---|---|---|
+| `page` | `0` | Zero or greater |
+| `size` | `20` | `1`–`50` inclusive |
+| `isRead` | absent | Optional `true`/`false`; absent means all states |
+
+Ordering is fixed: `createdAt` descending, then notification `id` descending. Empty results return `data: []` with accurate zero metadata. Pagination metadata is a sibling of `data`; it is never nested inside the payload.
 
 ```json
 {
@@ -769,62 +781,119 @@ Example response:
       "id": "uuid",
       "type": "NEW_MESSAGE",
       "title": "New message",
-      "body": "You received a new property inquiry message.",
+      "body": "You have a new conversation message.",
       "resourceType": "CONVERSATION",
       "resourceId": "uuid",
       "isRead": false,
+      "readAt": null,
       "createdAt": "2026-11-06T10:30:00Z"
     }
-  ]
+  ],
+  "meta": {
+    "page": 0,
+    "size": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrevious": false
+  }
 }
 ```
 
-# 14. Dashboard APIs
+## 13.2 Unread count
+
+```json
+{ "success": true, "data": { "count": 7 } }
+```
+
+The count is computed from `notifications.recipient_id = principal.id AND is_read = false`. No account other than the authenticated recipient is consulted.
+
+## 13.3 Read-state mutations
+
+`PATCH /notifications/{notificationId}/read` returns `ApiResponse<NotificationResponse>`. A missing or foreign notification produces a generic `403` without revealing whether the identifier exists. Repeating the operation is idempotent: `is_read` remains `true` and the original `read_at` is preserved.
+
+`PATCH /notifications/read-all` returns `ApiResponse<{ "updatedCount": number }>`. It atomically updates unread notifications owned by the principal visible to the statement at its start. A notification committed after that statement begins remains unread; REST list/unread-count is authoritative for recovery. Repeated calls return `updatedCount: 0`.
+
+Reading a notification never changes a conversation read state, and reading a conversation never changes notification state.
+
+```json
+{ "success": true, "data": { "updatedCount": 3 } }
+```
+
+## 13.4 Errors, privacy, and limits
+
+Anonymous, inactive, or suspended accounts receive `401`; a foreign notification receives generic `403`; invalid pagination/filter values receive `400`; unsupported notification paths and methods are denied by the filter chain. All successful and error responses for these routes use `Cache-Control: no-store`. All four routes consume the existing `authenticated-api` rate-limit bucket; exhaustion returns `429` with `Retry-After`. No request parameter, header, or body may carry a recipient identity.
+
+## 13.5 Real-time notification events (Stage 8.3)
+
+The only approved notification destination is `/user/queue/notifications` over native WebSocket/STOMP at `/ws`. Events are minimal, generic, and contain no message body, transcript, sender identity, recipient identity, cookie, token, or credential. The event `type` field is deliberately named `eventType` to avoid confusion with the stored notification `type`, reported as `notificationType`.
+
+| `eventType` | Payload fields |
+|---|---|
+| `NOTIFICATION_CREATED` | `eventType`, `id`, `notificationType`, `title`, `resourceType`, `resourceId`, `isRead`, `createdAt` |
+| `NOTIFICATION_READ` | `eventType`, `id`, `isRead`, `readAt` |
+| `NOTIFICATIONS_READ_ALL` | `eventType`, `updatedCount`, `readAt` |
+
+Creation, individual-read, and bulk-read events are emitted to every authorized connection of the recipient derived from trusted server state. Read events are recovery hints only: REST list/unread-count remains authoritative. Publication happens only after the creating or read-state transaction commits; a publication failure is logged without content and never rolls back or misreports a committed mutation. Connectivity is not guaranteed and exactly-once network delivery is not claimed.
+
+# 14. Dashboard APIs (Stage 8.2 final contract)
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| GET | `/dashboard/buyer` | Buyer | Buyer dashboard data |
-| GET | `/dashboard/agent` | Agent | Agent dashboard data |
-| GET | `/dashboard/admin` | Admin | Administrator dashboard data |
+| GET | `/api/v1/dashboard/buyer` | `BUYER` only | Buyer dashboard data |
+| GET | `/api/v1/dashboard/agent` | `AGENT` only | Agent dashboard data |
+| GET | `/api/v1/dashboard/admin` | `ADMIN` only | Administrator dashboard data |
 
-Dashboard responses should contain aggregated information rather than requiring the frontend to make many separate requests.
+Success responses use `ApiResponse.success(data)` with `Cache-Control: no-store`. Anonymous requests return `401`; a valid session with the wrong role returns `403`; unlisted dashboard paths and non-GET methods are denied. All three routes consume the existing `authenticated-api` rate-limit bucket. Identity is derived only from the server-side session principal; no parameter, header, or body selects an account.
+
+Counters are all-time current-state counts. Recent-activity lists cover the trailing 90 days, contain at most 10 items, and are ordered by `occurredAt` descending then `eventId` descending. Status maps always include every recognized status with zero defaults. Active inquiries are statuses `NEW` or `IN_PROGRESS`. Only count/projection data is returned; no raw entity, transcript, message body, or unbounded collection is exposed.
 
 ### Buyer dashboard
 
-Potential data:
-
-- Favorite property count.
-- Recent favorites.
-- Inquiry count.
-- Active conversations.
-- Unread messages.
-- Recent notifications.
+| Field | Type | Definition |
+|---|---|---|
+| `savedProperties.total` | number | Favorites owned by the authenticated buyer. |
+| `savedProperties.published` | number | Subset whose current property status is `PUBLISHED`. |
+| `inquiries.total` | number | All inquiries submitted by the buyer. |
+| `inquiries.active` | number | Buyer inquiries in `NEW` or `IN_PROGRESS`. |
+| `inquiries.byStatus` | object | Counts for `NEW`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`. |
+| `conversations.total` | number | Conversations from immutable buyer assignment. |
+| `conversations.unreadMessages` | number | Visible incoming messages after the buyer's read position. An initialized state with no read position counts all visible incoming messages. A missing state row contributes zero. |
+| `recentActivity` | array | Latest recipient-scoped generic notifications with `id`, `type`, `title`, `resourceType`, `resourceId`, `occurredAt`, `isRead`. Notification body is excluded. |
 
 ### Agent dashboard
 
-Potential data:
+| Field | Type | Definition |
+|---|---|---|
+| `assignedProperties.total` | number | Properties whose current `primaryAgent` is the authenticated agent. |
+| `assignedProperties.published` | number | Current-assigned properties in `PUBLISHED`. |
+| `assignedProperties.byStatus` | object | Current-assigned counts for all six recognized property statuses. |
+| `inquiries.total` | number | Inquiries whose immutable `assignedAgent` is the authenticated agent. |
+| `inquiries.active` | number | Historically assigned inquiries in `NEW` or `IN_PROGRESS`. |
+| `inquiries.byStatus` | object | Historically assigned inquiry counts for all four statuses. |
+| `conversations.total` | number | Conversations whose immutable `assignedAgent` is the authenticated agent. |
+| `conversations.unreadMessages` | number | Visible incoming messages after the agent's read position. An initialized state with no read position counts all visible incoming messages. A missing state row contributes zero. |
+| `recentActivity` | array | Latest recipient-scoped generic notifications using the buyer activity fields. |
 
-- Assigned property count.
-- Published property count.
-- New inquiries.
-- Active conversations.
-- Unread messages.
-- Recent activity.
+Property reassignment changes only `assignedProperties`; it never rewrites historical inquiry or conversation assignment.
 
 ### Administrator dashboard
 
-Potential data:
+| Field | Type | Definition |
+|---|---|---|
+| `accounts.total` | number | All registered accounts. |
+| `accounts.byRole` | object | Counts for `BUYER`, `AGENT`, `ADMIN`. |
+| `accounts.byStatus` | object | Counts for `ACTIVE`, `INACTIVE`, `SUSPENDED`. |
+| `accounts.byRoleAndStatus` | object | Nested role-to-status counts with zero defaults. |
+| `properties.total` | number | All properties. |
+| `properties.byStatus` | object | Counts for all six recognized property statuses. |
+| `inquiries.total` | number | All inquiries. |
+| `inquiries.byStatus` | object | Counts for all four recognized inquiry statuses. |
+| `recentActivity` | array | Latest whitelisted audit rows with `id`, `action`, `entityType`, `entityId`, `occurredAt`. Only `PROPERTY_*` and `INQUIRY_STATUS_CHANGED` actions are included. |
 
-- Total users.
-- Total buyers.
-- Total agents.
-- Total properties.
-- Published properties.
-- Unavailable properties.
-- Inquiry statistics.
-- Recent platform activity.
+The administrator response contains no conversations, messages, message bodies, transcripts, participant identifiers, actor names/emails, JSON audit snapshots, or security audit events.
 
-Exact dashboard metrics will be finalized during Stage 8.
+D-32 is resolved in favor of `GET /api/v1/dashboard/admin`. The draft `/admin/overview` entry in §15 is not implemented or duplicated in Stage 8.2.
 
 # 15. Administrative APIs
 
@@ -1353,3 +1422,11 @@ The API specification is accepted as the baseline for EstateVista V2 implementat
 The clarifications above must be reflected in the relevant API documentation and implementation tasks.
 
 No major API redesign is required.
+
+## Stage 8.4 privileged account management
+
+The Stage 8 decision register ?6.1 governs the owner-only routes under `/api/v1/admin/users`. `GET` on the collection accepts zero-based `page` (default 0, maximum 10,000), `size` (default 20, maximum 100), optional literal case-insensitive substring `q` over first name, last name and email, plus optional `role` and `status`. Results exclude buyers and sort by creation timestamp and UUID, both descending. Page metadata sits beside `data`.
+
+The collection accepts `POST` to provision an agent or administrator. Item `GET` returns safe metadata, and item `PATCH` edits first name, last name and phone. Item subroutes `PATCH /status`, `PATCH /role` and `PATCH /owner` accept only their respective new value and `currentPassword`. `POST /activation` on an item reissues an uninitialized account's token and requires `currentPassword`. Creation and reissuance return `account`, `activationToken` and `activationExpiresAt` under `data` once with `Cache-Control: no-store`.
+
+The recipient sends `token` and `newPassword` as JSON to `POST /api/v1/auth/reset-password`, with a cookie and matching CSRF header from `GET /api/v1/auth/csrf` and an allowed Origin or Referer. The request body is the sole token transport. This endpoint initializes pending privileged accounts, consumes the token, and returns 200 without authenticating the recipient. Invalid, expired, revoked and consumed tokens return the same invalid-token response.

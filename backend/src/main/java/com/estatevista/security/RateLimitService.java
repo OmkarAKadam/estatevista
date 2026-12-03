@@ -41,6 +41,7 @@ public class RateLimitService {
     public static final String SCOPE_PROPERTY_DETAIL = "property_detail";
     public static final String SCOPE_AUTHENTICATED_API = "authenticated_api";
     public static final String SCOPE_ADMIN_MUTATION = "admin_mutation";
+    public static final String SCOPE_ACCOUNT_ACTIVATION = "account_activation";
     public static final String SCOPE_FAVORITE_MUTATION = "favorite_mutation";
     public static final String SCOPE_INQUIRY_SUBMISSION_BURST = "inquiry_submission_burst";
     public static final String SCOPE_INQUIRY_SUBMISSION_SUSTAINED = "inquiry_submission_sustained";
@@ -200,6 +201,9 @@ public class RateLimitService {
         if (SCOPE_ADMIN_MUTATION.equals(scope)) {
             return Math.max(1, properties.getAdminMutation().getMaxAttempts());
         }
+        if (SCOPE_ACCOUNT_ACTIVATION.equals(scope)) {
+            return Math.max(1, properties.getAccountActivation().getMaxAttempts());
+        }
         if (SCOPE_FAVORITE_MUTATION.equals(scope)) {
             return Math.max(1, properties.getFavoriteMutation().getMaxAttempts());
         }
@@ -239,6 +243,9 @@ public class RateLimitService {
         }
         if (SCOPE_ADMIN_MUTATION.equals(scope)) {
             return Math.max(1, properties.getAdminMutation().getWindowSeconds());
+        }
+        if (SCOPE_ACCOUNT_ACTIVATION.equals(scope)) {
+            return Math.max(1, properties.getAccountActivation().getWindowSeconds());
         }
         if (SCOPE_FAVORITE_MUTATION.equals(scope)) {
             return Math.max(1, properties.getFavoriteMutation().getWindowSeconds());

@@ -28,6 +28,11 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
     /** Buyer history is scoped by the immutable buyer reference. */
     List<Conversation> findAllByBuyerIdOrderByCreatedAtDescIdDesc(UUID buyerId);
 
+    /** Dashboard counters use the same immutable assignment as history reads. */
+    long countByBuyer_Id(UUID buyerId);
+
+    long countByAssignedAgent_Id(UUID assignedAgentId);
+
     /**
      * Participant-scoped detail lookup. The role condition is checked by the
      * service against the trusted account before this query is used.

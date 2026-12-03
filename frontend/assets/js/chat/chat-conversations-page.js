@@ -36,6 +36,8 @@ let loadSequence = 0;
 let disposed = false;
 
 function showGuard(title, message) {
+  clear(refs.list);
+  setText(refs.summary, "");
   show(refs.content, false);
   show(refs.guard, true);
   setText(refs.guardTitle, title);
@@ -154,6 +156,9 @@ function handleAuth() {
 
 function handlePageHide() {
   disposed = true;
+  clear(refs.list);
+  setText(refs.summary, "");
+  show(refs.content, false);
   loadSequence += 1;
   resetChatService();
 }

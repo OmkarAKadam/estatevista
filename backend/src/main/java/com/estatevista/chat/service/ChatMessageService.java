@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.UUID;
 
 import com.estatevista.audit.AuditEventService;
+import com.estatevista.auth.AuthenticatedSessionPolicy;
+import com.estatevista.authorization.SessionAuthenticationToken;
+import org.springframework.beans.factory.ObjectProvider;
 import com.estatevista.authorization.AccountAuthorizationService;
 import com.estatevista.authorization.AuthenticatedAccount;
 import com.estatevista.authorization.PlatformRole;
@@ -21,8 +24,10 @@ import com.estatevista.common.exception.ApiException;
 import com.estatevista.common.exception.ErrorCode;
 import com.estatevista.common.validation.UnknownFieldGuard;
 import com.estatevista.notification.entity.Notification;
+import com.estatevista.notification.event.NotificationContract;
+import com.estatevista.notification.event.NotificationEvent;
 import com.estatevista.notification.repository.NotificationRepository;
-import com.estatevista.user.entity.AccountStatus;
+import com.estatevista.notification.service.NotificationRealtimePublisher;
 import com.estatevista.user.entity.User;
 
 import jakarta.persistence.EntityManager;
@@ -55,22 +60,28 @@ public class ChatMessageService {
     private final ConversationService conversations;
     private final MessageRepository messages;
     private final NotificationRepository notifications;
+    private final NotificationRealtimePublisher notificationPublisher;
     private final AuditEventService audit;
     private final EntityManager entityManager;
     private final TransactionTemplate sendTemplate;
+    private final AuthenticatedSessionPolicy sessions;
 
     public ChatMessageService(
             AccountAuthorizationService accounts,
             ConversationService conversations,
             MessageRepository messages,
             NotificationRepository notifications,
+            NotificationRealtimePublisher notificationPublisher,
             AuditEventService audit,
             EntityManager entityManager,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager,
+            ObjectProvider<AuthenticatedSessionPolicy> sessions) {
         this.accounts = accounts;
+        this.sessions = sessions.getIfAvailable();
         this.conversations = conversations;
         this.messages = messages;
         this.notifications = notifications;
+        this.notificationPublisher = notificationPublisher;
         this.audit = audit;
         this.entityManager = entityManager;
         this.sendTemplate = new TransactionTemplate(transactionManager);
@@ -91,14 +102,24 @@ public class ChatMessageService {
     }
 
     public SendResult send(AuthenticatedAccount account, ChatSendRequest request) {
+        return send(account, request, null, null);
+    }
+
+    public SendResult send(
+            AuthenticatedAccount account, ChatSendRequest request, Authentication authentication, String sessionId) {
         AuthenticatedAccount trusted = account != null ? account : throwUnauthorized();
         validate(request);
 
         try {
-            return sendTemplate.execute(status -> persist(trusted, request));
+            return sendTemplate.execute(status -> persist(trusted, request, authentication, sessionId));
         } catch (RuntimeException exception) {
             if (!isUniqueViolation(exception)) {
                 throw exception;
+            }
+            if (sessionId != null && (sessions == null
+                    || !(authentication instanceof SessionAuthenticationToken token)
+                    || !sessions.valid(sessionId, token, trusted.role()))) {
+                throwUnauthorized();
             }
             Message existing = messages.findByConversationIdAndSenderIdAndIdempotencyKey(
                             request.getConversationId(), trusted.id(), request.getIdempotencyKey())
@@ -164,18 +185,28 @@ public class ChatMessageService {
                 visible.stream().map(ChatMapper::toMessage).toList(), limit, nextCursor, hasMore);
     }
 
-    private SendResult persist(AuthenticatedAccount account, ChatSendRequest request) {
+    private SendResult persist(
+            AuthenticatedAccount account, ChatSendRequest request, Authentication authentication, String sessionId) {
         Conversation conversation = conversations.requireConversation(account, request.getConversationId());
         if (conversation.getAssignedAgent() == null
-                || conversation.getAssignedAgent().getAccountStatus() != AccountStatus.ACTIVE) {
+                || !lockEligibleAgent(conversation.getAssignedAgent().getId())) {
             // Inactive original participants disable protected messaging without
             // transferring, deleting or exposing the conversation to anyone else.
             throw new ApiException(ErrorCode.NOT_FOUND, ErrorCode.NOT_FOUND.defaultMessage());
         }
 
+        if (authentication != null && !accounts.requireActive(authentication).equals(account)) {
+            throwUnauthorized();
+        }
+
         entityManager.createNativeQuery("select pg_advisory_xact_lock(hashtext(:key))")
                 .setParameter("key", "send:" + conversation.getId())
                 .getResultList();
+        if (sessionId != null && (sessions == null
+                || !(authentication instanceof SessionAuthenticationToken token)
+                || !sessions.lockForChat(sessionId, token, account.role()))) {
+            throwUnauthorized();
+        }
 
         Message existing = messages.findByConversationIdAndSenderIdAndIdempotencyKey(
                         conversation.getId(), account.id(), request.getIdempotencyKey())
@@ -210,16 +241,29 @@ public class ChatMessageService {
                 ChatMapper.toMessage(message), true, conversation.getId(), account.id(), recipientId);
     }
 
+    private boolean lockEligibleAgent(UUID userId) {
+        return !entityManager.createNativeQuery("""
+                        select u.id from users u join roles r on r.id = u.role_id
+                        where u.id = :id and u.account_status = 'ACTIVE' and r.name = 'AGENT'
+                        for share of u
+                        """, UUID.class)
+                .setParameter("id", userId)
+                .getResultList().isEmpty();
+    }
+
     private void notifyOtherParticipant(Conversation conversation, UUID recipientId) {
         Notification notification = new Notification();
         notification.setRecipient(entityManager.getReference(User.class, recipientId));
-        notification.setType("NEW_MESSAGE");
-        notification.setTitle("New message");
+        notification.setType(NotificationContract.NEW_MESSAGE);
+        notification.setTitle(NotificationContract.NEW_MESSAGE_TITLE);
         notification.setBody("You have a new conversation message.");
-        notification.setResourceType("CONVERSATION");
+        notification.setResourceType(NotificationContract.CONVERSATION_RESOURCE);
         notification.setResourceId(conversation.getId());
         notification.setIsRead(false);
-        notifications.save(notification);
+        Notification persisted = notifications.saveAndFlush(notification);
+        // The publisher defers delivery until this transaction commits. A publish
+        // failure is non-fatal and REST retrieval remains the authoritative source.
+        notificationPublisher.publish(recipientId, NotificationEvent.created(persisted));
     }
 
     private static UUID otherParticipant(Conversation conversation, UUID senderId) {

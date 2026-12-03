@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administrator overview | EstateVista</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="/assets/css/theme.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/property-management.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body class="mgmt-shell" data-stage-page="overview" data-stage-role="ADMIN">
+  <a class="visually-hidden-focusable mgmt-skip" href="#management-content">Skip to content</a>
+  <div class="mgmt-scrim" data-dash-scrim hidden></div>
+  <aside class="dash-sidebar" id="dash-sidebar" data-dash-sidebar aria-label="Account navigation"></aside>
+  <div class="mgmt-main">
+    <header class="dash-topbar">
+      <button class="dash-topbar__menu" type="button" data-dash-menu-toggle aria-controls="dash-sidebar" aria-expanded="false" aria-label="Toggle account navigation" hidden>
+        <span class="dash-topbar__menu-bars" aria-hidden="true"></span>
+      </button>
+      <h1 class="dash-topbar__title">Administrator overview</h1>
+      <span class="dash-topbar__spacer"></span>
+      <span class="dash-topbar__role" data-dash-role></span>
+    </header>
+    <main class="mgmt-content stage-content" id="management-content" tabindex="-1">
+      <p data-stage-status role="status" aria-live="polite">Checking your session…</p>
+      <button class="btn btn-secondary" data-stage-retry type="button" hidden>Try again</button>
+      <a class="btn btn-primary" data-stage-login href="/login.html" hidden>Sign in</a>
+      <div data-stage-view hidden></div>
+    </main>
+  </div>
+  <script type="module" src="/assets/js/dashboard/page.js"></script>
+</body>
+</html>

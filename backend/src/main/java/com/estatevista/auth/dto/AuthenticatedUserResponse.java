@@ -16,5 +16,11 @@ public record AuthenticatedUserResponse(
         String lastName,
         String email,
         String role,
-        String accountStatus) {
+        String accountStatus,
+        @com.fasterxml.jackson.annotation.JsonIgnore long lifecycleRevision) {
+
+    public AuthenticatedUserResponse(UUID id, String firstName, String lastName,
+            String email, String role, String accountStatus) {
+        this(id, firstName, lastName, email, role, accountStatus, 0);
+    }
 }

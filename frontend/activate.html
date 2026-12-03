@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Activate your account | EstateVista</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="/assets/css/theme.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/auth.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+  <main class="stage-activation">
+    <a href="/index.html">EstateVista</a>
+    <h1>Activate your account</h1>
+    <p>Enter the one-time token you received and choose a password for your account.</p>
+    <form data-activation-form method="post" autocomplete="off">
+      <div class="mgmt-field">
+        <label for="activationToken">Activation token</label>
+        <input class="form-control" id="activationToken" name="token" type="password" required maxlength="200" autocomplete="off" spellcheck="false">
+      </div>
+      <p id="activation-policy">Use 10 to 64 characters and at most 72 UTF-8 bytes. Avoid common passwords and personal details.</p>
+      <div class="mgmt-field">
+        <label for="activationPassword">New password</label>
+        <input class="form-control" id="activationPassword" name="newPassword" type="password" required autocomplete="new-password" aria-describedby="activation-policy">
+        <button type="button" class="btn btn-outline-secondary" data-password-toggle="activationPassword" aria-controls="activationPassword" aria-pressed="false">Show new password</button>
+      </div>
+      <div class="mgmt-field">
+        <label for="activationConfirm">Confirm new password</label>
+        <input class="form-control" id="activationConfirm" name="confirmation" type="password" required autocomplete="new-password">
+        <button type="button" class="btn btn-outline-secondary" data-password-toggle="activationConfirm" aria-controls="activationConfirm" aria-pressed="false">Show password confirmation</button>
+      </div>
+      <button class="btn btn-primary" type="submit" disabled>Activate account</button>
+    </form>
+    <p data-activation-status role="status" aria-live="polite" tabindex="-1"></p>
+    <a href="/login.html">Go to sign in</a>
+  </main>
+  <script type="module" src="/assets/js/dashboard/activation-page.js"></script>
+</body>
+</html>

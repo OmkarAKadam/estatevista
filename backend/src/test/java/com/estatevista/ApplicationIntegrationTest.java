@@ -58,10 +58,37 @@ class ApplicationIntegrationTest {
             assertThat(connection.isValid(2)).isTrue();
         }
 
-        assertThat(flyway.info().all()).hasSize(19);
+        assertThat(flyway.info().all()).hasSize(20);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("19");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("20");
         assertThat(flyway.info().current().getState().name()).isEqualTo("SUCCESS");
+    }
+
+    @Test
+    void upgradesAnExistingV19SchemaWithoutGrantingExistingAdminOwnership() {
+        String schema = "stage84_upgrade_" + java.util.UUID.randomUUID().toString().replace("-", "");
+        var v19 = Flyway.configure().dataSource(dataSource).schemas(schema).target("19").load();
+        var latest = Flyway.configure().dataSource(dataSource).schemas(schema).load();
+        var jdbc = new org.springframework.jdbc.core.JdbcTemplate(dataSource);
+        var existingAdmin = java.util.UUID.randomUUID();
+        try {
+            assertThat(v19.migrate().migrationsExecuted).isEqualTo(19);
+            jdbc.update("""
+                    insert into %s.users (id, role_id, first_name, last_name, email, password_hash, account_status)
+                    select ?, id, 'Existing', 'Administrator', 'stage84-upgrade@example.com', 'disposable-fixture', 'ACTIVE'
+                    from %s.roles where name = 'ADMIN'
+                    """.formatted(schema, schema), existingAdmin);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
+            latest.validate();
+            assertThat(jdbc.queryForObject("select id from " + schema + ".users", java.util.UUID.class))
+                    .isEqualTo(existingAdmin);
+            assertThat(jdbc.queryForObject("select count(*) from " + schema + ".owner_authorizations", Long.class))
+                    .isZero();
+            assertThat(jdbc.queryForObject("select count(*) from " + schema + ".account_action_tokens", Long.class))
+                    .isZero();
+        } finally {
+            jdbc.execute("drop schema if exists " + schema + " cascade");
+        }
     }
 
     @Test

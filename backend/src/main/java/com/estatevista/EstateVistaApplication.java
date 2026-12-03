@@ -21,6 +21,10 @@ import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoCon
 public class EstateVistaApplication {
 
     public static void main(String[] args) {
+        if (args.length > 0 && args[0].equals("owner-operator")) {
+            com.estatevista.admin.service.OwnerOperatorCommand.run(args);
+            return;
+        }
         SpringApplication.run(EstateVistaApplication.class, args);
     }
 }

@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import com.estatevista.security.RateLimitService;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.stereotype.Service;
 
 /**
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
  * persisted message handlers; Stage 7.2 enforces them at the protected STOMP
  * SEND boundary and verifies isolation with controlled fixtures.
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Service
 public final class WebSocketRateLimitService {
 

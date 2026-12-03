@@ -10,6 +10,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +22,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.estatevista.audit.AuditEventService;
 import com.estatevista.config.WebSocketSecurityProperties;
+import com.estatevista.notification.event.NotificationContract;
+import com.estatevista.notification.event.NotificationCreatedEvent;
+import com.estatevista.notification.event.NotificationEvent;
+import com.estatevista.notification.service.NotificationRealtimePublisher;
 import com.estatevista.security.RateLimitProperties;
 import com.estatevista.security.RateLimitService;
 
@@ -101,6 +106,12 @@ class WebSocketSecurityIntegrationTest {
     @Autowired
     private WebSocketSessionRevocationService revocation;
 
+    @Autowired
+    private NotificationRealtimePublisher notificationPublisher;
+
+    @Autowired
+    private com.estatevista.admin.service.OperatorAccountService operatorAccounts;
+
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(TIMEOUT)
             .build();
@@ -116,6 +127,394 @@ class WebSocketSecurityIntegrationTest {
         for (WebSocketConnectionRegistry.ConnectionRecord record : List.copyOf(registry.all())) {
             revocation.revokeConnection(record, WebSocketSessionRevocationService.REASON_SESSION_REVOKED);
         }
+    }
+
+    @Test
+    void ownerLifecycleRevokesPersistedSessionsAndConnectedTransports() throws Exception {
+        var initialOne = CompletableFuture.supplyAsync(this::bootstrapForLifecycleTest);
+        var initialTwo = CompletableFuture.supplyAsync(this::bootstrapForLifecycleTest);
+        var bootstraps = java.util.stream.Stream.of(initialOne.get(15, TimeUnit.SECONDS),
+                initialTwo.get(15, TimeUnit.SECONDS)).filter(java.util.Objects::nonNull).toList();
+        assertThat(bootstraps).hasSize(1);
+        var operator = bootstraps.getFirst();
+        var pending = new Credentials(operator.accountId(), null, null, operator.email());
+        UUID agentId = null;
+        UUID adminId = null;
+        UUID provisionedAdminId = null;
+        try {
+            jdbcTemplate.update("""
+                    update account_action_tokens set created_at = now() - interval '74 hours',
+                        expires_at = now() - interval '2 hours' where user_id = ?
+                    """, pending.userId());
+            assertThat(activateAccount(operator.rawActivationToken())).isEqualTo(400);
+            var replacement = operatorAccounts.reissue(pending.email());
+            assertThat(activateAccount(operator.rawActivationToken())).isEqualTo(400);
+            var first = CompletableFuture.supplyAsync(() -> activateUnchecked(replacement.rawActivationToken()));
+            var second = CompletableFuture.supplyAsync(() -> activateUnchecked(replacement.rawActivationToken()));
+            assertThat(List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(200, 400);
+            var owner = newSession(pending);
+            var unrelated = newUser("stage84-unrelated");
+            assertThat(getRequest("/api/v1/admin/users", null).statusCode()).isEqualTo(401);
+            assertThat(managedRequest(unrelated, "GET", "", null).statusCode()).isEqualTo(403);
+            var ordinaryAdmin = newUserWithRole("stage84-admin", "ADMIN");
+            assertThat(managedRequest(ordinaryAdmin, "GET", "", null).statusCode()).isEqualTo(403);
+            var listed = managedRequest(owner, "GET", "?role=ADMIN&status=ACTIVE&size=1", null);
+            assertThat(listed.statusCode()).isEqualTo(200);
+            assertThat(listed.headers().firstValue("Cache-Control")).contains("no-store");
+            assertThat(objectMapper.readTree(listed.body()).path("data").size()).isEqualTo(1);
+            assertThat(getRequest("/api/v1/admin/users?size=101", owner).statusCode()).isEqualTo(400);
+            assertThat(getRequest("/api/v1/admin/users?q=unmatched-stage84", owner).body())
+                    .contains("\"data\":[]");
+
+            String adminRequest = """
+                    {"role":"ADMIN","firstName":"New","lastName":"Administrator",
+                    "email":"%s","currentPassword":"%s"}
+                    """.formatted("admin-" + UUID.randomUUID() + "@example.com", PASSWORD);
+            var createAdminOne = CompletableFuture.supplyAsync(() -> createManagedUnchecked(owner, adminRequest));
+            var createAdminTwo = CompletableFuture.supplyAsync(() -> createManagedUnchecked(owner, adminRequest));
+            var duplicateResults = List.of(createAdminOne.get(15, TimeUnit.SECONDS),
+                    createAdminTwo.get(15, TimeUnit.SECONDS));
+            assertThat(duplicateResults.stream().map(HttpResponse::statusCode).toList())
+                    .containsExactlyInAnyOrder(201, 409);
+            var adminCreated = duplicateResults.stream().filter(response -> response.statusCode() == 201)
+                    .findFirst().orElseThrow();
+            provisionedAdminId = UUID.fromString(objectMapper.readTree(adminCreated.body()).path("data")
+                    .path("account").path("id").asText());
+
+            String agentEmail = "agent-" + UUID.randomUUID() + "@example.com";
+            var created = managedRequest(owner, "POST", "", """
+                    {"role":"AGENT","firstName":"Field","lastName":"Agent","email":"%s",
+                    "agencyName":"Agency","currentPassword":"%s"}
+                    """.formatted(agentEmail, PASSWORD));
+            assertThat(created.statusCode()).isEqualTo(201);
+            var createdData = objectMapper.readTree(created.body()).path("data");
+            agentId = UUID.fromString(createdData.path("account").path("id").asText());
+            String item = "/" + agentId;
+            String profile = "{\"firstName\":\"Revised\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item, profile).statusCode()).isEqualTo(200);
+            String forbiddenProfile = "{\"owner\":null,\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item, forbiddenProfile).statusCode()).isEqualTo(400);
+            assertThat(managedRequest(owner, "PATCH", item,
+                    profile.replace(PASSWORD, "wrong-test-password")).statusCode()).isEqualTo(403);
+            var detail = managedRequest(owner, "GET", item, null);
+            assertThat(detail.body()).doesNotContain("activationToken", "passwordHash").contains("Revised");
+            assertThat(validator.sessionsForPrincipal(agentId.toString())).isEmpty();
+            assertThat(jdbcTemplate.queryForObject(
+                    "select count(*) from agent_profiles where user_id = ?", Long.class, agentId)).isEqualTo(1L);
+            String enable = "{\"status\":\"ACTIVE\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item + "/status", enable).statusCode()).isEqualTo(409);
+            var rotated = managedRequest(owner, "POST", item + "/activation",
+                    "{\"currentPassword\":\"%s\"}".formatted(PASSWORD));
+            assertThat(rotated.statusCode()).isEqualTo(200);
+            assertThat(activateAccount(createdData.path("activationToken").asText())).isEqualTo(400);
+            assertThat(activateAccount(objectMapper.readTree(rotated.body()).path("data")
+                    .path("activationToken").asText())).isEqualTo(200);
+            var sessionOne = newSession(new Credentials(agentId, null, null, agentEmail));
+            var sessionTwo = newSession(sessionOne);
+            var socketOne = connectAndAuthenticate(sessionOne);
+            var socketTwo = connectAndAuthenticate(sessionTwo);
+            assertThat(socketOne.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            assertThat(socketTwo.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            String disable = "{\"status\":\"INACTIVE\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item + "/status", disable).statusCode()).isEqualTo(200);
+            assertRevokedOrRejected(socketOne);
+            assertRevokedOrRejected(socketTwo);
+            assertThat(validator.sessionsForPrincipal(agentId.toString())).isEmpty();
+            assertThat(managedRequest(owner, "PATCH", item + "/status", enable).statusCode()).isEqualTo(200);
+            assertThat(getMe(sessionOne).statusCode()).isEqualTo(401);
+            assertThat(getMe(sessionTwo).statusCode()).isEqualTo(401);
+            assertThat(getMe(newSession(sessionOne)).statusCode()).isEqualTo(200);
+            assertThat(getMe(unrelated).statusCode()).isEqualTo(200);
+            var loginAt = jdbcTemplate.queryForObject(
+                    "select last_login_at from users where id = ?", java.time.OffsetDateTime.class, agentId);
+            assertThat(loginAt).isNotNull();
+            assertThat(failLogin(agentEmail)).isEqualTo(401);
+            assertThat(jdbcTemplate.queryForObject(
+                    "select last_login_at from users where id = ?", java.time.OffsetDateTime.class, agentId))
+                    .isEqualTo(loginAt);
+            String suspend = "{\"status\":\"SUSPENDED\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item + "/status", suspend).statusCode()).isEqualTo(200);
+            assertThat(managedRequest(owner, "PATCH", item + "/status", disable).statusCode()).isEqualTo(409);
+            assertThat(managedRequest(owner, "PATCH", item + "/status", enable).statusCode()).isEqualTo(200);
+            String promote = "{\"role\":\"ADMIN\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item + "/role", promote).statusCode()).isEqualTo(200);
+            String demote = "{\"role\":\"AGENT\",\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", item + "/role", demote).statusCode()).isEqualTo(200);
+            assertThat(jdbcTemplate.queryForObject(
+                    "select count(*) from agent_profiles where user_id = ?", Long.class, agentId)).isEqualTo(1L);
+            assertThat(jdbcTemplate.queryForObject("""
+                    select count(*) from audit_logs where actor_id = ? and entity_id = ?
+                      and action = 'ACCOUNT_ROLE_CHANGED' and before_data is not null and after_data is not null
+                    """, Long.class, owner.userId(), agentId)).isEqualTo(2L);
+            assertThat(jdbcTemplate.queryForObject("""
+                    select count(*) from audit_logs where entity_id = ?
+                      and (before_data::text like '%password%' or after_data::text like '%activationToken%')
+                    """, Long.class, agentId)).isZero();
+
+            adminId = ordinaryAdmin.userId();
+            String ownerGrant = "{\"owner\":true,\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            assertThat(managedRequest(owner, "PATCH", "/" + adminId + "/owner", ownerGrant).statusCode())
+                    .isEqualTo(200);
+            assertThat(getMe(ordinaryAdmin).statusCode()).isEqualTo(401);
+            var secondOwner = newSession(ordinaryAdmin);
+            String revoke = "{\"owner\":false,\"currentPassword\":\"%s\"}".formatted(PASSWORD);
+            var removeFirst = CompletableFuture.supplyAsync(() ->
+                    managedUnchecked(secondOwner, "/" + owner.userId() + "/owner", revoke));
+            var removeSecond = CompletableFuture.supplyAsync(() ->
+                    managedUnchecked(owner, "/" + secondOwner.userId() + "/owner", revoke));
+            assertThat(List.of(removeFirst.get(15, TimeUnit.SECONDS), removeSecond.get(15, TimeUnit.SECONDS)))
+                    .anyMatch(status -> status == 200).anyMatch(status -> status == 401 || status == 403);
+            assertThat(jdbcTemplate.queryForObject(
+                    "select count(*) from owner_authorizations where revoked_at is null", Long.class))
+                    .isEqualTo(1L);
+        } finally {
+            for (UUID account : new UUID[]{operator.accountId(), agentId, adminId, provisionedAdminId}) {
+                if (account != null) {
+                    jdbcTemplate.update("delete from account_action_tokens where user_id = ?", account);
+                    jdbcTemplate.update("delete from owner_authorizations where user_id = ?", account);
+                }
+            }
+        }
+    }
+
+    private com.estatevista.admin.service.OperatorAccountService.OperatorResult bootstrapForLifecycleTest() {
+        try {
+            return operatorAccounts.bootstrap(
+                    "stage84-" + UUID.randomUUID() + "@example.com", "Platform", "Operator");
+        } catch (IllegalStateException exception) {
+            if (exception.getMessage().startsWith("Bootstrap refused: an owner grant already exists")) {
+                return null;
+            }
+            throw exception;
+        }
+    }
+
+    private HttpResponse<String> createManagedUnchecked(Credentials owner, String body) {
+        try {
+            return managedRequest(owner, "POST", "", body);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Provisioning HTTP request failed", exception);
+        }
+    }
+
+    private int failLogin(String email) throws Exception {
+        var csrfResponse = getRequest("/api/v1/auth/csrf", null);
+        var request = HttpRequest.newBuilder(apiUri("/api/v1/auth/login"))
+                .timeout(TIMEOUT).header(HttpHeaders.ORIGIN, ORIGIN)
+                .header(HttpHeaders.COOKIE, sessionCookie(csrfResponse, null))
+                .header("X-CSRF-TOKEN", csrfResponse.headers().firstValue("X-CSRF-TOKEN").orElseThrow())
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"email\":\"%s\",\"password\":\"wrong-test-password\"}".formatted(email)));
+        return httpClient.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
+    private int activateUnchecked(String token) {
+        try {
+            return activateAccount(token);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Activation HTTP request failed", exception);
+        }
+    }
+
+    private int managedUnchecked(Credentials owner, String suffix, String body) {
+        try {
+            return managedRequest(owner, "PATCH", suffix, body).statusCode();
+        } catch (Exception exception) {
+            throw new IllegalStateException("Lifecycle HTTP request failed", exception);
+        }
+    }
+
+    private int activateAccount(String token) throws Exception {
+        var csrfResponse = getRequest("/api/v1/auth/csrf", null);
+        var request = HttpRequest.newBuilder(apiUri("/api/v1/auth/reset-password"))
+                .timeout(TIMEOUT).header(HttpHeaders.ORIGIN, ORIGIN)
+                .header(HttpHeaders.COOKIE, sessionCookie(csrfResponse, null))
+                .header("X-CSRF-TOKEN", csrfResponse.headers().firstValue("X-CSRF-TOKEN").orElseThrow())
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"token\":\"%s\",\"newPassword\":\"%s\"}".formatted(token, PASSWORD)));
+        return httpClient.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
+    private HttpResponse<String> managedRequest(
+            Credentials credentials, String method, String suffix, String body) throws Exception {
+        var request = HttpRequest.newBuilder(apiUri("/api/v1/admin/users" + suffix))
+                .timeout(TIMEOUT).header(HttpHeaders.ORIGIN, ORIGIN)
+                .header(HttpHeaders.COOKIE, credentials.cookie())
+                .header("X-CSRF-TOKEN", credentials.csrfToken())
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(body));
+        return httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> getMe(Credentials credentials) throws Exception {
+        return getRequest("/api/v1/auth/me", credentials);
+    }
+
+    private HttpResponse<String> getRequest(String path, Credentials credentials) throws Exception {
+        var request = HttpRequest.newBuilder(apiUri(path)).timeout(TIMEOUT).header(HttpHeaders.ORIGIN, ORIGIN);
+        if (credentials != null) {
+            request.header(HttpHeaders.COOKIE, credentials.cookie());
+        }
+        return httpClient.send(request.GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void authenticatedIdlePolicyDistinguishesActivityFromBackgroundTraffic() throws Exception {
+        var buyer = newUser("idle-policy-buyer");
+        var agent = newUserWithRole("idle-policy-agent", "AGENT");
+        var admin = newUserWithRole("idle-policy-admin", "ADMIN");
+        var owner = newUserWithRole("idle-policy-owner", "ADMIN");
+        UUID grantId = UUID.randomUUID();
+        jdbcTemplate.update("insert into owner_authorizations(id, user_id) values (?, ?)", grantId, owner.userId());
+        try {
+            for (Credentials account : List.of(buyer, agent, admin, owner)) {
+                String id = sessionId(account.cookie());
+                int expected = account == admin || account == owner ? 900 : 1800;
+                assertThat(jdbcTemplate.queryForObject(
+                        "select max_inactive_interval from spring_session where session_id = ?",
+                        Integer.class, id)).isEqualTo(expected);
+                long before = sessionActivity(id);
+                assertThat(getMe(account).statusCode()).isEqualTo(200);
+                assertThat(getRequest("/api/v1/auth/csrf", account).statusCode()).isEqualTo(200);
+                assertThat(getRequest("/api/v1/notifications/unread-count", account).statusCode()).isEqualTo(200);
+                assertThat(getRequest("/api/v1/notifications?page=0", account).statusCode()).isEqualTo(200);
+                assertThat(sessionActivity(id)).isEqualTo(before);
+                assertThat(getRequest("/api/v1/users/me", account).statusCode()).isEqualTo(200);
+                assertThat(sessionActivity(id)).isGreaterThan(before);
+                rewriteAuthenticatedAt(account, Instant.now().minus(Duration.ofHours(2)).toEpochMilli());
+                // Keep the physical expiry in the future to exercise the logical boundary.
+                jdbcTemplate.update("""
+                        update spring_session set last_access_time =
+                            floor(extract(epoch from clock_timestamp()) * 1000)::bigint - ? + 10000
+                        where session_id = ?
+                        """, 1000L * expected, id);
+                assertThat(getMe(account).statusCode()).isEqualTo(200);
+                jdbcTemplate.update("""
+                        update spring_session set last_access_time =
+                            floor(extract(epoch from clock_timestamp()) * 1000)::bigint - ?
+                        where session_id = ?
+                        """, 1000L * expected, id);
+                assertThat(getMe(account).statusCode()).isEqualTo(401);
+                assertThat(getMe(account).statusCode()).isEqualTo(401);
+            }
+        } finally {
+            jdbcTemplate.update("delete from owner_authorizations where id = ?", grantId);
+        }
+    }
+
+    @Test
+    void absoluteAndLegacySessionsFailClosedWithFreshIdleClocks() throws Exception {
+        var buyer = newUser("absolute-policy");
+        var legacy = newSession(buyer);
+        var absoluteSocket = connectAndAuthenticate(buyer);
+        try {
+            assertThat(absoluteSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            rewriteAuthenticatedAt(legacy, null);
+            assertThat(getRequest("/api/v1/users/me", legacy).statusCode()).isEqualTo(401);
+            long nearlyAbsolute = Instant.now().minus(Duration.ofHours(12)).plusSeconds(60).toEpochMilli();
+            rewriteAuthenticatedAt(buyer, nearlyAbsolute);
+            assertThat(getRequest("/api/v1/users/me", buyer).statusCode()).isEqualTo(200);
+            assertThat(jdbcTemplate.queryForObject("""
+                    select expiry_time from spring_session where session_id = ?
+                    """, Long.class, sessionId(buyer.cookie())))
+                    .isEqualTo(nearlyAbsolute + Duration.ofHours(12).toMillis());
+            rewriteAuthenticatedAt(buyer, Instant.now().minus(Duration.ofHours(12)).toEpochMilli());
+            assertThat(getMe(buyer).statusCode()).isEqualTo(401);
+            assertRevokedOrRejected(absoluteSocket);
+            assertThat(getMe(newSession(buyer)).statusCode()).isEqualTo(200);
+        } finally {
+            absoluteSocket.session.close();
+        }
+    }
+
+    @Test
+    void idleExpiredSocketClosesOnRevalidationWithoutHttpActivity() throws Exception {
+        var buyer = newUser("idle-ws");
+        String id = sessionId(buyer.cookie());
+        long before = sessionActivity(id);
+        var socket = connectAndAuthenticate(buyer);
+        try {
+            assertThat(socket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            assertThat(sessionActivity(id)).isEqualTo(before);
+            rewriteAuthenticatedAt(buyer, Instant.now().minus(Duration.ofHours(2)).toEpochMilli());
+            jdbcTemplate.update("""
+                    update spring_session set last_access_time =
+                        floor(extract(epoch from clock_timestamp()) * 1000)::bigint - 1800000
+                    where session_id = ?
+                    """, id);
+            revalidator.revalidateAll();
+            assertRevokedOrRejected(socket);
+            assertThat(getMe(buyer).statusCode()).isEqualTo(401);
+        } finally {
+            socket.session.close();
+        }
+    }
+
+    @Test
+    void concurrentLoginsEvictOldestWithUnrelatedSessionAndSocketPreservation() throws Exception {
+        var first = newUser("session-cap");
+        var unrelated = newUser("session-cap-unrelated");
+        var oldestSocket = connectAndAuthenticate(first);
+        var unrelatedSocket = connectAndAuthenticate(unrelated);
+        try {
+            assertThat(oldestSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            assertThat(unrelatedSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            var second = newSession(first);
+            var third = newSession(first);
+            newSession(first);
+            newSession(first);
+            assertThat(validator.sessionsForPrincipal(first.userId().toString())).hasSize(5);
+            assertThat(failLogin(first.email())).isEqualTo(401);
+            assertThat(getMe(first).statusCode()).isEqualTo(200);
+            var a = CompletableFuture.supplyAsync(() -> newSessionForConcurrentTest(first));
+            var b = CompletableFuture.supplyAsync(() -> newSessionForConcurrentTest(first));
+            assertThat(getMe(a.get(20, TimeUnit.SECONDS)).statusCode()).isEqualTo(200);
+            assertThat(getMe(b.get(20, TimeUnit.SECONDS)).statusCode()).isEqualTo(200);
+            assertThat(validator.sessionsForPrincipal(first.userId().toString())).hasSize(5);
+            assertThat(getMe(first).statusCode()).isEqualTo(401);
+            assertThat(getMe(second).statusCode()).isEqualTo(401);
+            assertThat(getMe(third).statusCode()).isEqualTo(200);
+            assertThat(getMe(unrelated).statusCode()).isEqualTo(200);
+            assertRevokedOrRejected(oldestSocket);
+            assertThat(unrelatedSocket.session.isOpen()).isTrue();
+            assertThat(jdbcTemplate.queryForObject("""
+                    select count(*) from audit_logs where actor_id = ? and action = 'SESSION_LIMIT_EVICTION'
+                    """, Long.class, first.userId())).isEqualTo(2L);
+        } finally {
+            oldestSocket.session.close();
+            unrelatedSocket.session.close();
+        }
+    }
+
+    private Credentials newSessionForConcurrentTest(Credentials account) {
+        try {
+            return newSession(account);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Concurrent test login failed", exception);
+        }
+    }
+
+    private long sessionActivity(String id) {
+        return jdbcTemplate.queryForObject("select last_access_time from spring_session where session_id = ?", Long.class, id);
+    }
+
+    private void rewriteAuthenticatedAt(Credentials account, Long time) {
+        String id = sessionId(account.cookie());
+        var context = org.springframework.security.core.context.SecurityContextHolder.createEmptyContext();
+        var authorities = List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_BUYER"));
+        var token = new com.estatevista.authorization.SessionAuthenticationToken(
+                account.userId().toString(), authorities, 0, time == null ? 0 : time);
+        context.setAuthentication(token);
+        jdbcTemplate.update("""
+                update spring_session_attributes set attribute_bytes = ?
+                where attribute_name = 'SPRING_SECURITY_CONTEXT' and session_primary_id = (
+                  select primary_id from spring_session where session_id = ?)
+                """, org.springframework.util.SerializationUtils.serialize(context), id);
+        if (time != null) jdbcTemplate.update("update spring_session set creation_time = ? where session_id = ?", time, id);
     }
 
     @Test
@@ -626,6 +1025,114 @@ class WebSocketSecurityIntegrationTest {
     }
 
     @Test
+    void notificationEventReachesOnlyTheSubscribedRecipient() throws Exception {
+        Credentials recipient = newUser("notify-owner");
+        Credentials unrelated = newUser("notify-unrelated");
+        Connected ownerSocket = connectAndAuthenticate(recipient);
+        Connected unrelatedSocket = connectAndAuthenticate(unrelated);
+        try {
+            assertThat(ownerSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            assertThat(unrelatedSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            subscribeNotifications(ownerSocket);
+            subscribeNotifications(unrelatedSocket);
+            awaitNotificationSubscriptions(recipient.userId(), 1);
+            awaitNotificationSubscriptions(unrelated.userId(), 1);
+
+            UUID notificationId = UUID.randomUUID();
+            UUID conversationId = UUID.randomUUID();
+            insertNotificationFixture(recipient.userId(), notificationId, conversationId);
+            notificationPublisher.publish(unrelated.userId(), createdEvent(notificationId, conversationId));
+            notificationPublisher.publish(recipient.userId(), createdEvent(notificationId, conversationId));
+
+            String frame = awaitFrameContaining(ownerSocket, NotificationContract.EVENT_CREATED);
+            assertThat(frame).contains(notificationId.toString(), conversationId.toString());
+            assertThat(frame).doesNotContain("\"body\"", "senderId", "recipientId", "cookie", "token");
+            assertThat(unrelatedSocket.handler.frames.poll(1, TimeUnit.SECONDS)).isNull();
+        } finally {
+            ownerSocket.session.close();
+            unrelatedSocket.session.close();
+        }
+    }
+
+    @Test
+    void notificationEventReachesEveryAuthorizedConnectionOfTheRecipient() throws Exception {
+        Credentials recipient = newUser("notify-multi");
+        Credentials secondSession = newSession(recipient);
+        Connected first = connectAndAuthenticate(recipient);
+        Connected second = connectAndAuthenticate(secondSession);
+        try {
+            assertThat(first.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            assertThat(second.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            subscribeNotifications(first);
+            subscribeNotifications(second);
+            awaitNotificationSubscriptions(recipient.userId(), 2);
+
+            notificationPublisher.publish(
+                    recipient.userId(), NotificationEvent.readAll(2, Instant.now()));
+
+            assertThat(awaitFrameContaining(first, NotificationContract.EVENT_READ_ALL))
+                    .contains("\"updatedCount\":2");
+            assertThat(awaitFrameContaining(second, NotificationContract.EVENT_READ_ALL))
+                    .contains("\"updatedCount\":2");
+        } finally {
+            first.session.close();
+            second.session.close();
+        }
+    }
+
+    @Test
+    void revokedAndExpiredSessionsDoNotReceiveQueuedNotificationFrames() throws Exception {
+        Credentials revoked = newUser("notify-revoked");
+        Connected revokedSocket = connectAndAuthenticate(revoked);
+        try {
+            assertThat(revokedSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            subscribeNotifications(revokedSocket);
+            awaitNotificationSubscriptions(revoked.userId(), 1);
+            UUID notificationId = UUID.randomUUID();
+            UUID conversationId = UUID.randomUUID();
+            insertNotificationFixture(revoked.userId(), notificationId, conversationId);
+            assertThat(revocation.revokeSession(
+                    sessionId(revoked.cookie()), WebSocketSessionRevocationService.REASON_LOGOUT))
+                    .isEqualTo(1);
+            assertThat(revokedSocket.handler.closed.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS).getCode())
+                    .isEqualTo(4003);
+            notificationPublisher.publish(revoked.userId(), createdEvent(notificationId, conversationId));
+            assertThat(revokedSocket.handler.frames.poll(1, TimeUnit.SECONDS)).isNull();
+        } finally {
+            revokedSocket.session.close();
+        }
+
+        Credentials expired = newUser("notify-expired");
+        Connected expiredSocket = connectAndAuthenticate(expired);
+        try {
+            assertThat(expiredSocket.handler.frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+            subscribeNotifications(expiredSocket);
+            awaitNotificationSubscriptions(expired.userId(), 1);
+            UUID notificationId = UUID.randomUUID();
+            UUID conversationId = UUID.randomUUID();
+            insertNotificationFixture(expired.userId(), notificationId, conversationId);
+            long expiredAt = System.currentTimeMillis() - Duration.ofHours(1).toMillis();
+            jdbcTemplate.update(
+                    "UPDATE spring_session SET last_access_time = ?, expiry_time = ? WHERE session_id = ?",
+                    expiredAt, expiredAt, sessionId(expired.cookie()));
+            assertThat(revalidator.revalidateAll()).isGreaterThanOrEqualTo(1);
+            assertThat(expiredSocket.handler.closed.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS).getCode())
+                    .isEqualTo(4003);
+            notificationPublisher.publish(expired.userId(), createdEvent(notificationId, conversationId));
+            assertThat(expiredSocket.handler.frames.poll(1, TimeUnit.SECONDS)).isNull();
+        } finally {
+            expiredSocket.session.close();
+        }
+    }
+
+    @Test
+    void adminHandshakeRemainsForbiddenForNotificationDelivery() throws Exception {
+        Credentials admin = newUserWithRole("notify-admin", "ADMIN");
+        assertThatThrownBy(() -> openSocket(handshakeHeaders(admin.cookie(), ORIGIN)))
+                .hasMessageContaining("403");
+    }
+
+    @Test
     void websocketAuditPayloadsContainOnlySafeClassifications() throws Exception {
         Credentials user = newUser("audit");
         Connected connected = connect(user, user.cookie(), "invalid-token");
@@ -651,6 +1158,62 @@ class WebSocketSecurityIntegrationTest {
             assertThat(row.payload()).doesNotContain(
                     user.csrfToken(), user.cookie(), user.userId().toString());
         }
+    }
+
+    private static void subscribeNotifications(Connected connected) throws Exception {
+        send(connected.session,
+                "SUBSCRIBE\nid:notes\ndestination:/user/queue/notifications\n\n\u0000");
+    }
+
+    private void insertNotificationFixture(UUID recipientId, UUID notificationId, UUID conversationId) {
+        jdbcTemplate.update("""
+                insert into notifications(id, recipient_id, type, title, body, resource_type, resource_id, is_read)
+                values (?, ?, 'NEW_MESSAGE', 'New message', 'Test notification', 'CONVERSATION', ?, false)
+                """, notificationId, recipientId, conversationId);
+    }
+
+    private static NotificationCreatedEvent createdEvent(UUID notificationId, UUID conversationId) {
+        return new NotificationCreatedEvent(
+                NotificationContract.EVENT_CREATED,
+                notificationId,
+                NotificationContract.NEW_MESSAGE,
+                NotificationContract.NEW_MESSAGE_TITLE,
+                NotificationContract.CONVERSATION_RESOURCE,
+                conversationId,
+                false,
+                Instant.now());
+    }
+
+    private void awaitNotificationSubscriptions(UUID userId, int expectedCount)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + TIMEOUT.toNanos();
+        while (System.nanoTime() < deadline) {
+            long ready = registry.forUser(userId).stream()
+                    .filter(record -> record.subscriptions().contains("/user/queue/notifications"))
+                    .count();
+            if (ready >= expectedCount) {
+                return;
+            }
+            Thread.sleep(25);
+        }
+        throw new AssertionError("Notification subscription was not registered for " + userId);
+    }
+
+    private static String awaitFrameContaining(Connected connected, String needle)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + TIMEOUT.toNanos();
+        List<String> seen = new java.util.ArrayList<>();
+        String frame;
+        while ((frame = connected.handler.frames.poll(100, TimeUnit.MILLISECONDS)) != null) {
+            seen.add(frame);
+            if (frame.contains(needle)) {
+                return frame;
+            }
+            if (System.nanoTime() >= deadline) {
+                break;
+            }
+        }
+        throw new AssertionError("No STOMP frame containing " + needle + "; seen=" + seen);
     }
 
     private Connected connectAndAuthenticate(Credentials user) throws Exception {
@@ -752,7 +1315,8 @@ class WebSocketSecurityIntegrationTest {
             default -> UUID.fromString("00000000-0000-0000-0000-000000000001");
         };
         jdbcTemplate.update("UPDATE users SET role_id = ? WHERE id = ?", roleId, user.userId());
-        return reauthenticate(user);
+        jdbcTemplate.update("delete from spring_session where session_id = ?", sessionId(user.cookie()));
+        return newSession(user);
     }
 
     private Credentials newUser(String label) throws Exception {

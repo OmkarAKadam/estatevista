@@ -30,6 +30,7 @@ import org.hibernate.annotations.UpdateTimestamp;
  * recursive serialization.</p>
  */
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "users")
 public class User {
 

@@ -82,6 +82,30 @@ public final class PropertyRateLimitFilter extends OncePerRequestFilter {
             PathPatternRequestMatcher.pathPattern(
                     HttpMethod.PATCH, "/api/v1/inquiries/{inquiryId}/status");
 
+    /** Stage 8.4 activation is a public, token-guessing-sensitive surface. */
+    private static final RequestMatcher ACCOUNT_ACTIVATION =
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.POST, "/api/v1/auth/reset-password");
+
+    /** Stage 8.4 privileged account mutations reuse the admin bucket. */
+    private static final RequestMatcher ADMIN_USER_MUTATION = new OrRequestMatcher(List.of(
+            PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/admin/users"),
+            PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/admin/users/{userId}/activation"),
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.PATCH, "/api/v1/admin/users/{userId}"),
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.PATCH, "/api/v1/admin/users/{userId}/status"),
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.PATCH, "/api/v1/admin/users/{userId}/role"),
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.PATCH, "/api/v1/admin/users/{userId}/owner")));
+
+    /** Stage 8.4 owner-scoped reads reuse the shared authenticated bucket. */
+    private static final RequestMatcher ADMIN_USER_READ = new OrRequestMatcher(List.of(
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/admin/users"),
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.GET, "/api/v1/admin/users/{userId}")));
+
     /** Stage 7.3 reuses the approved shared authenticated bucket; no new limit is invented. */
     private static final RequestMatcher CHAT_API = new OrRequestMatcher(List.of(
             PathPatternRequestMatcher.pathPattern(
@@ -93,6 +117,21 @@ public final class PropertyRateLimitFilter extends OncePerRequestFilter {
                     HttpMethod.GET, "/api/v1/conversations/{conversationId}/messages"),
             PathPatternRequestMatcher.pathPattern(
                     HttpMethod.PATCH, "/api/v1/conversations/{conversationId}/read-state")));
+
+    /** Stage 8.2 dashboards reuse the shared authenticated read bucket. */
+    private static final RequestMatcher DASHBOARD_READ = new OrRequestMatcher(List.of(
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/dashboard/buyer"),
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/dashboard/agent"),
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/dashboard/admin")));
+
+    /** Stage 8.3 notifications reuse the same shared authenticated bucket. */
+    private static final RequestMatcher NOTIFICATION_API = new OrRequestMatcher(List.of(
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/notifications"),
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.GET, "/api/v1/notifications/unread-count"),
+            PathPatternRequestMatcher.pathPattern(HttpMethod.PATCH, "/api/v1/notifications/read-all"),
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.PATCH, "/api/v1/notifications/{notificationId}/read")));
 
     private static final RequestMatcher PROPERTY_MUTATION = new OrRequestMatcher(List.of(
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/properties"),
@@ -130,7 +169,12 @@ public final class PropertyRateLimitFilter extends OncePerRequestFilter {
         }
 
         try {
-            if (FAVORITE_MUTATION.matches(request)) {
+            if (ACCOUNT_ACTIVATION.matches(request)) {
+                rateLimitService.acquire(scope, request.getRemoteAddr());
+            } else if (ADMIN_USER_MUTATION.matches(request)) {
+                rateLimitService.acquire(
+                        List.of(RateLimitService.SCOPE_AUTHENTICATED_API, scope), resolveIdentity(request));
+            } else if (FAVORITE_MUTATION.matches(request)) {
                 rateLimitService.acquire(
                         List.of(RateLimitService.SCOPE_AUTHENTICATED_API,
                                 RateLimitService.SCOPE_FAVORITE_MUTATION),
@@ -162,13 +206,24 @@ public final class PropertyRateLimitFilter extends OncePerRequestFilter {
         if (IMAGE_UPLOAD.matches(request)) {
             return null;
         }
+        if (ACCOUNT_ACTIVATION.matches(request)) {
+            return RateLimitService.SCOPE_ACCOUNT_ACTIVATION;
+        }
+        if (ADMIN_USER_MUTATION.matches(request)) {
+            return RateLimitService.SCOPE_ADMIN_MUTATION;
+        }
+        if (ADMIN_USER_READ.matches(request)) {
+            return RateLimitService.SCOPE_AUTHENTICATED_API;
+        }
         if (FAVORITE_MUTATION.matches(request) || FAVORITE_READ.matches(request)) {
             return RateLimitService.SCOPE_AUTHENTICATED_API;
         }
         if (INQUIRY_SUBMISSION.matches(request)
                 || INQUIRY_READ.matches(request)
                 || INQUIRY_STATUS_MUTATION.matches(request)
-                || CHAT_API.matches(request)) {
+                || CHAT_API.matches(request)
+                || DASHBOARD_READ.matches(request)
+                || NOTIFICATION_API.matches(request)) {
             return RateLimitService.SCOPE_AUTHENTICATED_API;
         }
         if (PUBLIC_SEARCH.matches(request)) {

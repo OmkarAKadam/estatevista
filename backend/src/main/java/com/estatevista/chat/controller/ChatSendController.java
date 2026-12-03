@@ -17,9 +17,14 @@ import com.estatevista.common.exception.ErrorCode;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import com.estatevista.websocket.WebSocketSessionAttributes;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
 import tools.jackson.databind.ObjectMapper;
@@ -36,6 +41,7 @@ import tools.jackson.databind.ObjectMapper;
  * {@code @Controller} beans, so this stereotype is required even though no HTTP
  * route is exposed.</p>
  */
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Controller
 public class ChatSendController {
 
@@ -66,7 +72,9 @@ public class ChatSendController {
     }
 
     @MessageMapping("/chat.send")
-    public void send(@Payload byte[] payload, Principal principal) {
+    public void send(@Payload byte[] payload, Principal principal,
+            @Header(name = SimpMessageHeaderAccessor.SESSION_ATTRIBUTES, required = false)
+            Map<String, Object> sessionAttributes) {
         String body = payload == null ? null : new String(payload, StandardCharsets.UTF_8);
         String user = principal == null ? null : principal.getName();
         Map<String, Object> fields = safeFields(body);
@@ -84,7 +92,13 @@ public class ChatSendController {
             actorId = account.id();
             ChatSendRequest request = parse(body);
             validateShape(request);
-            ChatMessageService.SendResult result = messages.send(account, request);
+            Object boundId = sessionAttributes == null ? null
+                    : sessionAttributes.get(WebSocketSessionAttributes.SPRING_SESSION_ID);
+            if (!(boundId instanceof String sessionId)) {
+                reject(user, actorId, conversationId, idempotencyKey, "UNAUTHENTICATED");
+                return;
+            }
+            ChatMessageService.SendResult result = messages.send(account, request, (Authentication) principal, sessionId);
             publishAfterCommit(user, result);
         } catch (ApiException exception) {
             reject(user, actorId, conversationId, idempotencyKey, reasonFor(exception));
