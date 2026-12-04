@@ -632,7 +632,7 @@ No buyer close, withdraw, reopen, or modify route is approved. Buyer inquiry sta
 
 **Request and DTO rules.** `subject` is optional, may be omitted or `null`, and is at most 200 characters when supplied. `message` is required, nonblank after trimming, and at most 5,000 characters. Client-supplied `buyerId`, `agentId`, `assignedAgentId`, owner, actor, `status`, `resolvedAt`, or initial-status fields are rejected with `400`. Actor and assignment values are derived server-side. A new inquiry requires a `PUBLISHED` property and an eligible active assigned AGENT; those conditions are rechecked transactionally during creation. The buyer and agent values are derived from `AuthenticatedAccount`, and the original `assigned_agent_id` is never rewritten by later property reassignment.
 
-Inquiry detail `data` contains `id`, `propertyId`, `propertyTitle` or generic unavailable placeholder, `buyerId`, `assignedAgentId`, `subject`, `message`, `status`, `resolvedAt`, `createdAt`, and `updatedAt`. List responses exclude `message` but otherwise use the same fields within the standard `data` plus `meta` envelope. Admin detail access does not include conversations or message transcripts.
+Inquiry detail `data` contains `id`, `propertyId`, `propertyTitle` or generic unavailable placeholder, `buyerId`, `assignedAgentId`, `buyerName`, `assignedAgentName`, `subject`, `message`, `status`, `resolvedAt`, `createdAt`, and `updatedAt`. List responses exclude `message` but otherwise use the same fields within the standard `data` plus `meta` envelope. The name fields are display names for authorized inquiry viewers. Admin detail access does not include conversations or message transcripts.
 
 **Status transitions.** The approved statuses are `NEW`, `IN_PROGRESS`, `RESOLVED`, and `CLOSED`. Permitted transitions are `NEW → IN_PROGRESS`, `NEW → CLOSED`, `IN_PROGRESS → RESOLVED`, `IN_PROGRESS → CLOSED`, and `RESOLVED → CLOSED`; `CLOSED` is terminal. An invalid transition returns `409`. Repeating the current status is an idempotent `200` with unchanged `resolvedAt`, `updatedAt`, and no duplicate audit record. Entering `RESOLVED` sets `resolvedAt`, which is retained afterward; direct closure leaves it `null`. Every real transition creates an `INQUIRY_STATUS_CHANGED` audit record with IDs, actor, before/after status, time, and correlation ID, but no inquiry content. Concurrent status changes must be serialized or otherwise protected against invalid transitions and lost updates.
 
@@ -649,6 +649,7 @@ Conversations are property-specific and persistent.
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | POST | `/properties/{propertyId}/conversations` | Buyer | Create or retrieve conversation |
+| POST | `/inquiries/{inquiryId}/conversation` | Inquiry's recorded agent | Create or open an inquiry response thread |
 | GET | `/conversations` | Buyer / Agent | Retrieve accessible conversations |
 | GET | `/conversations/{conversationId}` | Participants | Retrieve conversation details |
 | GET | `/conversations/{conversationId}/messages` | Participants | Retrieve message history |
@@ -697,6 +698,17 @@ Response:
 ```
 
 `unreadCount` is participant-specific and is included in both conversation list and detail responses (P-10). The database unique constraint on `(buyer_id, property_id)` is the concurrency authority for creation.
+
+### 11.1.1 Reply to an inquiry
+
+`POST /inquiries/{inquiryId}/conversation` takes the inquiry ID and requires an active agent session and CSRF token. The request has no body fields. The server derives the buyer, property, and agent from the inquiry and verifies that the session belongs to its recorded agent.
+
+- `201` creates a thread when the property is published, its current primary agent is the recorded agent, and both participants have active eligible accounts.
+- `200` reopens the same agent's historical thread even if the property's current status or assignment changed. Both participants must still be eligible.
+- `404` covers unknown inquiries, unrelated agents, and ineligible participants or properties.
+- `409` indicates an existing thread with a different agent. The response omits that conversation's identifiers and content.
+
+The route uses the conversation response from §11.1, `Cache-Control: no-store`, and the shared authenticated API rate limit. Buyer and agent creation serialize on the property and share the existing unique constraint. Creation initializes both read positions and leaves inquiry status unchanged. Messages and buyer notifications use the existing STOMP path.
 
 ## 11.2 Retrieve Messages
 
@@ -1370,7 +1382,7 @@ Authorized participants may retrieve historical references through authenticated
 | Backend | Spring Boot |
 | Standard operations | REST |
 | Real-time messaging | WebSocket + STOMP over native `/ws`; no SockJS fallback |
-| Conversation initiation | Explicit buyer action; new creation requires a `PUBLISHED` property plus active buyer and active current agent; no `initialMessage` |
+| Conversation initiation | Explicit buyer action or reply by an inquiry’s recorded agent under §11.1.1; new creation requires a `PUBLISHED` property plus active buyer and active current agent; no `initialMessage` |
 | Conversation uniqueness | Permanent `UNIQUE(buyer_id, property_id)` with immutable original `assigned_agent_id`; no transfer on reassignment |
 | Message history pagination | Latest-first cursor by `(sent_at DESC, id DESC)` with chronological client rendering; no new sequence column |
 | Message identity and duplicates | Server-generated message ID/timestamp plus mandatory client UUID `idempotencyKey` and V19 unique constraint |

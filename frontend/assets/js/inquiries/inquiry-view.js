@@ -155,14 +155,6 @@ function openButton(item) {
   });
 }
 
-function accountReference(value) {
-  return value ? node("span", {
-    className: "inquiry-account-ref",
-    text: value.slice(0, 4) + "…" + value.slice(-4),
-    attributes: { title: value }
-  }) : "—";
-}
-
 /** Returns table rows and compact card variants for the same authorized items. */
 export function renderItems(items, { scope, onOpen } = {}) {
   const rows = [];
@@ -186,8 +178,8 @@ export function renderItems(items, { scope, onOpen } = {}) {
         node("span", { className: "inquiry-row__title", text: item.propertyTitle || "Property no longer available" }),
         node("small", { className: "text-muted d-block", text: item.subject || "No subject" })
       ]),
-      manager ? node("td", {}, [accountReference(item.buyerId)]) : null,
-      scope === "admin" ? node("td", {}, [accountReference(item.assignedAgentId)]) : null,
+      manager ? node("td", { text: item.buyerName || "Name unavailable" }) : null,
+      scope === "admin" ? node("td", { text: item.assignedAgentName || "Name unavailable" }) : null,
       node("td", {}, [statusBadge(item.status)]),
       node("td", { text: formatTimestamp(item.createdAt) }),
       node("td", {}, [openButton(item)])
@@ -202,8 +194,8 @@ export function renderItems(items, { scope, onOpen } = {}) {
           statusBadge(item.status)
         ]),
         node("p", { className: "inquiry-card__meta", text: item.subject || "No subject" }),
-        manager ? node("p", { className: "inquiry-card__meta" }, ["Buyer account · ", accountReference(item.buyerId)]) : null,
-        scope === "admin" ? node("p", { className: "inquiry-card__meta" }, ["Agent account · ", accountReference(item.assignedAgentId)]) : null,
+        manager ? node("p", { className: "inquiry-card__meta", text: "Buyer · " + (item.buyerName || "Name unavailable") }) : null,
+        scope === "admin" ? node("p", { className: "inquiry-card__meta", text: "Assigned agent · " + (item.assignedAgentName || "Name unavailable") }) : null,
         node("p", { className: "inquiry-card__meta", text: `${manager ? "Received" : "Submitted"} ${formatTimestamp(item.createdAt)}` }),
         node("div", { className: "inquiry-card__actions" }, [cardOpen])
       ])
@@ -234,8 +226,8 @@ export function renderDetail(detail, {
   const summary = node("dl", { className: "inquiry-detail__grid" }, [
     detailRow("Status", statusLabel(detail.status)),
     detailRow("Subject", detail.subject || ""),
-    scope !== "buyer" ? detailRow("Buyer account", detail.buyerId) : null,
-    scope === "admin" ? detailRow("Assigned agent account", detail.assignedAgentId) : null,
+    scope !== "buyer" ? detailRow("Buyer", detail.buyerName) : null,
+    scope === "admin" ? detailRow("Assigned agent", detail.assignedAgentName) : null,
     detailRow("Submitted", formatTimestamp(detail.createdAt)),
     detailRow("Updated", formatTimestamp(detail.updatedAt))
   ]);

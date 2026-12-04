@@ -17,7 +17,6 @@ if (screenshots) await mkdir(screenshots, { recursive: true });
 const property = env.EV_QA_PROPERTY;
 assert.ok(property, "Set EV_QA_PROPERTY to a published, assigned test property ID.");
 const propertyTitle = env.EV_QA_PROPERTY_TITLE || "The Courtyard House";
-const propertyWithNoThread = env.EV_QA_OTHER_PROPERTY_TITLE || "Cedar Row";
 const widths = [320, 375, 390, 480, 576, 768, 1024, 1280, 1440, 1920];
 const roles = ["buyer", "agent", "admin"];
 const browser = await chromium.launch({
@@ -27,7 +26,7 @@ const browser = await chromium.launch({
 const contexts = {};
 const issues = [];
 const expectedRequestFailures = new Set();
-const messages = "Workspace verification " + Date.now();
+const inquiryMessage = "Is a Saturday viewing available? " + Date.now();
 
 async function visit(page, path) {
   const response = await page.goto(new URL(path, base).href);
@@ -43,7 +42,7 @@ async function login(role) {
   contexts[role] = page;
   page.on("pageerror", (error) => issues.push(role + " script error: " + error.message));
   page.on("console", (entry) => {
-    if (entry.type() === "error" && /\/(?:dashboard\/|favorites\.html)/.test(page.url()) &&
+    if (entry.type() === "error" &&
         /violates the following Content Security Policy/i.test(entry.text())) {
       issues.push(role + " " + new URL(page.url()).pathname + " " + entry.text());
     }
@@ -71,10 +70,11 @@ async function login(role) {
 }
 
 async function sidebar(page, path) {
-  const nav = page.locator("[data-dash-sidebar] nav");
-  const active = nav.locator("[aria-current=page]");
-  await active.waitFor({ state: "attached" });
-  assert.equal(await active.count(), 1, path);
+  const nav = page.getByRole("navigation", { name: "Workspace", exact: true });
+  await nav.getByRole("link").first().waitFor({ state: "attached" });
+  const active = page.locator("[data-dash-sidebar] [aria-current=page], [data-site-header] .site-nav__list [aria-current=page], [data-site-header] .site-auth [aria-current=page]");
+  await active.first().waitFor({ state: "attached" });
+  assert.ok(await active.count() >= 1, path);
   return active;
 }
 
@@ -117,57 +117,68 @@ try {
   const { buyer, agent, admin } = contexts;
   const propertyQuery = "?id=" + encodeURIComponent(property);
 
-  await inspect(buyer, "buyer", "/dashboard/buyer/index.html", ".workspace-kpis");
-  await inspect(buyer, "buyer", "/favorites.html", "#favoritesGrid img");
-  await inspect(buyer, "buyer", "/dashboard/buyer/inquiries.html", "[data-inquiry-table] tr");
-
-  await visit(agent, "/dashboard/agent/inquiries.html");
-  let dialog = await openInquiry(agent, propertyWithNoThread);
-  await dialog.getByText("The buyer can start a conversation", { exact: false }).waitFor();
-  await dialog.getByRole("button", { name: "Close details" }).click();
-
-  let threadId;
   const inquiryPage = "/dashboard/buyer/inquiries.html";
-  await visit(buyer, inquiryPage);
-  dialog = await openInquiry(buyer, propertyTitle);
-  const existing = dialog.getByRole("link", { name: "Open conversation", exact: true });
-  const create = dialog.getByRole("button", { name: "Message agent", exact: true });
-  await existing.or(create).waitFor();
-  await existing.or(create).click();
-  await buyer.waitForURL("**/dashboard/buyer/conversation.html?id=*");
-  threadId = new URL(buyer.url()).search;
-  await buyer.locator("[data-chat-connection-text]").getByText("Live messages connected", { exact: true }).waitFor();
-  assert.ok(await buyer.locator("[data-chat-send]").isDisabled());
-  await buyer.locator("[data-chat-input]").fill(messages);
-  await buyer.locator("[data-chat-input]").press("Enter");
-  await buyer.locator(".msg__bubble").getByText(messages, { exact: true }).waitFor();
-  await buyer.locator(".msg--own .msg__state").getByText("Sent at", { exact: false }).last().waitFor();
-  await buyer.reload();
-  await buyer.locator(".msg__bubble").getByText(messages, { exact: true }).waitFor();
-  await buyer.goBack();
-  await buyer.waitForURL("**/dashboard/buyer/inquiries.html");
-  await sidebar(buyer, inquiryPage);
-  await buyer.goForward();
-  await buyer.waitForURL("**/dashboard/buyer/conversation.html?id=*");
-  await sidebar(buyer, "buyer conversation");
+  const agentInquiries = "/dashboard/agent/inquiries.html";
+  await visit(buyer, "/property-details.html" + propertyQuery);
+  const form = buyer.locator("#inquiryForm");
+  await form.locator("#inquirySubject").fill("Saturday viewing");
+  await form.locator("#inquiryMessage").fill(inquiryMessage);
+  const submission = buyer.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().endsWith("/properties/" + property + "/inquiries")
+  );
+  await form.locator("button[type=submit]").click();
+  const submitted = await submission;
+  assert.equal(submitted.status(), 201);
+  const { data: { id: inquiryId } } = await submitted.json();
+  await visit(agent, agentInquiries);
+  let dialog = await openInquiry(agent, propertyTitle);
+  await dialog.getByText(inquiryMessage, { exact: true }).waitFor();
+  assert.match(await dialog.locator(".inquiry-detail__grid").innerText(), new RegExp(env.EV_QA_BUYER_NAME || "Anika Shah"));
+  if (screenshots) await agent.screenshot({ path: join(screenshots, "agent-reply-to-inquiry.png") });
 
-  await visit(agent, "/dashboard/notifications.html");
-  const alertRow = agent.locator(".workspace-notifications li").filter({ has: agent.locator("a[href*='conversation.html" + threadId + "']") }).first();
-  await alertRow.waitFor();
+  async function initiate() {
+    const responsePromise = agent.waitForResponse((response) =>
+      response.request().method() === "POST" && response.url().endsWith("/inquiries/" + inquiryId + "/conversation")
+    );
+    await dialog.getByRole("button", { name: "Reply to inquiry", exact: true }).click();
+    const response = await responsePromise;
+    await agent.waitForURL("**/dashboard/agent/conversation.html?id=*");
+    return { status: response.status(), id: new URL(agent.url()).searchParams.get("id") };
+  }
+  const opened = await initiate();
+  assert.equal(opened.status, 201);
+  const threadId = "?id=" + opened.id;
+  const agentMessage = "I can arrange a Saturday viewing. " + Date.now();
+  const buyerMessage = "Saturday works for me. " + Date.now();
+  async function send(page, message, keyboard) {
+    await page.getByText("Live messages connected", { exact: true }).waitFor();
+    assert.ok(await page.locator("[data-chat-send]").isDisabled());
+    await page.locator("[data-chat-input]").fill(message);
+    if (keyboard) await page.locator("[data-chat-input]").press("Enter");
+    else await page.getByRole("button", { name: "Send", exact: true }).click();
+    await page.locator(".msg--own").filter({ hasText: message }).getByText("Sent at", { exact: false }).waitFor();
+  }
+  await send(agent, agentMessage, false);
+
+  await visit(buyer, "/dashboard/notifications.html");
+  const alertRow = buyer.locator(".workspace-notifications li").filter({
+    has: buyer.locator("a[href*='conversation.html" + threadId + "']")
+  }).first();
   await alertRow.getByRole("button", { name: "Mark as read" }).click();
   await alertRow.getByRole("button", { name: "Mark as read" }).waitFor({ state: "hidden" });
-  await visit(agent, "/dashboard/agent/inquiries.html");
+  await alertRow.getByRole("link", { name: "New message" }).click();
+  await buyer.locator(".msg--other").getByText(agentMessage, { exact: true }).waitFor();
+  await send(buyer, buyerMessage, true);
+
+  await visit(agent, agentInquiries);
   dialog = await openInquiry(agent, propertyTitle);
-  await dialog.getByRole("link", { name: "Open conversation", exact: true }).click();
-  await agent.waitForURL("**/dashboard/agent/conversation.html" + threadId);
-  await agent.locator(".msg__bubble").getByText(messages, { exact: true }).waitFor();
-  await agent.getByText("Live messages connected", { exact: true }).waitFor();
-  const reply = "Agent reply " + Date.now();
-  await agent.locator("[data-chat-input]").fill(reply);
-  await agent.getByRole("button", { name: "Send", exact: true }).click();
-  await agent.locator(".msg--own").filter({ hasText: reply }).getByText("Sent at", { exact: false }).waitFor();
-  await buyer.reload();
-  await buyer.locator(".msg--other").getByText(reply, { exact: true }).waitFor();
+  await dialog.locator(".inquiry-detail__grid").getByText("New", { exact: true }).waitFor();
+  assert.deepEqual(await initiate(), { status: 200, id: opened.id });
+  await agent.locator(".msg--other").getByText(buyerMessage, { exact: true }).waitFor();
+
+  await inspect(buyer, "buyer", "/dashboard/buyer/index.html", ".workspace-kpis");
+  await inspect(buyer, "buyer", "/favorites.html", "#favoritesGrid img");
+  await inspect(buyer, "buyer", inquiryPage, "[data-inquiry-table] tr");
 
   for (const role of ["buyer", "agent"]) {
     const page = contexts[role];
@@ -201,7 +212,9 @@ try {
   await sidebar(admin, "admin forward");
   await inspect(admin, "admin", "/dashboard/admin/inquiries.html", "[data-inquiry-table] tr");
   dialog = await openInquiry(admin, propertyTitle);
-  assert.equal(await dialog.getByRole("link", { name: "Open conversation" }).count(), 0);
+  assert.equal(await dialog.getByRole("button", { name: "Reply to inquiry" }).count(), 0);
+  expectedRequestFailures.add("403 /api/v1/conversations/" + opened.id);
+  assert.equal(await admin.evaluate(async (id) => (await fetch("/api/v1/conversations/" + id)).status, opened.id), 403);
   await dialog.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await inspect(admin, "admin", "/dashboard/admin/properties.html", "[data-list-body] tr");
@@ -224,14 +237,46 @@ try {
     const page = contexts[role];
     await inspect(page, role, "/dashboard/profile.html", "input[name=firstName]");
     await inspect(page, role, "/dashboard/notifications.html", ".workspace-notifications");
+    const nav = page.getByRole("navigation", { name: "Primary", exact: true });
+    const appSessionRequests = [];
+    const observeSession = (request) => {
+      if (new URL(request.url()).pathname === "/api/v1/auth/me") appSessionRequests.push(request);
+    };
+    page.on("request", observeSession);
+    await nav.getByRole("link", { name: "Home", exact: true }).click();
+    await page.waitForURL("**/index.html");
+    await nav.getByRole("link", { name: "Dashboard", exact: true }).waitFor();
+    page.off("request", observeSession);
+    assert.equal(appSessionRequests.length, 1);
+    assert.equal(await nav.getByRole("link", { name: "Messages", exact: true }).count(), role === "admin" ? 0 : 1);
+    await nav.getByRole("link", { name: /^Notifications/ }).waitFor();
+    await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+    await page.waitForURL("**/dashboard/" + role + "/index.html");
+    await nav.getByRole("link", { name: "Browse Properties", exact: true }).click();
+    await page.waitForURL((url) => url.pathname === "/properties.html");
+    await page.goBack();
+    await page.waitForURL("**/dashboard/" + role + "/index.html");
+    await page.goForward();
+    await page.waitForURL((url) => url.pathname === "/properties.html");
+    await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+    await page.waitForURL("**/dashboard/" + role + "/index.html");
     await page.setViewportSize({ width: 390, height: 844 });
-    const toggle = page.getByRole("button", { name: "Open navigation" });
+    const toggle = nav.getByRole("button", { name: "Open navigation menu" });
     await toggle.click();
-    await page.getByRole("navigation", { name: "Workspace" }).waitFor();
-    assert.equal(await page.locator(".mgmt-main").evaluate((node) => node.inert), true);
+    await page.locator("[data-mobile-workspace]").getByRole("link").first().waitFor();
+    await nav.getByRole("link", { name: "Home", exact: true }).waitFor();
+    if (screenshots) await page.screenshot({ path: join(screenshots, role + "-unified-mobile-menu.png") });
     await page.keyboard.press("Escape");
     await toggle.waitFor();
     assert.ok(await toggle.evaluate((node) => node === document.activeElement));
+    await toggle.click();
+    const workspaceLink = page.locator("[data-mobile-workspace]").getByRole("link").first();
+    const workspaceHref = await workspaceLink.getAttribute("href");
+    await workspaceLink.click();
+    await page.waitForURL(new URL(workspaceHref, base).href);
+    await toggle.click();
+    await nav.getByRole("link", { name: "Profile", exact: true }).click();
+    await page.waitForURL("**/dashboard/profile.html");
   }
 
   await visit(buyer, "/dashboard/profile.html");
@@ -263,6 +308,15 @@ try {
   await visit(buyer, "/property-details.html" + propertyQuery);
   await buyer.locator("[data-chat-message-agent]").waitFor();
 
+  for (const role of roles) {
+    const page = contexts[role];
+    await page.setViewportSize({ width: 1440, height: 960 });
+    const nav = page.getByRole("navigation", { name: "Primary", exact: true });
+    await nav.getByRole("button", { name: "Log out", exact: true }).click();
+    await page.waitForURL("**/index.html");
+    await nav.getByRole("link", { name: "Log in", exact: true }).waitFor();
+    assert.equal(await nav.getByRole("link", { name: "Dashboard", exact: true }).count(), 0);
+  }
   assert.deepEqual(issues, []);
   console.log("Workspace browser acceptance passed.");
 } catch (error) {

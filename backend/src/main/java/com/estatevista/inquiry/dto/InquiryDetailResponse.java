@@ -15,5 +15,7 @@ public record InquiryDetailResponse(
         String status,
         Instant resolvedAt,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        String buyerName,
+        String assignedAgentName) {
 }

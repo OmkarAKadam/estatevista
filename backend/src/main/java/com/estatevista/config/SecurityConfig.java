@@ -185,6 +185,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.POST, "/api/v1/properties/{propertyId}/inquiries")
                                 .hasRole("BUYER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/inquiries/{inquiryId}/conversation")
+                                .hasRole("AGENT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/inquiries/me")
                                 .hasRole("BUYER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/inquiries/{inquiryId}")

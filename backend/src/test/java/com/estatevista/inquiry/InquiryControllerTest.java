@@ -150,7 +150,7 @@ class InquiryControllerTest {
                         INQUIRY_ID, PROPERTY_ID, "Title", BUYER_ID, AGENT_ID,
                         "Subject", "NEW", null,
                         Instant.parse("2026-11-25T10:30:00Z"),
-                        Instant.parse("2026-11-25T10:30:00Z"))),
+                        Instant.parse("2026-11-25T10:30:00Z"), "Test Buyer", "Test Agent")),
                 new PageMeta(0, 20, 1, 1, false, false));
         when(service.listOwn(any(Authentication.class), eq(0), eq(20), nullable(String.class), nullable(String.class)))
                 .thenReturn(body);
@@ -171,7 +171,7 @@ class InquiryControllerTest {
                         INQUIRY_ID, PROPERTY_ID, "Title", BUYER_ID, AGENT_ID,
                         "Subject", "Message", "NEW", null,
                         Instant.parse("2026-11-25T10:30:00Z"),
-                        Instant.parse("2026-11-25T10:30:00Z")));
+                        Instant.parse("2026-11-25T10:30:00Z"), "Test Buyer", "Test Agent"));
 
         mockMvc.perform(get("/api/v1/inquiries/" + INQUIRY_ID).with(buyer()))
                 .andExpect(status().isOk())

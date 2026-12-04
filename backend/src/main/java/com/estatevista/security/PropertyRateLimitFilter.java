@@ -110,6 +110,8 @@ public final class PropertyRateLimitFilter extends OncePerRequestFilter {
     private static final RequestMatcher CHAT_API = new OrRequestMatcher(List.of(
             PathPatternRequestMatcher.pathPattern(
                     HttpMethod.POST, "/api/v1/properties/{propertyId}/conversations"),
+            PathPatternRequestMatcher.pathPattern(
+                    HttpMethod.POST, "/api/v1/inquiries/{inquiryId}/conversation"),
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/v1/conversations"),
             PathPatternRequestMatcher.pathPattern(
                     HttpMethod.GET, "/api/v1/conversations/{conversationId}"),

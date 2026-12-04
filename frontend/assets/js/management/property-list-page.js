@@ -612,8 +612,7 @@ async function start() {
 
   initManagementShell({
     role: state.role,
-    active: "properties",
-    title: state.role === ROLES.ADMIN ? "Properties" : "My Properties"
+    active: "properties"
   });
   populateStatusFilter();
   wireEvents();

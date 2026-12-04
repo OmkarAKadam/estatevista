@@ -449,8 +449,7 @@ async function start() {
 
   initManagementShell({
     role: state.role,
-    active: "properties",
-    title: "Property Images"
+    active: "properties"
   });
   wireEvents();
 

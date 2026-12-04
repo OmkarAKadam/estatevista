@@ -1,5 +1,5 @@
 import { describeChatError } from "../chat/chat-format.js";
-import { createConversation } from "../chat/chat-service.js";
+import { createConversation, replyToInquiry } from "../chat/chat-service.js";
 import { safeImageUrl } from "../management/dom.js";
 import { node } from "./inquiry-view.js";
 
@@ -15,8 +15,8 @@ function threadHref(role, thread) {
 
 export async function mountInquiryContact({ role, detail, contact, propertyContext, property, lookup, current }) {
   const title = node("h3", { text: detail.propertyTitle || "Property unavailable" });
-  const assignedAgent = role === "BUYER" && detail.assignedAgentId
-    ? node("p", { text: "Assigned agent account · " + detail.assignedAgentId })
+  const assignedAgent = role === "BUYER"
+    ? node("p", { text: detail.assignedAgentName ? "Assigned agent · " + detail.assignedAgentName : "Agent name unavailable" })
     : null;
   const propertyInfo = node("div", {}, [title, assignedAgent]);
   propertyContext.append(propertyInfo);
@@ -37,11 +37,34 @@ export async function mountInquiryContact({ role, detail, contact, propertyConte
     }));
     return listing;
   });
-  if (!lookup) return;
+  if (role === "ADMIN") return;
 
   const feedback = node("p", { attributes: { role: "status" } });
   const controls = node("div", { className: "stage-actions" });
   contact.append(node("h3", { text: "Conversation" }), controls, feedback);
+
+  if (role === "AGENT") {
+    const reply = node("button", { className: "btn btn-primary", text: "Reply to inquiry", type: "button" });
+    controls.append(reply);
+    reply.addEventListener("click", async () => {
+      if (reply.disabled || !current()) return;
+      reply.disabled = true;
+      feedback.textContent = "Opening conversation…";
+      const result = await replyToInquiry(detail.id);
+      if (!current()) return;
+      if (result.ok) {
+        window.location.assign(threadHref(role, result.data));
+        return;
+      }
+      const messages = {
+        conflict: "This property already has a conversation with a different agent. Only that agent can access the thread.",
+        not_found: "Messaging is unavailable for this inquiry. Check the listing’s publication, assignment, and account status."
+      };
+      feedback.textContent = messages[result.reason] ?? describeChatError(result.reason);
+      reply.disabled = ["conflict", "not_found", "auth", "forbidden"].includes(result.reason);
+    });
+    return;
+  }
 
   function offerThread(thread) {
     const reassigned = thread.assignedAgentId !== detail.assignedAgentId;
@@ -68,10 +91,6 @@ export async function mountInquiryContact({ role, detail, contact, propertyConte
     const existing = inquiryThread(result.data, detail, role);
     if (existing) {
       offerThread(existing);
-      return;
-    }
-    if (role === "AGENT") {
-      feedback.textContent = "The buyer can start a conversation from their inquiry or the property listing. It will appear here once available.";
       return;
     }
     const listing = await updateProperty;

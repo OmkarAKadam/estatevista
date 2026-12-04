@@ -700,8 +700,7 @@ async function start() {
 
   initManagementShell({
     role: state.role,
-    active: "properties",
-    title: isCreate ? "Create Property" : "Edit Property"
+    active: "properties"
   });
   wireEvents();
 

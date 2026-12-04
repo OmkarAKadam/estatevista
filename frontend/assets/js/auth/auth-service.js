@@ -164,6 +164,10 @@ export function initializeSession() {
   if (initializePromise) {
     return initializePromise;
   }
+  const state = getAuthState();
+  if (state.status !== "unknown") {
+    return Promise.resolve(state);
+  }
 
   const startingRevision = getAuthRevision();
 

@@ -13,7 +13,22 @@
 /* -----------------------------------------------------------------------------
    1. Design tokens
    -------------------------------------------------------------------------- */
+@font-face {
+  font-family: Inter;
+  src: url("/vendor/fonts/inter/latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Fraunces;
+  src: url("/vendor/fonts/fraunces/latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 :root {
+  --app-nav-height: 65px;
   /* Brand palette --------------------------------------------------------- */
   --ev-forest-900: #14342b;
   --ev-forest-700: #1e4d3f;

@@ -126,6 +126,7 @@ class ConversationEligibilityRaceIntegrationTest {
                         (SELECT id FROM conversations WHERE property_id = ?)
                     """, propertyId);
             jdbcTemplate.update("DELETE FROM conversations WHERE property_id = ?", propertyId);
+            jdbcTemplate.update("DELETE FROM inquiries WHERE property_id = ?", propertyId);
             jdbcTemplate.update("DELETE FROM properties WHERE id = ?", propertyId);
         }
         if (buyerId != null) {
@@ -137,6 +138,34 @@ class ConversationEligibilityRaceIntegrationTest {
         buyerId = null;
         agentId = null;
         propertyId = null;
+    }
+
+    @Test
+    void buyerAndAgentCreationShareOneConversationDuringAPropertyLockRace() throws Exception {
+        UUID inquiryId = UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO inquiries (id, buyer_id, property_id, assigned_agent_id, message, status)
+                VALUES (?, ?, ?, ?, 'Is a viewing available?', 'NEW')
+                """, inquiryId, buyerId, propertyId, agentId);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try (Connection lockConnection = dataSource.getConnection()) {
+            lockConnection.setAutoCommit(false);
+            lockRow(lockConnection, "select id from properties where id = ? for update", propertyId);
+            Future<CreatedConversation> agent = executor.submit(
+                    () -> conversations.replyToInquiry(auth(agentId, "AGENT"), inquiryId));
+            Future<CreatedConversation> buyer = executor.submit(
+                    () -> conversations.getOrCreate(auth(buyerId, "BUYER"), propertyId));
+            awaitWaitingQuery("from properties", agent);
+            lockConnection.commit();
+            CreatedConversation agentResult = agent.get(30, TimeUnit.SECONDS);
+            CreatedConversation buyerResult = buyer.get(30, TimeUnit.SECONDS);
+            assertThat(agentResult.created()).isNotEqualTo(buyerResult.created());
+            assertThat(agentResult.conversation().conversationId())
+                    .isEqualTo(buyerResult.conversation().conversationId());
+            assertThat(conversationCount()).isEqualTo(1L);
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Test

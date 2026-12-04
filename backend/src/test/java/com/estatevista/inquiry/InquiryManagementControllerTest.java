@@ -92,7 +92,8 @@ class InquiryManagementControllerTest {
     private static InquiryDetailResponse detail(String status) {
         return new InquiryDetailResponse(INQUIRY_ID, PROPERTY_ID, "Property",
                 BUYER_ID, AGENT_ID, "subject", "message", status, null,
-                Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:00Z"));
+                Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:00Z"),
+                "Test Buyer", "Test Agent");
     }
 
     @Test

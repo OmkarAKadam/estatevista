@@ -241,6 +241,7 @@ class ChatRestIntegrationTest {
             jdbcTemplate.update("DELETE FROM conversations WHERE id = ?", conversationId);
         }
         for (UUID propertyId : createdPropertyIds) {
+            jdbcTemplate.update("DELETE FROM inquiries WHERE property_id = ?", propertyId);
             jdbcTemplate.update("DELETE FROM properties WHERE id = ?", propertyId);
         }
         jdbcTemplate.update("DELETE FROM property_subtypes WHERE id = ?", subtype.getId());
@@ -292,6 +293,85 @@ class ChatRestIntegrationTest {
                 conversationId)).isEqualTo(2L);
         assertThat(countAudit(AuditEventService.ACTION_CONVERSATION_CREATE, conversationId))
                 .isEqualTo(1L);
+    }
+
+    @Test
+    void inquiryReplyCreatesAndReusesTheThreadWithoutChangingInquiryStatus() throws Exception {
+        UUID inquiryId = persistInquiry(publishedProperty, primaryAgent);
+        String route = "/api/v1/inquiries/" + inquiryId + "/conversation";
+        MvcResult result = mockMvc.perform(authenticated(post(route), primaryAgent, "AGENT", true))
+                .andExpect(status().isCreated())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.data.buyerId").value(buyer.getId().toString()))
+                .andExpect(jsonPath("$.data.assignedAgentId").value(primaryAgent.getId().toString()))
+                .andReturn();
+        String id = objectMapper.readTree(result.getResponse().getContentAsString())
+                .get("data").get("conversationId").asText();
+        mockMvc.perform(authenticated(post(route), primaryAgent, "AGENT", true))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.conversationId").value(id));
+        mockMvc.perform(authenticated(get("/api/v1/inquiries/" + inquiryId), primaryAgent, "AGENT", false))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("NEW"))
+                .andExpect(jsonPath("$.data.buyerName").value("Stage73 buyer"));
+        assertThat(countRows("SELECT COUNT(*) FROM conversation_read_states WHERE conversation_id = ?",
+                UUID.fromString(id))).isEqualTo(2L);
+        assertThat(countRows("SELECT COUNT(*) FROM audit_logs WHERE entity_id = ? AND actor_id = ? AND action = ?",
+                UUID.fromString(id), primaryAgent.getId(), AuditEventService.ACTION_CONVERSATION_CREATE)).isEqualTo(1L);
+    }
+
+    @Test
+    void inquiryReplyRejectsUnrelatedAgentsOtherRolesAndForgedRequests() throws Exception {
+        String route = "/api/v1/inquiries/" + persistInquiry(publishedProperty, primaryAgent) + "/conversation";
+        mockMvc.perform(authenticated(post(route), otherAgent, "AGENT", true)).andExpect(status().isNotFound());
+        mockMvc.perform(authenticated(post(route), admin, "ADMIN", true)).andExpect(status().isForbidden());
+        mockMvc.perform(authenticated(post(route), buyer, "BUYER", true)).andExpect(status().isForbidden());
+        mockMvc.perform(authenticated(post(route), primaryAgent, "AGENT", false)).andExpect(status().isForbidden());
+        mockMvc.perform(authenticated(post(route).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"buyerId\":\"" + otherBuyer.getId() + "\"}"), primaryAgent, "AGENT", true))
+                .andExpect(status().isBadRequest());
+        assertThat(conversationRepository.findByBuyerIdAndPropertyId(buyer.getId(), publishedProperty.getId())).isEmpty();
+    }
+
+    @Test
+    void inquiryReplyPreservesHistoricalThreadAndRejectsAReplacementAgent() throws Exception {
+        jdbcTemplate.update("UPDATE properties SET primary_agent_id = ? WHERE id = ?",
+                otherAgent.getId(), reassignmentProperty.getId());
+        UUID newInquiry = persistInquiry(reassignmentProperty, otherAgent);
+        jdbcTemplate.update("UPDATE inquiries SET status = 'CLOSED' WHERE id = ?", newInquiry);
+        UUID oldInquiry = persistInquiry(reassignmentProperty, primaryAgent);
+
+        mockMvc.perform(authenticated(post("/api/v1/inquiries/" + newInquiry + "/conversation"),
+                        otherAgent, "AGENT", true))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.data.conversationId").doesNotExist());
+        mockMvc.perform(authenticated(post("/api/v1/inquiries/" + oldInquiry + "/conversation"),
+                        primaryAgent, "AGENT", true))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.conversationId").value(reassignmentConversation.getId().toString()));
+        mockMvc.perform(authenticated(get("/api/v1/conversations/" + reassignmentConversation.getId()),
+                        otherAgent, "AGENT", false)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void inquiryReplyRequiresCurrentPublishedAssignmentForNewThreads() throws Exception {
+        UUID draftInquiry = persistInquiry(draftProperty, primaryAgent);
+        UUID historicalInquiry = persistInquiry(publishedProperty, primaryAgent);
+        jdbcTemplate.update("UPDATE properties SET primary_agent_id = ? WHERE id = ?",
+                otherAgent.getId(), publishedProperty.getId());
+        for (UUID id : List.of(draftInquiry, historicalInquiry)) {
+            mockMvc.perform(authenticated(post("/api/v1/inquiries/" + id + "/conversation"),
+                            primaryAgent, "AGENT", true)).andExpect(status().isNotFound());
+        }
+        assertThat(conversationRepository.findByBuyerIdAndPropertyId(buyer.getId(), publishedProperty.getId())).isEmpty();
+    }
+
+    private UUID persistInquiry(Property property, User agent) {
+        UUID id = UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO inquiries (id, buyer_id, property_id, assigned_agent_id, message, status)
+                VALUES (?, ?, ?, ?, 'Is a viewing available?', 'NEW')
+                """, id, buyer.getId(), property.getId(), agent.getId());
+        return id;
     }
 
     @Test

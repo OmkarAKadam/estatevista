@@ -424,8 +424,10 @@ function renderAuthoritativeDetail(detail) {
   const current = () => state.allowed && state.detailId === detail.id && contact.isConnected;
   const property = apiRequest("/properties/" + encodeURIComponent(detail.propertyId))
     .then((result) => result.data ?? null).catch(() => null);
-  const lookup = scope === "admin" ? null : () => listConversations(role);
-  void mountInquiryContact({ role, detail, contact, propertyContext, property, lookup, current });
+  void mountInquiryContact({
+    role, detail, contact, propertyContext, property,
+    lookup: () => listConversations(role), current
+  });
   updateActionStates();
 }
 

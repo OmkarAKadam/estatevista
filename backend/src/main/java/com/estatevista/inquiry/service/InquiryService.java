@@ -309,7 +309,9 @@ public class InquiryService {
                 inquiry.getStatus(),
                 inquiry.getResolvedAt(),
                 inquiry.getCreatedAt(),
-                inquiry.getUpdatedAt());
+                inquiry.getUpdatedAt(),
+                displayName(inquiry.getBuyer()),
+                displayName(inquiry.getAssignedAgent()));
     }
 
     private InquiryDetailResponse toDetail(Inquiry inquiry) {
@@ -324,7 +326,13 @@ public class InquiryService {
                 inquiry.getStatus(),
                 inquiry.getResolvedAt(),
                 inquiry.getCreatedAt(),
-                inquiry.getUpdatedAt());
+                inquiry.getUpdatedAt(),
+                displayName(inquiry.getBuyer()),
+                displayName(inquiry.getAssignedAgent()));
+    }
+
+    private static String displayName(User user) {
+        return (user.getFirstName() + " " + user.getLastName()).strip();
     }
 
     private static String propertyTitle(Property property) {

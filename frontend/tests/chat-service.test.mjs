@@ -136,6 +136,20 @@ test("listConversations uses the exact REST path without private query data", as
   assert.equal(calls[0].path.includes("buyerId"), false);
 });
 
+test("an inquiry reply submits only its route ID using the agent session", async () => {
+  assert.equal((await chatService.replyToInquiry(C1)).reason, "forbidden");
+  assert.equal(calls.length, 0);
+  setAuthenticated({ ...BUYER, id: C2, role: "AGENT" });
+  installFetch((url) => csrf(url) ?? json(envelope(conversationPayload), 201));
+  const result = await chatService.replyToInquiry(C1);
+  assert.equal(result.data.conversationId, C1);
+  const request = calls.at(-1);
+  assert.equal(request.path, `/api/v1/inquiries/${C1}/conversation`);
+  assert.equal(request.method, "POST");
+  assert.equal(request.body, null);
+  assert.equal(request.headers.get("X-CSRF-TOKEN"), "test-session-token");
+});
+
 test("getConversation and getMessages encode identifiers and cursor direction", async () => {
   await chatService.getConversation("BUYER", C1);
   await chatService.getMessages("BUYER", C1, { limit: 30, before: "cursor|older" });

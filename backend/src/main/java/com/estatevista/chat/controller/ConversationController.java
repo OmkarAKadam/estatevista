@@ -56,7 +56,21 @@ public class ConversationController {
         if (request != null) {
             UnknownFieldGuard.reject(request.unknownFields());
         }
-        CreatedConversation result = conversations.getOrCreate(authentication, propertyId);
+        return conversationResult(conversations.getOrCreate(authentication, propertyId));
+    }
+
+    @PostMapping("/inquiries/{inquiryId}/conversation")
+    public ResponseEntity<ApiResponse<ConversationResponse>> replyToInquiry(
+            Authentication authentication,
+            @PathVariable UUID inquiryId,
+            @RequestBody(required = false) ConversationCreateRequest request) {
+        if (request != null) {
+            UnknownFieldGuard.reject(request.unknownFields());
+        }
+        return conversationResult(conversations.replyToInquiry(authentication, inquiryId));
+    }
+
+    private static ResponseEntity<ApiResponse<ConversationResponse>> conversationResult(CreatedConversation result) {
         HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
         return ResponseEntity.status(status)
                 .cacheControl(CacheControl.noStore())

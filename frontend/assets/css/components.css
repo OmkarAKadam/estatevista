@@ -847,6 +847,92 @@
   }
 }
 
+.app-header {
+  --ev-font-body: Inter, system-ui, sans-serif;
+  --ev-font-display: Fraunces, Georgia, serif;
+  --ev-ivory-50: #faf8f5;
+  --ev-forest-900: #1e3a2e;
+  min-width: 0;
+  min-height: var(--app-nav-height);
+  border-bottom-color: var(--ev-color-border);
+  font-family: var(--ev-font-body);
+}
+
+.app-header .site-nav {
+  min-height: calc(var(--app-nav-height) - 1px);
+  padding-block: 7px;
+}
+
+.app-header .site-nav > .container {
+  width: 100%;
+  max-width: 1720px;
+  padding-inline: clamp(16px, 3vw, 44px);
+  gap: 16px;
+}
+
+.app-header .site-nav__link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 42px;
+  font-size: .875rem;
+}
+
+.app-header .site-auth { margin: 0 0 0 6px; gap: 5px; }
+.app-header .site-auth__error {
+  position: absolute;
+  inset: 100% 12px auto auto;
+  z-index: 1;
+  max-width: calc(100vw - 24px);
+  padding: 8px;
+  background: white;
+  border: 1px solid var(--ev-color-border);
+}
+
+.site-nav__count {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e8efe8;
+  color: #1e3a2e;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+[data-mobile-workspace] { display: none; }
+.form-select { --bs-form-select-bg-img: url("/assets/images/brand/select-chevron.svg"); }
+
+@media (max-width: 991.98px) {
+  .app-header .site-nav__panel {
+    max-height: calc(100dvh - var(--app-nav-height));
+    margin-top: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .app-header .site-auth {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 6px 0 0;
+    padding-block: 6px;
+  }
+
+  .app-header .site-auth__error { position: static; }
+
+  [data-mobile-workspace]:not([hidden]) {
+    display: block;
+    padding-top: 8px;
+    border-top: 1px solid var(--ev-color-border);
+  }
+
+  .site-nav__workspace-label {
+    margin: 0 8px;
+    color: var(--ev-color-text-muted);
+    font-size: .75rem;
+    font-weight: 700;
+  }
+}
+
 /* -----------------------------------------------------------------------------
    8. Site footer
    -------------------------------------------------------------------------- */

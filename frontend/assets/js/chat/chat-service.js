@@ -232,6 +232,16 @@ export function createConversation(propertyId) {
   );
 }
 
+export function replyToInquiry(inquiryId) {
+  if (!isUuid(inquiryId)) return Promise.resolve({ ok: false, reason: "validation" });
+  return privateRequest(
+    "AGENT",
+    `/inquiries/${encodeURIComponent(inquiryId)}/conversation`,
+    { method: "POST" },
+    normalizeConversationDetail
+  );
+}
+
 export function validateContent(content) {
   if (typeof content !== "string") {
     return { ok: false, reason: "validation" };

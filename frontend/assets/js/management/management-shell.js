@@ -9,9 +9,9 @@
 import { apiRequest, ApiError } from "../core/api.js";
 import { clearSessionState } from "../auth/auth-service.js";
 import { requireAuthentication } from "../auth/auth-ui.js";
+import { setMobileWorkspaceLinks } from "../auth/site-navigation.js";
 import { getAuthRevision, getAuthState, subscribe } from "../auth/auth-state.js";
-import { navigationIcon, overviewUrl, ROLE_NAMES, roleLinks } from "../dashboard/navigation.js";
-import { mountNotificationIndicator } from "../dashboard/notifications.js";
+import { navigationIcon, roleLinks } from "../dashboard/navigation.js";
 import { element } from "./dom.js";
 
 let expiredRedirectInFlight = false;
@@ -70,13 +70,10 @@ export function showAccessDenied() {
   }
 }
 
-/**
- * Populate the compact dashboard shell. Sidebar navigation is rendered with
- * textContent and shares the existing logout control from auth-ui.js.
- */
+/** Render the workspace destinations in the rail and the primary mobile menu. */
 let disposeShell = () => {};
 
-export function initManagementShell({ role, active = "properties", title = "", owner = false }) {
+export function initManagementShell({ role, active = "properties", owner = false }) {
   disposeShell();
   const sidebar = document.querySelector("[data-dash-sidebar]");
   const { status, user } = getAuthState();
@@ -86,118 +83,38 @@ export function initManagementShell({ role, active = "properties", title = "", o
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
   const revision = getAuthRevision();
-  const toggle = document.querySelector("[data-dash-menu-toggle]");
-  const scrim = document.querySelector("[data-dash-scrim]");
-  const main = document.querySelector(".mgmt-main");
-  const mobile = window.matchMedia("(max-width: 991.98px)");
-  const brand = element("a", {
-    className: "dash-sidebar__brand",
-    attributes: { href: overviewUrl(role), "aria-label": "EstateVista overview" }
-  }, [
-    element("img", { attributes: { src: "/assets/images/brand/favicon.svg", alt: "", width: "32", height: "32" } }),
-    element("span", { text: "EstateVista" })
-  ]);
-  const nav = element("nav", { attributes: { "aria-label": "Workspace" } });
-  const workspace = element("ul", { className: "dash-sidebar__list" });
-  const account = element("ul", { className: "dash-sidebar__list" });
-  let disposeNotifications;
-  function appendLink([key, label, href]) {
-    const link = element("a", {
-      className: "dash-sidebar__link",
-      attributes: { href, "aria-current": key === active ? "page" : null }
-    }, [navigationIcon(key), element("span", { text: label })]);
-    if (key === "notifications") {
-      const count = element("span", { className: "dash-sidebar__count", attributes: { hidden: "" } });
-      link.append(count);
-      disposeNotifications = mountNotificationIndicator(link, user, count);
-    }
-    const group = key === "notifications" || key === "profile" ? account : workspace;
-    group.append(element("li", {}, [link]));
-  }
-  roleLinks(role).forEach(appendLink);
+  const entries = roleLinks(role).filter(([key]) => ["favorites", "inquiries", "properties", "assignments"].includes(key));
   const ownerLink = ["users", "Account management", "/dashboard/admin/users.html"];
-  if (owner) appendLink(ownerLink);
-  else if (role === "ADMIN") {
-    apiRequest("/admin/users?page=0&size=1", { signal }).then((result) => {
-      if (!signal.aborted && getAuthRevision() === revision &&
-          result?.success === true && Array.isArray(result.data)) appendLink(ownerLink);
-    }).catch(() => {});
+  if (owner) entries.push(ownerLink);
+
+  const nav = element("nav", { attributes: { "aria-label": "Workspace" } });
+  const list = element("ul", { className: "dash-sidebar__list" });
+  nav.append(element("p", { className: "dash-sidebar__label", text: "Workspace" }), list);
+
+  function render() {
+    list.replaceChildren(...entries.map(([key, label, href]) => {
+      const link = element("a", {
+        className: "dash-sidebar__link",
+        attributes: { href, "aria-current": key === active ? "page" : null }
+      }, [navigationIcon(key), element("span", { text: label })]);
+      return element("li", {}, [link]);
+    }));
+    setMobileWorkspaceLinks(entries, active);
   }
-  const logout = element("button", {
-    className: "dash-sidebar__link dash-sidebar__logout",
-    attributes: { "data-auth-logout": "" },
-    type: "button"
-  }, [navigationIcon("logout"), element("span", { text: "Log out" })]);
-  const logoutError = element("p", {
-    className: "site-auth__error",
-    attributes: { "data-auth-error": "", role: "alert", tabindex: "-1", hidden: "" }
-  });
-  nav.append(
-    element("p", { className: "dash-sidebar__label", text: "Workspace" }), workspace,
-    element("p", { className: "dash-sidebar__label", text: "Account" }), account
-  );
-  sidebar.replaceChildren(
-    brand,
-    nav,
-    element("div", { className: "dash-sidebar__footer" }, [
-      element("p", { className: "dash-sidebar__identity", text: [user.firstName, user.lastName].filter(Boolean).join(" ") || "Your account" }),
-      element("p", { className: "dash-sidebar__eyebrow", text: ROLE_NAMES[role] }),
-      logout, logoutError
-    ])
-  );
+  sidebar.replaceChildren(nav);
   sidebar.hidden = false;
   document.body.classList.add("workspace-ready");
+  render();
 
-  const roleBadge = document.querySelector("[data-dash-role]");
-  if (roleBadge) roleBadge.textContent = ROLE_NAMES[role];
-  const topbarTitle = document.querySelector("[data-dash-title]");
-  if (topbarTitle && title) topbarTitle.textContent = title;
-
-  let menuOpen = false;
-  function setOpen(open, restoreFocus = false) {
-    menuOpen = open && mobile.matches;
-    sidebar.classList.toggle("is-open", menuOpen);
-    document.body.classList.toggle("workspace-menu-open", menuOpen);
-    sidebar.inert = mobile.matches && !menuOpen;
-    if (main) main.inert = menuOpen;
-    if (scrim) scrim.hidden = !menuOpen;
-    if (toggle) {
-      toggle.setAttribute("aria-expanded", String(menuOpen));
-      toggle.setAttribute("aria-label", menuOpen ? "Close navigation" : "Open navigation");
-    }
-    if (menuOpen) brand.focus();
-    else if (restoreFocus) toggle?.focus();
-  }
-
-  const close = element("button", {
-    className: "dash-sidebar__close",
-    text: "?",
-    type: "button",
-    attributes: { "aria-label": "Close navigation" }
-  });
-  sidebar.prepend(close);
-  setOpen(false);
-  if (toggle) toggle.hidden = false;
-  toggle?.addEventListener("click", () => setOpen(true), { signal });
-  close.addEventListener("click", () => setOpen(false, true), { signal });
-  scrim?.addEventListener("click", () => setOpen(false, true), { signal });
-  mobile.addEventListener("change", () => setOpen(false), { signal });
-  sidebar.addEventListener("keydown", (event) => {
-    if (!menuOpen) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      setOpen(false, true);
-    }
-    if (event.key === "Tab") {
-      const controls = sidebar.querySelectorAll("a[href], button:not([disabled])");
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
+  if (!owner && role === "ADMIN") {
+    apiRequest("/admin/users?page=0&size=1", { signal }).then((result) => {
+      if (!signal.aborted && getAuthRevision() === revision &&
+          result?.success === true && Array.isArray(result.data)) {
+        entries.push(ownerLink);
+        render();
       }
-    }
-  }, { signal });
+    }).catch(() => {});
+  }
 
   const unsubscribe = subscribe(() => {
     if (getAuthRevision() !== revision) dispose();
@@ -206,13 +123,10 @@ export function initManagementShell({ role, active = "properties", title = "", o
     if (signal.aborted) return;
     lifecycle.abort();
     unsubscribe();
-    disposeNotifications?.();
-    setOpen(false);
     sidebar.replaceChildren();
     sidebar.hidden = true;
     document.body.classList.remove("workspace-ready");
-    if (roleBadge) roleBadge.textContent = "";
-    if (toggle) toggle.hidden = true;
+    setMobileWorkspaceLinks([]);
   }
   disposeShell = dispose;
   window.addEventListener("pagehide", dispose, { signal });

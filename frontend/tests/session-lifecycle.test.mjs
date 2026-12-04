@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { apiRequest } from "../assets/js/core/api.js";
-import { getAuthState, setAuthenticated, setAnonymous } from "../assets/js/auth/auth-state.js";
+import { getAuthRevision, getAuthState, setAuthenticated, setAnonymous, setUnknown } from "../assets/js/auth/auth-state.js";
+import { initializeSession } from "../assets/js/auth/auth-service.js";
 import { isProtectedPage } from "../assets/js/auth/session-lifecycle.js";
 
 const account = (id) => ({ id, email: id + "@example.com", role: "BUYER" });
@@ -13,6 +14,32 @@ test("the session guard covers protected dashboards and favorites only", () => {
   }
   for (const path of ["/properties.html", "/activate.html", "/login.html"]) {
     assert.equal(isProtectedPage(path), false);
+  }
+});
+
+test("navigation and late page modules share one session initialization", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousWindow = globalThis.window;
+  globalThis.window = { location: new URL("http://localhost:5500/") };
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ success: true, data: account("signed-in") }), {
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    setUnknown();
+    await Promise.all([initializeSession(), initializeSession()]);
+    const revision = getAuthRevision();
+    const late = await initializeSession();
+    assert.equal(late.user.id, "signed-in");
+    assert.equal(calls, 1);
+    assert.equal(getAuthRevision(), revision);
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.window = previousWindow;
+    setAnonymous();
   }
 });
 

@@ -479,7 +479,7 @@ async function start() {
     return;
   }
 
-  initManagementShell({ role: ROLES.ADMIN, active: "assignments", title: "Property Assignments" });
+  initManagementShell({ role: ROLES.ADMIN, active: "assignments" });
   populateStatusFilter();
   wireEvents();
   await loadList();

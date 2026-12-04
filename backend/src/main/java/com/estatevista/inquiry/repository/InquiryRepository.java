@@ -20,6 +20,8 @@ import org.springframework.data.repository.query.Param;
 /** Persistence access for property inquiries. */
 public interface InquiryRepository extends JpaRepository<Inquiry, UUID> {
 
+    Optional<Inquiry> findByIdAndAssignedAgent_Id(UUID id, UUID assignedAgentId);
+
     @Modifying
     @Query(value = "insert into inquiries "
             + "(id, buyer_id, property_id, assigned_agent_id, subject, message, status, created_at, updated_at, resolved_at) "

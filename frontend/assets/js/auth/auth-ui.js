@@ -4,145 +4,15 @@
  * a user is authorized for a backend operation.
  */
 
-import { initProtectedSessionLifecycle } from "./session-lifecycle.js";
-import { initializeSession, logout } from "./auth-service.js";
-import { overviewUrl, roleLinks } from "../dashboard/navigation.js";
-import { mountNotificationIndicator } from "../dashboard/notifications.js";
+import { initProtectedSessionLifecycle, isProtectedPage } from "./session-lifecycle.js";
+import { checkSession, initializeSession, logout } from "./auth-service.js";
+import { renderSiteNavigation } from "./site-navigation.js";
 import { getAuthState, subscribe } from "./auth-state.js";
 
 let navigationInitialized = false;
 
-function createElement(tagName, className, text) {
-  const element = document.createElement(tagName);
-  if (className) {
-    element.className = className;
-  }
-  if (text !== undefined) {
-    element.textContent = text;
-  }
-  return element;
-}
-
-function empty(element) {
-  while (element.firstChild) {
-    element.removeChild(element.firstChild);
-  }
-}
-
-function authLink(container, kind, fallbackHref, label, className) {
-  const link = createElement("a", className, label);
-  const configured =
-    kind === "login"
-      ? container.dataset.authLoginHref
-      : container.dataset.authRegisterHref;
-  link.href = configured || fallbackHref;
-  return link;
-}
-
-/**
- * Render every `[data-auth-nav]` container from the current in-memory state.
- *
- * Anonymous and unknown states show the public sign-in controls. The
- * authenticated state shows the backend-provided first name and a logout
- * control. Roles are never used to reveal unimplemented features.
- */
-export function renderAuthNavigation(state = getAuthState()) {
-  const buyerOnlyLinks = document.querySelectorAll(
-    "[data-favorites-nav], [data-inquiries-nav]"
-  );
-  const participantLinks = document.querySelectorAll("[data-conversations-nav]");
-  const authenticated = Boolean(
-    state.status === "authenticated" && state.user
-  );
-  const active = Boolean(
-    authenticated &&
-      (!state.user.accountStatus || state.user.accountStatus === "ACTIVE")
-  );
-  const buyer = Boolean(active && state.user.role === "BUYER");
-  const participant = Boolean(
-    active && (state.user.role === "BUYER" || state.user.role === "AGENT")
-  );
-
-  /* Favorites and inquiry history are BUYER-only surfaces. Conversations are
-     available to active BUYER and AGENT accounts. Links are hidden without
-     changing layout-adjacent controls and never trigger a request. */
-  buyerOnlyLinks.forEach((link) => {
-    link.hidden = !buyer;
-  });
-  participantLinks.forEach((link) => {
-    link.hidden = !participant;
-    if (participant) {
-      const anchor = link.matches("a") ? link : link.querySelector("a");
-      if (anchor) anchor.href = roleLinks(state.user.role).find(([key]) => key === "conversations")[2];
-    }
-  });
-
-  const containers = document.querySelectorAll("[data-auth-nav]");
-
-  containers.forEach((container) => {
-    empty(container);
-
-    const error = createElement("p", "site-auth__error");
-    error.hidden = true;
-    error.tabIndex = -1;
-    error.setAttribute("role", "alert");
-    error.dataset.authError = "";
-
-    if (state.status === "authenticated" && state.user) {
-      const user = state.user;
-      const greeting = createElement("span", "site-auth__greeting");
-      const name = createElement("strong", null, user.firstName || "your account");
-      greeting.append("Signed in as ", name);
-
-      const logoutButton = createElement(
-        "button",
-        "btn btn-secondary btn-sm site-auth__logout",
-        "Log out"
-      );
-      logoutButton.type = "button";
-      logoutButton.dataset.authLogout = "";
-
-      const overview = createElement("a", "site-auth__link", "Dashboard");
-      overview.href = overviewUrl(user.role);
-      if (container.closest?.(".dash-topbar")) {
-        const profile = createElement("a", "site-auth__link workspace-account");
-        profile.href = "/dashboard/profile.html";
-        profile.setAttribute("aria-label", "Your profile");
-        const initials = [user.firstName, user.lastName].map((name) => name?.trim().charAt(0)).join("");
-        const avatar = createElement("span", "workspace-avatar", initials.toUpperCase() || "EV");
-        avatar.setAttribute("aria-hidden", "true");
-        profile.append(avatar, createElement("span", "workspace-account__name", user.firstName || "Profile"));
-        container.append(profile, logoutButton, error);
-        return;
-      }
-      container.append(greeting, overview);
-      if (!document.querySelector("[data-dash-sidebar]") &&
-          window.location.pathname.startsWith("/dashboard/")) {
-        const notifications = createElement("a", "site-auth__link", "Notifications");
-        notifications.href = "/dashboard/notifications.html";
-        container.append(notifications);
-        mountNotificationIndicator(notifications, user);
-      }
-      container.append(logoutButton, error);
-      return;
-    }
-
-    container.append(
-      authLink(container, "login", "login.html", "Log in", "site-auth__link"),
-      authLink(
-        container,
-        "register",
-        "register.html",
-        "Create account",
-        "btn btn-primary btn-sm site-auth__cta"
-      ),
-      error
-    );
-  });
-}
-
 async function handleLogoutClick(button) {
-  const container = button.closest("[data-auth-nav], [data-dash-sidebar]");
+  const container = button.closest("[data-auth-nav]");
   const error = container ? container.querySelector("[data-auth-error]") : null;
   const target = (container && container.dataset.authHomeHref) || "/index.html";
   const originalLabel = button.textContent;
@@ -181,14 +51,11 @@ export function initAuthNavigation() {
   navigationInitialized = true;
   initProtectedSessionLifecycle();
 
-  subscribe(renderAuthNavigation);
+  subscribe(renderSiteNavigation);
   window.addEventListener("pageshow", (event) => {
-    if (event.persisted && !document.body.dataset.stagePage &&
-        (document.querySelector("[data-dash-sidebar]") || location.pathname.startsWith("/dashboard/"))) {
-      location.reload();
-    }
+    if (event.persisted && !isProtectedPage(location.pathname)) void checkSession();
   });
-  renderAuthNavigation(getAuthState());
+  renderSiteNavigation(getAuthState());
 
   document.addEventListener("click", (event) => {
     const target = event.target;

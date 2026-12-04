@@ -22,6 +22,8 @@ import com.estatevista.chat.repository.ConversationRepository;
 import com.estatevista.chat.repository.MessageRepository;
 import com.estatevista.common.exception.ApiException;
 import com.estatevista.common.exception.ErrorCode;
+import com.estatevista.inquiry.entity.Inquiry;
+import com.estatevista.inquiry.repository.InquiryRepository;
 import com.estatevista.property.entity.Property;
 import com.estatevista.property.entity.PropertyStatus;
 import com.estatevista.property.repository.PropertyRepository;
@@ -58,6 +60,7 @@ public class ConversationService {
     private final MessageRepository messages;
     private final ConversationReadStateRepository readStates;
     private final PropertyRepository properties;
+    private final InquiryRepository inquiries;
     private final UserRepository users;
     private final AuditEventService audit;
     private final EntityManager entityManager;
@@ -70,6 +73,7 @@ public class ConversationService {
             MessageRepository messages,
             ConversationReadStateRepository readStates,
             PropertyRepository properties,
+            InquiryRepository inquiries,
             UserRepository users,
             AuditEventService audit,
             EntityManager entityManager,
@@ -80,6 +84,7 @@ public class ConversationService {
         this.messages = messages;
         this.readStates = readStates;
         this.properties = properties;
+        this.inquiries = inquiries;
         this.users = users;
         this.audit = audit;
         this.entityManager = entityManager;
@@ -116,6 +121,39 @@ public class ConversationService {
                     .orElseThrow(ConversationService::notFound);
             return new CreatedConversation(response(winner, account.id()), false);
         }
+    }
+
+    /** An inquiry grants reply access only to its recorded agent. */
+    @Transactional
+    public CreatedConversation replyToInquiry(Authentication authentication, UUID inquiryId) {
+        AuthenticatedAccount account = accounts.requireActive(authentication);
+        accounts.requireRole(account, PlatformRole.AGENT);
+        Inquiry inquiry = inquiries.findByIdAndAssignedAgent_Id(inquiryId, account.id())
+                .orElseThrow(ConversationService::notFound);
+        UUID buyerId = inquiry.getBuyer().getId();
+        UUID agentId = account.id();
+        UUID propertyId = inquiry.getProperty().getId();
+
+        // Both creation routes serialize on the property before locking users.
+        // The inquiry's participant and property references are immutable.
+        Property property = properties.findByIdForUpdate(propertyId)
+                .orElseThrow(ConversationService::notFound);
+        lockEligibleParticipants(buyerId, agentId);
+        Conversation existing = conversations.findByBuyerIdAndPropertyId(buyerId, propertyId)
+                .orElse(null);
+        if (existing != null) {
+            if (!agentId.equals(existing.getAssignedAgent().getId())) {
+                throw new ApiException(ErrorCode.CONFLICT,
+                        "This property already has a conversation with a different assigned agent.");
+            }
+            return new CreatedConversation(response(existing, agentId), false);
+        }
+
+        requirePublishedAgent(property);
+        if (!agentId.equals(property.getPrimaryAgent().getId())) {
+            throw notFound();
+        }
+        return createConversation(property, buyerId, agentId, agentId);
     }
 
     public List<ConversationResponse> list(Authentication authentication) {
@@ -183,6 +221,16 @@ public class ConversationService {
         requirePublishedAgent(property);
 
         UUID agentId = property.getPrimaryAgent().getId();
+        lockEligibleParticipants(buyerId, agentId);
+
+        Conversation raced = conversations.findByBuyerIdAndPropertyId(buyerId, propertyId).orElse(null);
+        if (raced != null) {
+            return new CreatedConversation(response(raced, buyerId), false);
+        }
+        return createConversation(property, buyerId, agentId, buyerId);
+    }
+
+    private void lockEligibleParticipants(UUID buyerId, UUID agentId) {
         lockUsers(List.of(buyerId, agentId));
         User agent = users.findById(agentId).orElseThrow(ConversationService::notFound);
         User buyer = users.findById(buyerId).orElseThrow(ConversationService::notFound);
@@ -190,26 +238,23 @@ public class ConversationService {
         requireActiveRole(buyer, PlatformRole.BUYER);
         entityManager.refresh(agent);
         requireActiveRole(agent, PlatformRole.AGENT);
+    }
 
-        Conversation raced = conversations.findByBuyerIdAndPropertyId(buyerId, propertyId).orElse(null);
-        if (raced != null) {
-            return new CreatedConversation(response(raced, buyerId), false);
-        }
-
+    private CreatedConversation createConversation(Property property, UUID buyerId, UUID agentId, UUID actorId) {
         Conversation conversation = new Conversation();
         conversation.setBuyer(referenceUser(buyerId));
-        conversation.setProperty(entityManager.getReference(Property.class, propertyId));
-        conversation.setAssignedAgent(referenceUser(agent.getId()));
+        conversation.setProperty(property);
+        conversation.setAssignedAgent(referenceUser(agentId));
         conversation.setStatus(ACTIVE_STATUS);
         conversation.setCreatedAt(Instant.now());
         conversation.setUpdatedAt(Instant.now());
         conversations.saveAndFlush(conversation);
 
         initializeReadState(conversation.getId(), buyerId);
-        initializeReadState(conversation.getId(), agent.getId());
+        initializeReadState(conversation.getId(), agentId);
         audit.recordConversationCreatedInTransaction(
-                conversation.getId(), buyerId, propertyId, agent.getId());
-        return new CreatedConversation(response(conversation, buyerId), true);
+                conversation.getId(), actorId, property.getId(), agentId);
+        return new CreatedConversation(response(conversation, actorId), true);
     }
 
     private void lockUsers(List<UUID> userIds) {

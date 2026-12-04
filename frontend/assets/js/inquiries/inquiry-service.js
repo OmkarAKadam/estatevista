@@ -186,6 +186,8 @@ export function normalizeListItem(item) {
     propertyTitle: textOrEmpty(item.propertyTitle) || "Property no longer available",
     buyerId: textOrEmpty(item.buyerId),
     assignedAgentId: textOrEmpty(item.assignedAgentId),
+    buyerName: textOrEmpty(item.buyerName),
+    assignedAgentName: textOrEmpty(item.assignedAgentName),
     subject: typeof item.subject === "string" ? item.subject : null,
     status: textOrEmpty(item.status),
     resolvedAt: timestampOrNull(item.resolvedAt),

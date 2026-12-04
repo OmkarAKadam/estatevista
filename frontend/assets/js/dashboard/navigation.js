@@ -19,7 +19,7 @@ export function roleLinks(role) {
       ["conversations", "Messages", base + "conversations.html"]
     ],
     ADMIN: [
-      ["properties", "Properties", base + "properties.html"],
+      ["properties", "Property management", base + "properties.html"],
       ["assignments", "Assignments", base + "property-assignments.html"],
       ["inquiries", "Inquiry oversight", base + "inquiries.html"]
     ]
