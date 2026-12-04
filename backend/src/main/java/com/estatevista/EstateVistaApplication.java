@@ -25,6 +25,11 @@ public class EstateVistaApplication {
             com.estatevista.admin.service.OwnerOperatorCommand.run(args);
             return;
         }
+        if (args.length > 0
+                && (args[0].equals("seed-demo") || args[0].equals("seed-full"))) {
+            com.estatevista.seeding.SeedCommand.run(args);
+            return;
+        }
         SpringApplication.run(EstateVistaApplication.class, args);
     }
 }
