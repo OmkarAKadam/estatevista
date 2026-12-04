@@ -54,7 +54,8 @@ const state = {
   property: null,
   images: [],
   readOnly: false,
-  busy: false
+  busy: false,
+  changing: false
 };
 
 function showError(message) {
@@ -107,20 +108,13 @@ function imageErrorMessage(error) {
   return messageForError(error);
 }
 
-function readImageDimensions(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      resolve({ width: image.naturalWidth, height: image.naturalHeight });
-      URL.revokeObjectURL(url);
-    };
-    image.onerror = () => {
-      reject(new Error("Image could not be read."));
-      URL.revokeObjectURL(url);
-    };
-    image.src = url;
-  });
+async function readImageDimensions(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    return { width: bitmap.width, height: bitmap.height };
+  } finally {
+    bitmap.close();
+  }
 }
 
 async function precheckFile(file) {
@@ -141,6 +135,7 @@ async function precheckFile(file) {
     return "That file is too large. Choose an image of 5 MB or less.";
   }
 
+  if (typeof createImageBitmap !== "function") return "";
   try {
     const { width, height } = await readImageDimensions(file);
     if (
@@ -285,7 +280,7 @@ async function loadProperty() {
 
 async function handleUpload(event) {
   event.preventDefault();
-  if (state.busy || state.readOnly) {
+  if (state.busy || state.changing || state.readOnly) {
     return;
   }
   clearError();
@@ -294,18 +289,17 @@ async function handleUpload(event) {
     refs.fileError.textContent = "";
   }
 
-  const file = refs.file?.files?.[0];
-  const problem = await precheckFile(file);
-  if (problem) {
-    if (refs.fileError) {
-      refs.fileError.textContent = problem;
-      refs.fileError.hidden = false;
-    }
-    return;
-  }
-
   setBusy(true);
   try {
+    const file = refs.file?.files?.[0];
+    const problem = await precheckFile(file);
+    if (problem) {
+      if (refs.fileError) {
+        refs.fileError.textContent = problem;
+        refs.fileError.hidden = false;
+      }
+      return;
+    }
     await uploadImage(state.propertyId, file, {
       altText: refs.alt?.value,
       isPrimary: refs.primary?.checked === true,
@@ -393,16 +387,19 @@ async function handleMove(imageId, direction) {
   const neighborOrder = neighbor.sortOrder ?? nextIndex;
 
   try {
-    await Promise.all([
+    const results = await Promise.allSettled([
       updateImageMetadata(state.propertyId, current.id, { sortOrder: neighborOrder }),
       updateImageMetadata(state.propertyId, neighbor.id, { sortOrder: currentOrder })
     ]);
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) throw failed.reason;
     await loadImages();
   } catch (error) {
     if (handleApiError(error, { onForbidden: showAccessDenied })) {
       return;
     }
-    showError(imageErrorMessage(error));
+    await loadImages();
+    showError("The order could not be saved completely. The current image order has been reloaded.");
   }
 }
 
@@ -413,21 +410,27 @@ function wireEvents() {
   if (refs.grid) {
     refs.grid.addEventListener("click", (event) => {
       const button = event.target?.closest?.("[data-action][data-image-id]");
-      if (!button || button.disabled) {
+      if (!button || button.disabled || state.changing || state.busy) {
         return;
       }
       const { action, imageId } = button.dataset;
+      state.changing = true;
+      const finish = () => {
+        state.changing = false;
+        renderImages();
+        refs.grid.querySelector(`[data-action="${action}"][data-image-id="${imageId}"]`)?.focus();
+      };
       button.disabled = true;
       if (action === "save-meta") {
-        handleMetaSave(imageId).finally(() => renderImages());
+        handleMetaSave(imageId).finally(finish);
       } else if (action === "primary") {
-        handleSetPrimary(imageId).finally(() => renderImages());
+        handleSetPrimary(imageId).finally(finish);
       } else if (action === "delete") {
-        handleDelete(imageId).finally(() => renderImages());
+        handleDelete(imageId).finally(finish);
       } else if (action === "move-up") {
-        handleMove(imageId, -1).finally(() => renderImages());
+        handleMove(imageId, -1).finally(finish);
       } else if (action === "move-down") {
-        handleMove(imageId, 1).finally(() => renderImages());
+        handleMove(imageId, 1).finally(finish);
       }
     });
   }

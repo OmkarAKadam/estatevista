@@ -5,10 +5,11 @@ import { accountActions } from "../assets/js/dashboard/owner-actions.js";
 import { isNotificationHint, notificationLink } from "../assets/js/dashboard/notifications.js";
 import { passwordIssue } from "../assets/js/dashboard/activation-page.js";
 import { intersectsReadViewport } from "../assets/js/chat/chat-viewport.js";
+import { inquiryThread } from "../assets/js/inquiries/inquiry-contact.js";
 
 test("roles route to their own overview with working scoped destinations", () => {
-  assert.equal(overviewUrl("BUYER"), "/dashboard/buyer/");
-  assert.equal(overviewUrl("ADMIN"), "/dashboard/admin/");
+  assert.equal(overviewUrl("BUYER"), "/dashboard/buyer/index.html");
+  assert.equal(overviewUrl("ADMIN"), "/dashboard/admin/index.html");
   assert.equal(overviewUrl("OTHER"), "/index.html");
   assert.equal(roleLinks("ADMIN").some(([key]) => ["users", "conversations"].includes(key)), false);
   assert.equal(roleLinks("AGENT").some(([key]) => key === "assignments"), false);
@@ -23,6 +24,16 @@ test("owner action controls follow self, role and status constraints", () => {
     .find(({ suffix }) => suffix === "/status").body.status, "ACTIVE");
   assert.ok(accountActions({ ...account, accountStatus: "INACTIVE" }, "two")
     .some(({ suffix }) => suffix === "/activation"));
+});
+
+test("inquiry conversation matching respects the buyer, property and historical agent", () => {
+  const inquiry = { propertyId: "property-a", buyerId: "buyer-a", assignedAgentId: "agent-a" };
+  const unrelated = { ...inquiry, buyerId: "buyer-b" };
+  const otherProperty = { ...inquiry, propertyId: "property-b" };
+  const differentAgent = { ...inquiry, assignedAgentId: "agent-b" };
+  assert.equal(inquiryThread([unrelated, otherProperty, inquiry], inquiry, "AGENT"), inquiry);
+  assert.equal(inquiryThread([unrelated, differentAgent], inquiry, "AGENT"), undefined);
+  assert.equal(inquiryThread([unrelated, differentAgent], inquiry, "BUYER"), differentAgent);
 });
 
 test("notification resource navigation only allows recognized participant routes with UUIDs", () => {

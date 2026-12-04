@@ -31,12 +31,8 @@ function clear(node) {
   }
 }
 
-function initialsNode(conversation, role) {
-  const name =
-    role === "BUYER"
-      ? textOrEmpty(conversation.propertyTitle)
-      : textOrEmpty(conversation.propertyTitle);
-  return element("span", "conversation-row__avatar", initialsFor(name));
+function initialsNode(conversation) {
+  return element("span", "conversation-row__avatar", initialsFor(textOrEmpty(conversation.propertyTitle)));
 }
 
 function conversationHref(conversation, role) {
@@ -66,12 +62,12 @@ export function renderConversationList(container, conversations, options = {}) {
     const participant = element(
       "span",
       "conversation-row__participant",
-      role === "BUYER" ? "Property agent" : conversation.propertyTitle
+      conversation.propertyTitle
     );
-    const property = element("span", "conversation-row__property", conversation.propertyTitle);
+    const property = element("span", "conversation-row__property", role === "BUYER" ? "Property agent" : "Buyer");
     const preview = element("span", "conversation-row__preview");
     if (conversation.lastMessageId) {
-      preview.textContent = "View latest message";
+      preview.textContent = conversation.unreadCount > 0 ? "New messages" : "View messages";
     } else {
       preview.textContent = "Start the conversation.";
     }
@@ -97,8 +93,10 @@ export function renderConversationList(container, conversations, options = {}) {
       meta.append(unread);
     }
 
-    link.append(initialsNode(conversation, role), body, meta);
-    container.append(link);
+    link.append(initialsNode(conversation), body, meta);
+    const item = element("li", "conversation-row-item");
+    item.append(link);
+    container.append(item);
   });
 }
 

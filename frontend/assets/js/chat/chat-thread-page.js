@@ -35,6 +35,7 @@ import {
   generateIdempotencyKey,
   getConversation,
   getMessages,
+  listConversations,
   markRead,
   reset as resetChatService,
   validateContent
@@ -43,7 +44,7 @@ import { clearSessionState } from "../auth/auth-service.js";
 import { joinChatConnection } from "./chat-hub.js";
 import { intersectsReadViewport } from "./chat-viewport.js";
 import { registerChatTeardown } from "./chat-lifecycle.js";
-import { clear, renderMessages, setText, show } from "./chat-view.js";
+import { clear, renderConversationList, renderMessages, setText, show } from "./chat-view.js";
 
 const role =
   document.body && document.body.dataset.chatRole === "AGENT" ? "AGENT" : "BUYER";
@@ -64,15 +65,12 @@ const refs = {
   connectionDot: document.querySelector("[data-chat-connection-dot]"),
   connectionText: document.querySelector("[data-chat-connection-text]"),
   readIndicator: document.querySelector("[data-chat-read-indicator]"),
-  property: document.querySelector("[data-chat-property]"),
-  propertyTitle: document.querySelector("[data-chat-property-title]"),
-  propertyStatus: document.querySelector("[data-chat-property-status]"),
+  listing: document.querySelector("[data-chat-listing]"),
+  rail: document.querySelector("[data-chat-rail]"),
+  railStatus: document.querySelector("[data-chat-rail-status]"),
   banner: document.querySelector("[data-chat-connection-banner]"),
   bannerMessage: document.querySelector("[data-chat-connection-message]"),
   reconnect: document.querySelector("[data-chat-reconnect]"),
-  bannerLogin: document.querySelector(
-    "[data-chat-connection-banner] [data-chat-login-link]"
-  ),
   error: document.querySelector("[data-chat-error]"),
   errorMessage: document.querySelector("[data-chat-error-message]"),
   retryLoad: document.querySelector("[data-chat-retry-load]"),
@@ -238,14 +236,12 @@ function applyConnectionState(next) {
       next === CONNECTION_STATES.DISCONNECTED
   );
 
-  const showBanner =
-    next !== CONNECTION_STATES.CONNECTED && next !== CONNECTION_STATES.CONNECTING;
+  const showBanner = next === CONNECTION_STATES.DISCONNECTED || next === CONNECTION_STATES.OFFLINE;
   show(refs.banner, showBanner);
-  setText(refs.bannerMessage, showBanner ? copy : "");
-  show(refs.reconnect, next === CONNECTION_STATES.DISCONNECTED || next === CONNECTION_STATES.OFFLINE);
-  if (refs.bannerLogin) {
-    refs.bannerLogin.hidden = next !== CONNECTION_STATES.AUTH_FAILURE;
-  }
+  setText(refs.bannerMessage, next === CONNECTION_STATES.OFFLINE
+    ? "Check your internet connection before sending another message."
+    : showBanner ? "Retry the connection to resume sending messages." : "");
+  show(refs.reconnect, showBanner);
   if (state.composerBlocked && refs.feedback?.hidden) {
     setFeedback("inactive");
   }
@@ -265,10 +261,11 @@ function clearPrivateState() {
   clearThreadPrivateState(state);
   setText(refs.title, "Conversation");
   setText(refs.roleLabel, "");
-  setText(refs.propertyTitle, "");
-  setText(refs.propertyStatus, "");
+  clear(refs.rail);
+  setText(refs.railStatus, "");
   setText(refs.readIndicator, "");
-  show(refs.property, false);
+  if (refs.listing) refs.listing.removeAttribute("href");
+  show(refs.listing, false);
   show(refs.workspace, false);
   show(refs.newMessages, false);
   state.loadingOlder = false;
@@ -643,6 +640,20 @@ async function loadOlder() {
   }
 }
 
+const desktopInbox = window.matchMedia("(min-width: 992px)");
+
+async function loadInboxRail() {
+  if (!desktopInbox.matches || !state.conversation || refs.rail?.childElementCount) return;
+  const sequence = state.loadSequence;
+  setText(refs.railStatus, "Loading conversations…");
+  const result = await listConversations(role);
+  if (sequence !== state.loadSequence || state.destroyed) return;
+  setText(refs.railStatus, result.ok ? "" : "Open Messages to reload the conversation list.");
+  if (result.ok) renderConversationList(refs.rail, result.data, { role, activeId: conversationId });
+}
+
+desktopInbox.addEventListener("change", loadInboxRail);
+
 async function loadConversation() {
   const sequence = ++state.loadSequence;
   show(refs.guard, false);
@@ -696,19 +707,18 @@ async function loadConversation() {
   setText(refs.title, detail.data.propertyTitle || "Conversation");
   setText(
     refs.roleLabel,
-    role === "BUYER" ? "Private thread with your property agent" : "Private thread with the buyer"
+    role === "BUYER" ? "Property agent" : "Buyer"
   );
-  show(refs.property, true);
-  setText(refs.propertyTitle, detail.data.propertyTitle || "Property");
-  setText(
-    refs.propertyStatus,
-    detail.data.propertyStatus ? `Status: ${detail.data.propertyStatus}` : ""
-  );
+  if (refs.listing && detail.data.propertyStatus === "PUBLISHED" && isUuid(detail.data.propertyId)) {
+    refs.listing.href = "/property-details.html?id=" + encodeURIComponent(detail.data.propertyId);
+    show(refs.listing, true);
+  }
 
   show(refs.loading, false);
   show(refs.workspace, true);
   render();
   startConnection();
+  void loadInboxRail();
   void markLatestRead();
 }
 

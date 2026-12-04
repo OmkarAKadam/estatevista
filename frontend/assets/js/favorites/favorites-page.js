@@ -290,7 +290,8 @@ function buildItem(item) {
   return card.buildCard(model, {
     columnClass: "col-md-6 col-lg-4",
     imageWidth: 800,
-    imageHeight: 600
+    imageHeight: 600,
+    ctaLabel: "View property"
   });
 }
 

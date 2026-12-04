@@ -78,7 +78,8 @@ async function start() {
       clearSessionState();
       return;
     }
-    clear();
+    view.replaceChildren();
+    view.hidden = true;
     message(errorMessage(error), { canRetry: error.status !== 403 });
   }
 

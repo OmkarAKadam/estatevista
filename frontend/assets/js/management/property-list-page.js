@@ -85,7 +85,9 @@ function showListError(message) {
   if (!refs.error) {
     return;
   }
-  refs.error.textContent = message;
+  const retry = element("button", { className: "btn btn-outline-secondary btn-sm", type: "button", text: "Try again" });
+  retry.addEventListener("click", loadList);
+  refs.error.replaceChildren(element("p", { text: message }), retry);
   showElement(refs.error, true);
 }
 
@@ -319,7 +321,10 @@ function renderList(payload) {
   showElement(refs.empty, rows.length === 0);
 }
 
+let listSequence = 0;
+
 async function loadList() {
+  const sequence = ++listSequence;
   setBusy(true);
   clearListError();
   try {
@@ -327,14 +332,20 @@ async function loadList() {
     const payload = isAdmin
       ? await listAdminProperties(params)
       : await listAgentProperties(params);
+    if (sequence !== listSequence) return;
+    if (state.page > 0 && !payload.data.length && payload.meta?.totalPages <= state.page) {
+      state.page = Math.max(0, payload.meta.totalPages - 1);
+      return loadList();
+    }
     renderList(payload);
   } catch (error) {
+    if (sequence !== listSequence) return;
     if (handleApiError(error, { onForbidden: showAccessDenied })) {
       return;
     }
     showListError(messageForError(error, "load"));
   } finally {
-    setBusy(false);
+    if (sequence === listSequence) setBusy(false);
   }
 }
 

@@ -221,7 +221,8 @@ test("conversation links are encoded URLs with accessible unread counts", () => 
     { role: "BUYER", currentUserId: USER }
   );
 
-  const link = list.children[0];
+  assert.equal(list.children[0].tagName, "LI");
+  const link = list.children[0].children[0];
   assert.equal(
     link.href,
     `http://localhost:5500/dashboard/buyer/conversation.html?id=${ID}`
@@ -231,7 +232,7 @@ test("conversation links are encoded URLs with accessible unread counts", () => 
   assert.equal(unread.textContent, "3");
   assert.equal(unread.getAttribute("aria-label"), "3 unread");
   const preview = findByClass(link, "conversation-row__preview");
-  assert.equal(preview.textContent, "View latest message");
+  assert.equal(preview.textContent, "New messages");
   assert.equal(preview.children.length, 0);
 });
 

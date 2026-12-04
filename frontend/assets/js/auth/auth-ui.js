@@ -6,7 +6,7 @@
 
 import { initProtectedSessionLifecycle } from "./session-lifecycle.js";
 import { initializeSession, logout } from "./auth-service.js";
-import { overviewUrl } from "../dashboard/navigation.js";
+import { overviewUrl, roleLinks } from "../dashboard/navigation.js";
 import { mountNotificationIndicator } from "../dashboard/notifications.js";
 import { getAuthState, subscribe } from "./auth-state.js";
 
@@ -73,7 +73,7 @@ export function renderAuthNavigation(state = getAuthState()) {
     link.hidden = !participant;
     if (participant) {
       const anchor = link.matches("a") ? link : link.querySelector("a");
-      if (anchor) anchor.href = overviewUrl(state.user.role) + "conversations.html";
+      if (anchor) anchor.href = roleLinks(state.user.role).find(([key]) => key === "conversations")[2];
     }
   });
 
@@ -104,6 +104,17 @@ export function renderAuthNavigation(state = getAuthState()) {
 
       const overview = createElement("a", "site-auth__link", "Dashboard");
       overview.href = overviewUrl(user.role);
+      if (container.closest?.(".dash-topbar")) {
+        const profile = createElement("a", "site-auth__link workspace-account");
+        profile.href = "/dashboard/profile.html";
+        profile.setAttribute("aria-label", "Your profile");
+        const initials = [user.firstName, user.lastName].map((name) => name?.trim().charAt(0)).join("");
+        const avatar = createElement("span", "workspace-avatar", initials.toUpperCase() || "EV");
+        avatar.setAttribute("aria-hidden", "true");
+        profile.append(avatar, createElement("span", "workspace-account__name", user.firstName || "Profile"));
+        container.append(profile, logoutButton, error);
+        return;
+      }
       container.append(greeting, overview);
       if (!document.querySelector("[data-dash-sidebar]") &&
           window.location.pathname.startsWith("/dashboard/")) {

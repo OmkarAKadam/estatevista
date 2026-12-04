@@ -17,6 +17,9 @@ import {
   show
 } from "./inquiry-view.js";
 import { statusLabel } from "./inquiry-lifecycle.js";
+import { apiRequest } from "../core/api.js";
+import { listConversations } from "../chat/chat-service.js";
+import { mountInquiryContact } from "./inquiry-contact.js";
 import { initializeSession } from "../auth/auth-service.js";
 import {
   getAuthRevision,
@@ -79,6 +82,7 @@ const state = {
   allowed: false,
   sequence: 0,
   detailId: null,
+  detailSequence: 0,
   resolvedAt: null,
   starting: false,
   lastRevision: getAuthRevision()
@@ -131,12 +135,13 @@ function hideCollections() {
 }
 
 function clearDetail() {
+  state.detailSequence += 1;
   state.detailId = null;
   state.resolvedAt = null;
   clear(refs.detailBody);
   setText(refs.detailErrorMessage, "");
   setVisible(refs.detailError, false);
-  setVisible(refs.detail, false);
+  if (refs.detail?.open) refs.detail.close();
 }
 
 /** Remove every private value from the DOM and invalidate in-flight requests. */
@@ -233,6 +238,7 @@ async function start() {
     }
     state.allowed = true;
     state.lastRevision = getAuthRevision();
+    initManagementShell({ role, active: "inquiries" });
     await loadList();
   } finally {
     state.starting = false;
@@ -377,16 +383,17 @@ async function openDetail(id) {
   if (!state.allowed || typeof id !== "string") {
     return;
   }
+  const sequence = ++state.detailSequence;
   state.detailId = id;
   state.resolvedAt = null;
   clear(refs.detailBody);
   setText(refs.detailErrorMessage, "");
   setVisible(refs.detailError, false);
   refs.detailBody?.append(node("p", { className: "text-muted", text: "Loading inquiry…" }));
-  setVisible(refs.detail, true);
+  if (!refs.detail.open) refs.detail.showModal();
 
   const result = await inquiryService.getDetail(id);
-  if (!state.allowed || state.detailId !== id) {
+  if (!state.allowed || state.detailSequence !== sequence) {
     return;
   }
   if (!result.ok) {
@@ -394,13 +401,17 @@ async function openDetail(id) {
     return;
   }
   renderAuthoritativeDetail(result.detail);
-  refs.detail?.scrollIntoView({ block: "nearest" });
 }
 
 function renderAuthoritativeDetail(detail) {
   clear(refs.detailBody);
+  const contact = node("div", { className: "inquiry-contact" });
+  const propertyContext = node("div", { className: "inquiry-property-context" });
   refs.detailBody?.append(
     renderDetail(detail, {
+      contact,
+      propertyContext,
+      scope,
       canManage: !isBuyerPage,
       onResolvedAt: (value) => {
         state.resolvedAt = value;
@@ -410,6 +421,11 @@ function renderAuthoritativeDetail(detail) {
       }
     })
   );
+  const current = () => state.allowed && state.detailId === detail.id && contact.isConnected;
+  const property = apiRequest("/properties/" + encodeURIComponent(detail.propertyId))
+    .then((result) => result.data ?? null).catch(() => null);
+  const lookup = scope === "admin" ? null : () => listConversations(role);
+  void mountInquiryContact({ role, detail, contact, propertyContext, property, lookup, current });
   updateActionStates();
 }
 
@@ -431,7 +447,13 @@ async function changeStatus(target, expectedStatus) {
     }
   }
 
+  const sequence = state.detailSequence;
   const result = await inquiryService.changeStatus(id, target, expectedStatus);
+  if (!state.allowed) return;
+  if (state.detailSequence !== sequence) {
+    if (result.ok) await loadList({ clearDetailOnLoad: false });
+    return;
+  }
   if (result.ok) {
     renderAuthoritativeDetail(result.detail);
     if (!isBuyerPage) {
@@ -545,6 +567,10 @@ function wireEvents() {
   if (refs.detailClose) {
     refs.detailClose.addEventListener("click", clearDetail);
   }
+  refs.detail?.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    clearDetail();
+  });
   if (refs.detailRetry) {
     refs.detailRetry.addEventListener("click", () => {
       if (state.allowed && state.detailId) {
@@ -570,14 +596,6 @@ function wireEvents() {
       clearPrivateState();
       void start();
     }
-  });
-}
-
-if (!isBuyerPage) {
-  initManagementShell({
-    role,
-    active: "inquiries",
-    title: scope === "admin" ? "Inquiry monitoring" : "My inquiries"
   });
 }
 

@@ -1,0 +1,279 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+// Use only isolated test accounts. This scenario creates a conversation and
+// sends a message, reads notifications and exercises temporary property edits.
+const env = process.env;
+const base = new URL(env.EV_QA_URL ?? "http://localhost:8080");
+assert.ok(["localhost", "127.0.0.1"].includes(base.hostname), "Use a local isolated application.");
+assert.equal(env.EV_QA_ALLOW_WRITES, "1", "Explicitly enable writes against an isolated test database.");
+const { chromium } = env.EV_QA_PLAYWRIGHT
+  ? await import(pathToFileURL(env.EV_QA_PLAYWRIGHT).href)
+  : await import("playwright");
+const screenshots = env.EV_QA_SCREENSHOTS;
+if (screenshots) await mkdir(screenshots, { recursive: true });
+const property = env.EV_QA_PROPERTY;
+assert.ok(property, "Set EV_QA_PROPERTY to a published, assigned test property ID.");
+const propertyTitle = env.EV_QA_PROPERTY_TITLE || "The Courtyard House";
+const propertyWithNoThread = env.EV_QA_OTHER_PROPERTY_TITLE || "Cedar Row";
+const widths = [320, 375, 390, 480, 576, 768, 1024, 1280, 1440, 1920];
+const roles = ["buyer", "agent", "admin"];
+const browser = await chromium.launch({
+  headless: true,
+  ...(env.EV_QA_CHROMIUM ? { executablePath: env.EV_QA_CHROMIUM } : {})
+});
+const contexts = {};
+const issues = [];
+const expectedRequestFailures = new Set();
+const messages = "Workspace verification " + Date.now();
+
+async function visit(page, path) {
+  const response = await page.goto(new URL(path, base).href);
+  assert.equal(response.status(), 200, path);
+}
+
+async function login(role) {
+  const email = env["EV_QA_" + role.toUpperCase() + "_EMAIL"];
+  const password = env["EV_QA_" + role.toUpperCase() + "_PASSWORD"];
+  assert.ok(email && password, "Supply authorized isolated " + role + " credentials.");
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  const page = await context.newPage();
+  contexts[role] = page;
+  page.on("pageerror", (error) => issues.push(role + " script error: " + error.message));
+  page.on("console", (entry) => {
+    if (entry.type() === "error" && /\/(?:dashboard\/|favorites\.html)/.test(page.url()) &&
+        /violates the following Content Security Policy/i.test(entry.text())) {
+      issues.push(role + " " + new URL(page.url()).pathname + " " + entry.text());
+    }
+  });
+  page.on("response", (response) => {
+    const url = new URL(response.url());
+    if (url.origin !== base.origin || response.status() < 400) return;
+    if (url.pathname === "/api/v1/auth/me" && response.status() === 401) return;
+    if (expectedRequestFailures.has(response.status() + " " + url.pathname)) return;
+    issues.push(role + " " + response.status() + " " + url.pathname);
+  });
+  page.on("requestfailed", (request) => {
+    const url = new URL(request.url());
+    const failure = request.failure()?.errorText;
+    if (url.origin === base.origin && !/ERR_ABORTED|ERR_FAILED/.test(failure ?? "")) {
+      issues.push(role + " " + failure + " " + url.pathname);
+    }
+  });
+  await visit(page, "/login.html");
+  await page.locator("#loginEmail").fill(email);
+  await page.locator("#loginPassword").fill(password);
+  await page.locator("#loginForm button[type=submit]").click();
+  await page.waitForURL("**/dashboard/" + role + "/index.html");
+  return page;
+}
+
+async function sidebar(page, path) {
+  const nav = page.locator("[data-dash-sidebar] nav");
+  const active = nav.locator("[aria-current=page]");
+  await active.waitFor({ state: "attached" });
+  assert.equal(await active.count(), 1, path);
+  return active;
+}
+
+async function inspect(page, role, path, ready) {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await visit(page, path);
+  await page.locator(ready).first().waitFor();
+  await sidebar(page, path);
+  await page.reload();
+  await page.locator(ready).first().waitFor();
+  await sidebar(page, path);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 960 });
+    const overflow = await page.evaluate(() => {
+      if (document.documentElement.scrollWidth - window.innerWidth <= 1) return [];
+      return Array.from(document.querySelectorAll("body *")).filter((node) =>
+        node.getBoundingClientRect().right > window.innerWidth + 1 && node.getClientRects().length
+      ).slice(0, 8).map((node) => node.id || node.className || node.tagName);
+    });
+    assert.deepEqual(overflow, [], role + " " + path + " horizontal overflow at " + width + "px");
+    if (screenshots && [390, 1440].includes(width)) {
+      await page.screenshot({ animations: "disabled", path: join(screenshots, role + "-" + new URL(path, base).pathname.replaceAll("/", "-") + "-" + width + ".png") });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 960 });
+  console.log(role, path, "direct load, refresh and", widths.length, "viewport widths");
+}
+
+async function openInquiry(page, title) {
+  const rows = page.locator("[data-inquiry-table]:visible tr").filter({ hasText: title });
+  await rows.getByRole("button", { name: "View inquiry" }).click();
+  const dialog = page.getByRole("dialog", { name: "Inquiry details" });
+  await dialog.getByText("Inquiry message", { exact: true }).waitFor();
+  return dialog;
+}
+
+try {
+  for (const role of roles) await login(role);
+  const { buyer, agent, admin } = contexts;
+  const propertyQuery = "?id=" + encodeURIComponent(property);
+
+  await inspect(buyer, "buyer", "/dashboard/buyer/index.html", ".workspace-kpis");
+  await inspect(buyer, "buyer", "/favorites.html", "#favoritesGrid img");
+  await inspect(buyer, "buyer", "/dashboard/buyer/inquiries.html", "[data-inquiry-table] tr");
+
+  await visit(agent, "/dashboard/agent/inquiries.html");
+  let dialog = await openInquiry(agent, propertyWithNoThread);
+  await dialog.getByText("The buyer can start a conversation", { exact: false }).waitFor();
+  await dialog.getByRole("button", { name: "Close details" }).click();
+
+  let threadId;
+  const inquiryPage = "/dashboard/buyer/inquiries.html";
+  await visit(buyer, inquiryPage);
+  dialog = await openInquiry(buyer, propertyTitle);
+  const existing = dialog.getByRole("link", { name: "Open conversation", exact: true });
+  const create = dialog.getByRole("button", { name: "Message agent", exact: true });
+  await existing.or(create).waitFor();
+  await existing.or(create).click();
+  await buyer.waitForURL("**/dashboard/buyer/conversation.html?id=*");
+  threadId = new URL(buyer.url()).search;
+  await buyer.locator("[data-chat-connection-text]").getByText("Live messages connected", { exact: true }).waitFor();
+  assert.ok(await buyer.locator("[data-chat-send]").isDisabled());
+  await buyer.locator("[data-chat-input]").fill(messages);
+  await buyer.locator("[data-chat-input]").press("Enter");
+  await buyer.locator(".msg__bubble").getByText(messages, { exact: true }).waitFor();
+  await buyer.locator(".msg--own .msg__state").getByText("Sent at", { exact: false }).last().waitFor();
+  await buyer.reload();
+  await buyer.locator(".msg__bubble").getByText(messages, { exact: true }).waitFor();
+  await buyer.goBack();
+  await buyer.waitForURL("**/dashboard/buyer/inquiries.html");
+  await sidebar(buyer, inquiryPage);
+  await buyer.goForward();
+  await buyer.waitForURL("**/dashboard/buyer/conversation.html?id=*");
+  await sidebar(buyer, "buyer conversation");
+
+  await visit(agent, "/dashboard/notifications.html");
+  const alertRow = agent.locator(".workspace-notifications li").filter({ has: agent.locator("a[href*='conversation.html" + threadId + "']") }).first();
+  await alertRow.waitFor();
+  await alertRow.getByRole("button", { name: "Mark as read" }).click();
+  await alertRow.getByRole("button", { name: "Mark as read" }).waitFor({ state: "hidden" });
+  await visit(agent, "/dashboard/agent/inquiries.html");
+  dialog = await openInquiry(agent, propertyTitle);
+  await dialog.getByRole("link", { name: "Open conversation", exact: true }).click();
+  await agent.waitForURL("**/dashboard/agent/conversation.html" + threadId);
+  await agent.locator(".msg__bubble").getByText(messages, { exact: true }).waitFor();
+  await agent.getByText("Live messages connected", { exact: true }).waitFor();
+  const reply = "Agent reply " + Date.now();
+  await agent.locator("[data-chat-input]").fill(reply);
+  await agent.getByRole("button", { name: "Send", exact: true }).click();
+  await agent.locator(".msg--own").filter({ hasText: reply }).getByText("Sent at", { exact: false }).waitFor();
+  await buyer.reload();
+  await buyer.locator(".msg--other").getByText(reply, { exact: true }).waitFor();
+
+  for (const role of ["buyer", "agent"]) {
+    const page = contexts[role];
+    await inspect(page, role, "/dashboard/" + role + "/conversations.html", ".conversation-row");
+    await inspect(page, role, "/dashboard/" + role + "/conversation.html" + threadId, "[data-chat-input]");
+  }
+  await inspect(agent, "agent", "/dashboard/agent/index.html", ".workspace-kpis");
+  await inspect(agent, "agent", "/dashboard/agent/properties.html", "[data-list-body] tr");
+  await inspect(agent, "agent", "/dashboard/agent/property-edit.html" + propertyQuery, "[data-property-form]");
+  const description = agent.locator("#description");
+  const originalDescription = await description.inputValue();
+  for (const text of [originalDescription + " Workspace QA edit.", originalDescription]) {
+    await description.fill(text);
+    const saved = agent.waitForResponse((response) =>
+      response.request().method() === "PATCH" && new URL(response.url()).pathname.endsWith("/properties/" + property)
+    );
+    await agent.getByRole("button", { name: "Save changes" }).click();
+    assert.equal((await saved).status(), 200);
+    await agent.getByRole("button", { name: "Save changes" }).waitFor();
+    assert.equal(await description.inputValue(), text);
+  }
+  await inspect(agent, "agent", "/dashboard/agent/property-images.html" + propertyQuery, ".mgmt-image-card");
+  await inspect(agent, "agent", "/dashboard/agent/inquiries.html", "[data-inquiry-table] tr");
+
+  await inspect(admin, "admin", "/dashboard/admin/index.html", ".workspace-kpis");
+  await admin.getByRole("link", { name: "Inquiry oversight", exact: true }).click();
+  await sidebar(admin, "oversight via sidebar");
+  await admin.goBack();
+  await sidebar(admin, "admin back");
+  await admin.goForward();
+  await sidebar(admin, "admin forward");
+  await inspect(admin, "admin", "/dashboard/admin/inquiries.html", "[data-inquiry-table] tr");
+  dialog = await openInquiry(admin, propertyTitle);
+  assert.equal(await dialog.getByRole("link", { name: "Open conversation" }).count(), 0);
+  await dialog.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await inspect(admin, "admin", "/dashboard/admin/properties.html", "[data-list-body] tr");
+  await inspect(admin, "admin", "/dashboard/admin/property-assignments.html", "[data-list-body] tr");
+  await admin.locator("[data-list-body] tr").filter({ hasText: propertyTitle }).getByRole("button", { name: /assign/i }).click();
+  const assignment = admin.getByRole("dialog", { name: "Assign primary agent" });
+  await assignment.getByLabel("Choose an active agent").waitFor();
+  await assignment.getByRole("button", { name: "Cancel" }).click();
+  await inspect(admin, "admin", "/dashboard/admin/property-create.html", "[data-property-form]");
+  await admin.getByRole("button", { name: "Create draft" }).click();
+  await admin.locator("#title-error").waitFor();
+  await admin.locator("#categoryId").selectOption({ label: "RESIDENTIAL" });
+  await admin.locator("[data-category-kind=RESIDENTIAL]").waitFor();
+  assert.ok(await admin.locator("[data-category-kind=COMMERCIAL]").isHidden());
+  await inspect(admin, "admin", "/dashboard/admin/property-edit.html" + propertyQuery, "[data-property-form]");
+  await inspect(admin, "admin", "/dashboard/admin/property-images.html" + propertyQuery, ".mgmt-image-card");
+  await inspect(admin, "admin", "/dashboard/admin/users.html", "[data-stage-view] .stage-panel");
+
+  for (const role of roles) {
+    const page = contexts[role];
+    await inspect(page, role, "/dashboard/profile.html", "input[name=firstName]");
+    await inspect(page, role, "/dashboard/notifications.html", ".workspace-notifications");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const toggle = page.getByRole("button", { name: "Open navigation" });
+    await toggle.click();
+    await page.getByRole("navigation", { name: "Workspace" }).waitFor();
+    assert.equal(await page.locator(".mgmt-main").evaluate((node) => node.inert), true);
+    await page.keyboard.press("Escape");
+    await toggle.waitFor();
+    assert.ok(await toggle.evaluate((node) => node === document.activeElement));
+  }
+
+  await visit(buyer, "/dashboard/profile.html");
+  const name = buyer.locator("input[name=firstName]");
+  const savedName = await name.inputValue();
+  await name.fill(savedName + " QA");
+  await buyer.getByRole("button", { name: "Cancel changes" }).click();
+  assert.equal(await name.inputValue(), savedName);
+
+  await visit(buyer, "/dashboard/admin/inquiries.html");
+  await buyer.getByText("You do not have access to this management area", { exact: false }).waitFor();
+  assert.equal(await buyer.locator("[data-dash-sidebar] a").count(), 0);
+  expectedRequestFailures.add("403 /api/v1/admin/inquiries");
+  assert.equal(await buyer.evaluate(async () => (await fetch("/api/v1/admin/inquiries")).status), 403);
+
+  expectedRequestFailures.add("500 /api/v1/inquiries/me");
+  const route = "**/api/v1/inquiries/me?*";
+  await buyer.route(route, (intercepted) => intercepted.fulfill({
+    status: 500, contentType: "application/json", body: '{"success":false}'
+  }));
+  await visit(buyer, inquiryPage);
+  await buyer.locator("[data-inquiry-error]").waitFor();
+  await buyer.unroute(route);
+  await buyer.getByRole("button", { name: "Try again" }).click();
+  await buyer.locator("[data-inquiry-cards] .inquiry-card").first().waitFor();
+
+  await visit(buyer, "/index.html");
+  await visit(buyer, "/properties.html");
+  await visit(buyer, "/property-details.html" + propertyQuery);
+  await buyer.locator("[data-chat-message-agent]").waitFor();
+
+  assert.deepEqual(issues, []);
+  console.log("Workspace browser acceptance passed.");
+} catch (error) {
+  for (const [role, page] of Object.entries(contexts)) {
+    console.error(role, new URL(page.url()).pathname);
+    if (screenshots) {
+      await page.screenshot({ path: join(screenshots, role + "-failure.png") }).catch(() => {});
+    }
+  }
+  if (issues.length) console.error(issues);
+  throw error;
+} finally {
+  await browser.close();
+}

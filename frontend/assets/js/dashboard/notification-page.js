@@ -42,15 +42,17 @@ export async function mountNotifications(context) {
       list.replaceChildren(...data.map((item) => {
         const url = notificationLink(context.user.role, item);
         const title = url ? link(item.title, url) : el("strong", { text: item.title });
-        const children = [
-          el("div", { className: "stage-actions" }, [title, el("span", { text: item.isRead ? "Read" : "Unread" })]),
+        const description = el("div", {}, [
+          el("div", { className: "stage-actions" }, [
+            title,
+            item.isRead ? null : el("span", { className: "workspace-notification-state", text: "Unread" })
+          ]),
           el("p", { text: item.body }),
-          el("p", { className: "stage-time", text: formatDate(item.createdAt) })
-        ];
-        if (!item.isRead) {
-          children.push(button("Mark as read", () => mutate(item.id)));
-        }
-        return el("li", { className: item.isRead ? "" : "stage-list__unread" }, children);
+          el("time", { className: "stage-time", text: formatDate(item.createdAt), attributes: { datetime: item.createdAt } })
+        ]);
+        return el("li", { className: item.isRead ? "" : "stage-list__unread" }, [
+          description, item.isRead ? null : button("Mark as read", () => mutate(item.id))
+        ]);
       }));
       const nav = pagination(meta, load);
       pages.replaceChildren(...(nav ? [nav] : []));
@@ -89,10 +91,12 @@ export async function mountNotifications(context) {
   document.addEventListener("estatevista:notification-refresh", () => {
     if (!mutating && loaded) void load(page, true);
   }, { signal: context.signal });
-  context.show(panel("Notification history", [
+  const history = panel("Notification history", [
     el("div", { className: "stage-toolbar" }, [el("label", { className: "mgmt-field" }, [
       el("span", { text: "Show" }), filter
     ]), bulk]), status, retry, list, pages
-  ]));
+  ]);
+  history.classList.add("workspace-notifications");
+  context.show(history);
   await load(0);
 }

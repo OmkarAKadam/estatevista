@@ -8,6 +8,7 @@
  */
 
 import { ApiError } from "../core/api.js";
+import { attachActiveAgentPicker } from "./agent-picker.js";
 import { clearFieldErrors, focusFirstInvalid, setFieldError } from "../auth/auth-ui.js";
 import {
   CATEGORY_FIELD_SETS,
@@ -213,6 +214,7 @@ function showCategoryFieldSets() {
   const kind = activeKind();
   document.querySelectorAll("[data-category-kind]").forEach((fieldset) => {
     fieldset.hidden = fieldset.dataset.categoryKind !== kind;
+    fieldset.disabled = fieldset.hidden;
   });
 }
 
@@ -332,30 +334,32 @@ async function loadCategories() {
   }
 }
 
+let subtypeSequence = 0;
+
 async function loadSubtypes(categoryId) {
   if (!refs.subtype) {
     return;
   }
+  const sequence = ++subtypeSequence;
+  showCategoryFieldSets();
   refs.subtype.replaceChildren();
   refs.subtype.append(element("option", { value: "", text: "Select subtype" }));
-  refs.subtype.disabled = !categoryId;
-  if (!categoryId) {
-    showCategoryFieldSets();
-    return;
-  }
+  refs.subtype.disabled = true;
+  if (!categoryId) return;
 
   try {
     const payload = await getSubtypes(categoryId);
+    if (sequence !== subtypeSequence) return;
     const subtypes = Array.isArray(payload?.data) ? payload.data : [];
     subtypes.forEach((subtype) => {
       refs.subtype.append(
         element("option", { value: subtype.id, text: subtype.name || "Subtype" })
       );
     });
+    refs.subtype.disabled = false;
   } catch (error) {
-    showFormError(messageForError(error, "load"));
+    if (sequence === subtypeSequence) showFormError(messageForError(error, "load"));
   }
-  showCategoryFieldSets();
 }
 
 function fillFromDetail(property) {
@@ -404,7 +408,7 @@ function updateSummary(property) {
       .join(", ") || "—";
   }
   if (refs.summaryImages) {
-    refs.summaryImages.textContent = String(property?.images?.length ?? 0);
+    refs.summaryImages.textContent = property?.primaryImageUrl ? "Set" : "Missing";
   }
   if (refs.summaryImage) {
     if (property?.primaryImageUrl) {
@@ -452,16 +456,26 @@ function validateForm() {
   if (!refs.form) {
     return false;
   }
-  const valid = refs.form.checkValidity();
-  if (!valid) {
+  const invalid = Array.from(refs.form.elements).filter((input) => input.willValidate && !input.validity.valid);
+  if (invalid.length) {
+    invalid.forEach((input) => setFieldError(input, input.validationMessage));
     showFormError("Please complete the required fields before saving.");
-    refs.form.reportValidity();
+    invalid[0].focus();
     return false;
   }
   if (isCreate && refs.subtype && !refs.subtype.value) {
     setFieldError(refs.subtype, "Select a subtype.");
     showFormError("Please select a subtype before saving.");
     refs.subtype.focus();
+    return false;
+  }
+  const areaValue = control("areaValue");
+  const areaUnit = control("areaUnit");
+  if (Boolean(areaValue.value) !== Boolean(areaUnit.value)) {
+    const missing = areaValue.value ? areaUnit : areaValue;
+    setFieldError(missing, areaValue.value ? "Choose an area unit." : "Enter the area.");
+    showFormError("Enter an area and unit together, or leave both blank.");
+    missing.focus();
     return false;
   }
   return true;
@@ -569,9 +583,10 @@ function editPayload(full) {
   }
 
   const payload = {};
+  const values = topLevelPayload();
   TOP_LEVEL_FIELDS.forEach((name) => {
     if (state.original[name] !== controlValue(name)) {
-      payload[name] = controlValue(name);
+      payload[name] = values[name];
     }
   });
 
@@ -691,8 +706,8 @@ async function start() {
   wireEvents();
 
   if (isCreate) {
-    await loadCategories();
-    await loadAmenities();
+    void attachActiveAgentPicker(control("primaryAgentId"));
+    await Promise.all([loadCategories(), loadAmenities()]);
     showCategoryFieldSets();
     state.original = snapshot();
     return;

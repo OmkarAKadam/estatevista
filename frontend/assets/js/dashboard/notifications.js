@@ -34,7 +34,7 @@ export function signalNotificationChange() {
   current?.refresh(true);
 }
 
-export function mountNotificationIndicator(link, user) {
+export function mountNotificationIndicator(link, user, badge = null) {
   if (current?.link === link) return current.dispose;
   current?.dispose();
   const revision = getAuthRevision();
@@ -68,7 +68,13 @@ export function mountNotificationIndicator(link, user) {
       const { data } = await apiRequest("/notifications/unread-count", { signal: controller.signal });
       if (disposed || getAuthRevision() !== revision) return;
       const count = data.count;
-      link.textContent = count ? "Notifications (" + count + ")" : "Notifications";
+      if (badge) {
+        badge.textContent = count ? String(count) : "";
+        badge.hidden = !count;
+        link.setAttribute("aria-label", count ? `Notifications, ${count} unread` : "Notifications");
+      } else {
+        link.textContent = count ? "Notifications (" + count + ")" : "Notifications";
+      }
       if (reconcileHistory) document.dispatchEvent(new Event("estatevista:notification-refresh"));
       earliest = 0;
     } catch (error) {
@@ -100,7 +106,12 @@ export function mountNotificationIndicator(link, user) {
     window.clearInterval(interval);
     socket?.destroy();
     unsubscribe();
-    link.textContent = "Notifications";
+    if (badge) {
+      badge.hidden = true;
+      link.setAttribute("aria-label", "Notifications");
+    } else {
+      link.textContent = "Notifications";
+    }
     document.removeEventListener("visibilitychange", visibility);
     window.removeEventListener("pagehide", dispose);
     if (current?.dispose === dispose) current = null;

@@ -1,12 +1,12 @@
 /**
  * Stage 4.7 admin assignment page.
  *
- * There is no implemented authorized endpoint that lists assignable agents, so
- * this page accepts a manual agent UUID. The backend validates existence, role,
- * and active status before applying the assignment.
+ * The assignment endpoint validates the new agent. Owners can also use the
+ * account directory to choose an active agent.
  */
 
 import { ApiError } from "../core/api.js";
+import { attachActiveAgentPicker } from "./agent-picker.js";
 import {
   MANAGEMENT_PAGE_SIZE,
   ROLES,
@@ -27,8 +27,6 @@ import { UUID_PATTERN } from "./property-api.js";
 
 const refs = {
   content: query("[data-management-content]"),
-  notice: query("[data-assignment-notice]"),
-  noticeText: query("[data-assignment-notice-text]"),
   filters: query("[data-list-filters]"),
   reset: query("[data-list-reset]"),
   loading: query("[data-list-loading]"),
@@ -51,7 +49,8 @@ const refs = {
 const state = {
   page: 0,
   rows: [],
-  meta: null
+  meta: null,
+  assigning: false
 };
 
 function showElement(node, visible) {
@@ -62,7 +61,9 @@ function showElement(node, visible) {
 
 function showError(message) {
   if (refs.error) {
-    refs.error.textContent = message;
+    const retry = element("button", { className: "btn btn-outline-secondary btn-sm", type: "button", text: "Try again" });
+    retry.addEventListener("click", loadList);
+    refs.error.replaceChildren(element("p", { text: message }), retry);
     refs.error.hidden = false;
   }
 }
@@ -228,19 +229,24 @@ function renderList(payload) {
   showElement(refs.empty, rows.length === 0);
 }
 
+let listSequence = 0;
+
 async function loadList() {
+  const sequence = ++listSequence;
   setBusy(true);
   clearError();
   try {
     const payload = await listAdminProperties(filterValues());
+    if (sequence !== listSequence) return;
     renderList(payload);
   } catch (error) {
+    if (sequence !== listSequence) return;
     if (handleApiError(error, { onForbidden: showAccessDenied })) {
       return;
     }
     showError(messageForError(error, "load"));
   } finally {
-    setBusy(false);
+    if (sequence === listSequence) setBusy(false);
   }
 }
 
@@ -284,7 +290,7 @@ function openAssignmentDialog(property) {
     });
     const warning = element("p", {
       className: "ev-modal__warning",
-      hidden: !current,
+      attributes: { hidden: current ? null : "" },
       text: current
         ? "Reassigning replaces the current primary agent. Confirm that this change is intended."
         : ""
@@ -302,7 +308,7 @@ function openAssignmentDialog(property) {
     const fieldError = element("p", {
       className: "mgmt-field__error",
       id: "assignmentAgentError",
-      hidden: true
+      attributes: { hidden: "" }
     });
 
     const cancel = element("button", {
@@ -379,10 +385,13 @@ function openAssignmentDialog(property) {
     } else {
       input.focus();
     }
+    void attachActiveAgentPicker(input);
   });
 }
 
 async function handleAssign(propertyId) {
+  if (state.assigning) return;
+  state.assigning = true;
   try {
     const detail = await getProperty(propertyId);
     const property = detail?.data || state.rows.find((row) => row.id === propertyId);
@@ -402,6 +411,8 @@ async function handleAssign(propertyId) {
       return;
     }
     toast(assignmentErrorMessage(error), "error");
+  } finally {
+    state.assigning = false;
   }
 }
 
@@ -469,11 +480,6 @@ async function start() {
   }
 
   initManagementShell({ role: ROLES.ADMIN, active: "assignments", title: "Property Assignments" });
-  if (refs.notice && refs.noticeText) {
-    refs.noticeText.textContent =
-      "Agent selection is manual because no authorized agent-list endpoint is implemented. Enter the active agent's UUID.";
-    refs.notice.hidden = false;
-  }
   populateStatusFilter();
   wireEvents();
   await loadList();
