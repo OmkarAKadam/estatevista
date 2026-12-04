@@ -78,17 +78,67 @@ async function sidebar(page, path) {
   return active;
 }
 
+function isStandalone(path) {
+  return /\/(?:conversations?|profile|notifications)\.html(?:\?|$)/.test(path);
+}
+
+async function assertNavigation(page, path) {
+  if (!isStandalone(path)) {
+    await sidebar(page, path);
+    return;
+  }
+  const primary = page.getByRole("navigation", { name: "Primary", exact: true });
+  const active = primary.locator("[aria-current=page]");
+  await active.waitFor();
+  assert.equal(await page.locator("[data-dash-sidebar]").count(), 0, path);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const toggle = primary.getByRole("button", { name: "Open navigation menu" });
+  await toggle.click();
+  await active.waitFor();
+  assert.ok(await page.locator("[data-mobile-workspace]").isHidden(), path);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1440, height: 960 });
+}
+
+async function inspectSessionLayout(page) {
+  const session = "**/api/v1/auth/me";
+  let releaseSession;
+  const pending = new Promise((resolve) => { releaseSession = resolve; });
+  await page.route(session, async (request) => {
+    await pending;
+    await request.continue();
+  });
+  try {
+    await visit(page, "/dashboard/agent/index.html");
+    const header = page.locator("[data-site-header]");
+    const home = header.getByRole("link", { name: "Home", exact: true });
+    const main = page.locator(".mgmt-main");
+    await home.waitFor();
+    const initial = [await home.boundingBox(), await main.boundingBox(), await header.boundingBox()];
+    releaseSession();
+    await page.locator(".workspace-kpis").waitFor();
+    const ready = [await home.boundingBox(), await main.boundingBox(), await header.boundingBox()];
+    assert.deepEqual(ready.map(({ x }) => Math.round(x)), initial.map(({ x }) => Math.round(x)));
+    assert.equal(Math.round(ready[2].height), Math.round(initial[2].height));
+  } finally {
+    releaseSession();
+    await page.unroute(session);
+  }
+}
+
 async function inspect(page, role, path, ready) {
   await page.setViewportSize({ width: 1440, height: 960 });
   await visit(page, path);
   await page.locator(ready).first().waitFor();
-  await sidebar(page, path);
+  await assertNavigation(page, path);
   await page.reload();
   await page.locator(ready).first().waitFor();
-  await sidebar(page, path);
+  await assertNavigation(page, path);
   await page.evaluate(() => document.fonts.ready);
   for (const width of widths) {
     await page.setViewportSize({ width, height: 960 });
+    assert.equal(await page.locator("[data-dash-sidebar]:visible").count(),
+      !isStandalone(path) && width >= 992 ? 1 : 0, role + " " + path + " sidebar at " + width + "px");
     const overflow = await page.evaluate(() => {
       if (document.documentElement.scrollWidth - window.innerWidth <= 1) return [];
       return Array.from(document.querySelectorAll("body *")).filter((node) =>
@@ -115,11 +165,18 @@ async function openInquiry(page, title) {
 try {
   for (const role of roles) await login(role);
   const { buyer, agent, admin } = contexts;
+  await inspectSessionLayout(agent);
   const propertyQuery = "?id=" + encodeURIComponent(property);
 
   const inquiryPage = "/dashboard/buyer/inquiries.html";
   const agentInquiries = "/dashboard/agent/inquiries.html";
+  const inquiryModule = "**/assets/js/inquiries/inquiry-property.js";
+  await buyer.route(inquiryModule, async (request) => {
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await request.continue();
+  });
   await visit(buyer, "/property-details.html" + propertyQuery);
+  await buyer.unroute(inquiryModule);
   const form = buyer.locator("#inquiryForm");
   await form.locator("#inquirySubject").fill("Saturday viewing");
   await form.locator("#inquiryMessage").fill(inquiryMessage);

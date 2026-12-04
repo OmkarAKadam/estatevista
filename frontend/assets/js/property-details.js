@@ -129,12 +129,15 @@
     });
   }
 
-  /** Publish the active property to the REST-only chat CTA bridge. */
-  function publishChatProperty(propertyId, property) {
-    window.EVPropertyChatPending = {
+  /** Retain the public property for action modules that finish loading later. */
+  function publishActiveProperty(propertyId, property) {
+    window.EVActiveProperty = {
       propertyId: propertyId || null,
       property: property || null
     };
+    if (window.EVInquiryProperty && typeof window.EVInquiryProperty.setActiveProperty === "function") {
+      window.EVInquiryProperty.setActiveProperty(propertyId, property);
+    }
     if (window.EVPropertyChat && typeof window.EVPropertyChat.setActiveProperty === "function") {
       window.EVPropertyChat.setActiveProperty(propertyId, property);
     }
@@ -500,7 +503,7 @@
     }
 
     thumbs.replaceChildren();
-    thumbs.hidden = false;
+    thumbs.hidden = assets.length < 2;
 
     function imageAlt(index) {
       var asset = assets[index];
@@ -539,6 +542,12 @@
       buttons.forEach(function (button, buttonIndex) {
         button.setAttribute("aria-pressed", buttonIndex === index ? "true" : "false");
       });
+    }
+
+    if (assets.length < 2) {
+      selectImage(0);
+      thumbs.onkeydown = null;
+      return;
     }
 
     assets.forEach(function (asset, index) {
@@ -802,10 +811,7 @@
     renderGallery(property, title);
     updateMeta(property);
     renderDetailFavorite(property);
-    if (window.EVInquiryProperty && typeof window.EVInquiryProperty.setActiveProperty === "function") {
-      window.EVInquiryProperty.setActiveProperty(activeId, property);
-    }
-    publishChatProperty(activeId, property);
+    publishActiveProperty(activeId, property);
   }
 
   function setRetryVisible(visible) {
@@ -836,10 +842,7 @@
     }
 
     activeDetail = null;
-    if (window.EVInquiryProperty && typeof window.EVInquiryProperty.setActiveProperty === "function") {
-      window.EVInquiryProperty.setActiveProperty(null, null);
-    }
-    publishChatProperty(null, null);
+    publishActiveProperty(null, null);
     clearDetailSkeleton();
     clearRelatedSkeleton();
     if (!lastErrorWasRateLimit) {

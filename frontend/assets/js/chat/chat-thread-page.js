@@ -171,6 +171,7 @@ function updateSendAvailability() {
 function render(options = {}) {
   renderMessages(refs.list, state.messages, {
     currentUserId: currentUserId(),
+    enterId: options.enterId,
     onRetry: (message) => retryMessage(message)
   });
   show(refs.empty, state.messages.length === 0);
@@ -378,7 +379,7 @@ function sendMessage() {
     refs.input.value = "";
   }
   setFeedback(null);
-  render();
+  render({ enterId: pending.id });
   sendWithKey(pending);
 }
 
@@ -432,6 +433,7 @@ function handleMessageCreated(frame) {
     return;
   }
   const atBottom = isNearBottom();
+  const isNew = !state.messages.some((item) => item.id === message.id);
   upsertServerMessage(message);
   if (!isOwn(message)) {
     if (atBottom) {
@@ -442,7 +444,7 @@ function handleMessageCreated(frame) {
       state.unreadCount += 1;
     }
   }
-  render({ preserveScroll: !atBottom });
+  render({ preserveScroll: !atBottom, enterId: isNew && !isOwn(message) ? message.id : null });
 }
 
 function handlePersistenceAck(frame) {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Log in — EstateVista</title>
   <meta name="description" content="Log in to your EstateVista account.">
-  <link rel="icon" href="assets/images/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/images/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/components.css">
@@ -22,13 +22,8 @@
         <div class="auth-shell">
           <div class="auth-intro">
             <p class="ev-eyebrow">Welcome back</p>
-            <h1 class="auth-intro__title">Sign in to your EstateVista account.</h1>
-            <p class="ev-lede auth-intro__lede">Use the email address and password you registered with. Your session is managed securely by the EstateVista server.</p>
-            <ul class="auth-intro__list">
-              <li>Your sign-in is protected by a server-side session.</li>
-              <li>Passwords and session identifiers are never stored in browser storage.</li>
-              <li>Public property pages remain open to everyone.</li>
-            </ul>
+            <h1 class="auth-intro__title">Welcome back.</h1>
+            <p class="ev-lede auth-intro__lede">Sign in to continue to your EstateVista account.</p>
           </div>
 
           <div class="auth-card">
@@ -50,8 +45,11 @@
 
               <div class="auth-field">
                 <label class="form-label" for="loginPassword">Password</label>
+                <div class="auth-password">
                 <input class="form-control" type="password" id="loginPassword" name="password"
                        autocomplete="current-password" required aria-describedby="loginPassword-error">
+                <button class="auth-password__toggle" type="button" data-password-toggle="loginPassword" aria-controls="loginPassword" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
                 <p class="auth-field__error" id="loginPassword-error" data-field-error data-error-for="loginPassword" hidden></p>
               </div>
 
@@ -76,8 +74,7 @@
       <div class="row gy-5">
         <div class="col-lg-4">
           <a class="site-footer__brand" href="index.html">
-            <img src="assets/images/brand/favicon.svg" alt="" width="32" height="32" aria-hidden="true">
-            <span class="site-footer__brand-name">EstateVista</span>
+            <img class="site-footer__wordmark" src="/assets/images/brand/estatevista-wordmark.svg" alt="EstateVista" width="1063" height="266">
           </a>
           <p class="site-footer__about">A fictional property discovery project exploring how residential listings can be presented with clarity, restraint and good photography.</p>
           <p class="site-footer__note">Demonstration site. No listing, price, person or contact detail on this site is real.</p>
@@ -98,7 +95,7 @@
           <ul class="site-footer__links">
             <li><a href="properties.html?type=apartment">Apartments</a></li>
             <li><a href="properties.html?type=villa">Villas</a></li>
-            <li><a href="properties.html?type=rowhouse">Row houses</a></li>
+            <li><a href="properties.html?type=independent%20house">Independent houses</a></li>
             <li><a href="properties.html">All properties</a></li>
           </ul>
         </div>

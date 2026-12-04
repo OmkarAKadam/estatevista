@@ -3,7 +3,7 @@
    Design tokens, Bootstrap 5.3.3 variable overrides, and base element styles.
 
    Load order (do not change):
-     1. Bootstrap 5.3.3 (CDN)
+     1. Bootstrap 5.3.3 (local)
      2. theme.css        <- this file
      3. components.css
 
@@ -14,15 +14,22 @@
    1. Design tokens
    -------------------------------------------------------------------------- */
 @font-face {
-  font-family: Inter;
-  src: url("/vendor/fonts/inter/latin.woff2") format("woff2");
+  font-family: Manrope;
+  src: url("/vendor/fonts/manrope/latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/vendor/fonts/cormorantgaramond/latin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
 }
 
 @font-face {
-  font-family: Fraunces;
-  src: url("/vendor/fonts/fraunces/latin.woff2") format("woff2");
+  font-family: "Crimson Pro";
+  src: url("/vendor/fonts/crimsonpro/latin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
 }
@@ -30,12 +37,15 @@
 :root {
   --app-nav-height: 65px;
   /* Brand palette --------------------------------------------------------- */
-  --ev-forest-900: #14342b;
-  --ev-forest-700: #1e4d3f;
+  --ev-forest-900: #1e3a2e;
+  --ev-forest-700: #2e5141;
   --ev-sage-300: #9db5a5;
+  --ev-bronze: #6d5c39;
+  --ev-danger: #983e35;
+  --ev-danger-strong: #762b24;
   --ev-terracotta-500: #c05b36;
   --ev-terracotta-700: #a44a2a;
-  --ev-ivory-50: #faf7f2;
+  --ev-ivory-50: #faf8f5;
   --ev-sand-100: #f0eae0;
   --ev-charcoal-900: #1c1c1a;
   --ev-slate-600: #5f6660;
@@ -52,10 +62,10 @@
   --ev-color-heading: var(--ev-forest-900);
   --ev-color-brand: var(--ev-forest-900);
   --ev-color-brand-strong: var(--ev-forest-700);
-  --ev-color-accent: var(--ev-terracotta-500);
-  --ev-color-accent-text: var(--ev-terracotta-700);
+  --ev-color-accent: var(--ev-bronze);
+  --ev-color-accent-text: var(--ev-bronze);
   --ev-color-border: var(--ev-hairline);
-  --ev-color-focus: var(--ev-sage-300);
+  --ev-color-focus: var(--ev-bronze);
   --ev-color-on-brand: var(--ev-white);
 
   /* Spacing scale — 8px base, 4px reserved for fine adjustments ----------- */
@@ -76,11 +86,9 @@
   --ev-measure: 68ch;
 
   /* Typography ------------------------------------------------------------ */
-  --ev-font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype",
-    Palatino, Georgia, "Times New Roman", serif;
-  --ev-font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji";
+  --ev-font-display: "Cormorant Garamond", Georgia, serif;
+  --ev-font-body: Manrope, system-ui, sans-serif;
+  --ev-font-editorial: "Crimson Pro", Georgia, serif;
 
   --ev-text-xs: 0.75rem; /* 12px — badges, eyebrows */
   --ev-text-sm: 0.875rem; /* 14px — metadata, captions */
@@ -107,7 +115,7 @@
   --ev-radius-xs: 4px;
   --ev-radius-sm: 8px;
   --ev-radius-md: 12px;
-  --ev-radius-lg: 16px;
+  --ev-radius-lg: 10px;
   --ev-radius-pill: 999px;
 
   /* Shadows — deliberately restrained ------------------------------------ */
@@ -116,8 +124,10 @@
   --ev-shadow-md: 0 12px 28px rgba(20, 52, 43, 0.12);
 
   /* Motion ---------------------------------------------------------------- */
-  --ev-transition-fast: 150ms ease;
-  --ev-transition-base: 220ms ease;
+  --ev-ease-out: cubic-bezier(.2, .65, .3, 1);
+  --ev-transition-fast: 150ms var(--ev-ease-out);
+  --ev-transition-base: 240ms var(--ev-ease-out);
+  --ev-transition-enter: 420ms var(--ev-ease-out);
   --ev-focus-ring: 0 0 0 3px rgba(157, 181, 165, 0.85);
 }
 
@@ -141,16 +151,16 @@
   --bs-secondary-bg: var(--ev-sand-100);
   --bs-tertiary-bg: var(--ev-ivory-50);
 
-  --bs-primary: #14342b;
+  --bs-primary: #1e3a2e;
   --bs-primary-rgb: 20, 52, 43;
-  --bs-secondary: #1e4d3f;
+  --bs-secondary: #2e5141;
   --bs-secondary-rgb: 30, 77, 63;
   --bs-success: #2f6f4f;
   --bs-success-rgb: 47, 111, 79;
 
   --bs-link-color: #a44a2a;
   --bs-link-color-rgb: 164, 74, 42;
-  --bs-link-hover-color: #14342b;
+  --bs-link-hover-color: #1e3a2e;
   --bs-link-hover-color-rgb: 20, 52, 43;
   --bs-link-decoration: underline;
   --bs-link-underline-opacity: 0.35;

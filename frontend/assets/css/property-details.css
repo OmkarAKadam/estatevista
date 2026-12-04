@@ -381,3 +381,15 @@
 #relatedSkeleton .ev-skeleton--card {
   min-height: 300px;
 }
+
+.property-gallery__thumb img { transition: transform var(--ev-transition-base); }
+.property-gallery__thumb:is(:hover, :focus-visible) img { transform: scale(1.05); }
+.property-gallery__thumb[aria-pressed="true"] { box-shadow: none; }
+.property-detail__summary {
+  padding-block-start: var(--ev-space-4);
+  border-top: 1px solid var(--ev-bronze);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .property-gallery__thumb:is(:hover, :focus-visible) img { transform: none; }
+}

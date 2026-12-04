@@ -21,7 +21,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: clamp(32px, 5vw, 64px);
-  align-items: center;
+  align-items: start;
 }
 
 .about-hero__copy,
@@ -60,10 +60,10 @@
 .about-hero__image {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 6 / 5;
   border-radius: var(--ev-radius-lg);
   object-fit: cover;
-  box-shadow: var(--ev-shadow-md);
+  box-shadow: var(--ev-shadow-sm);
 }
 
 .about-hero__caption {
@@ -390,4 +390,10 @@
   .about-cta__actions {
     width: 100%;
   }
+}
+
+.about-hero .ev-lede {
+  font-family: var(--ev-font-editorial);
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem);
+  line-height: 1.45;
 }

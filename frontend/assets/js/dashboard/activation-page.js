@@ -1,5 +1,5 @@
 import { apiRequest } from "../core/api.js";
-import { applyApiFieldErrors, clearFieldErrors, setFieldError } from "../auth/auth-ui.js";
+import { applyApiFieldErrors, clearFieldErrors, setFieldError, setFormBusy, setPasswordVisibility } from "../auth/auth-ui.js";
 import { errorMessage } from "./ui.js";
 
 export function passwordIssue(password, confirmation) {
@@ -19,11 +19,7 @@ function startActivation(form) {
   const buttons = [...form.querySelectorAll("[data-password-toggle]")];
   let request;
   let completed = false;
-  const hidePasswords = () => buttons.forEach((button) => {
-    document.getElementById(button.dataset.passwordToggle).type = "password";
-    button.setAttribute("aria-pressed", "false");
-    button.textContent = button.dataset.showLabel;
-  });
+  const hidePasswords = () => buttons.forEach((button) => setPasswordVisibility(button, false));
   const clear = () => {
     request?.abort();
     request = null;
@@ -31,18 +27,9 @@ function startActivation(form) {
     clearFieldErrors(form);
     hidePasswords();
     status.textContent = completed ? "Account activated. Sign in with your new password." : "";
+    setFormBusy(form, submit, false);
     submit.disabled = completed;
   };
-  buttons.forEach((button) => {
-    button.dataset.showLabel = button.textContent;
-    button.addEventListener("click", () => {
-      const input = document.getElementById(button.dataset.passwordToggle);
-      const show = input.type === "password";
-      input.type = show ? "text" : "password";
-      button.setAttribute("aria-pressed", String(show));
-      button.textContent = show ? button.dataset.showLabel.replace("Show", "Hide") : button.dataset.showLabel;
-    });
-  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (request || completed) return;
@@ -63,7 +50,7 @@ function startActivation(form) {
     form.reset();
     hidePasswords();
     status.textContent = "Activating account…";
-    submit.disabled = true;
+    setFormBusy(form, submit, true, "Activating…");
     try {
       await apiRequest("/auth/reset-password", { method: "POST", body, signal: task.signal });
       if (task.signal.aborted) return;
@@ -83,6 +70,7 @@ function startActivation(form) {
     } finally {
       if (!task.signal.aborted) {
         request = null;
+        setFormBusy(form, submit, false);
         submit.disabled = completed;
         status.focus();
       }

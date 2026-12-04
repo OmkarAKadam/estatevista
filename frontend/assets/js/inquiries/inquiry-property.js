@@ -325,4 +325,8 @@ window.addEventListener("pageshow", (event) => {
 });
 
 window.EVInquiryProperty = Object.freeze({ setActiveProperty });
+const displayedProperty = window.EVActiveProperty;
+if (displayedProperty?.propertyId) {
+  setActiveProperty(displayedProperty.propertyId, displayedProperty.property);
+}
 window.dispatchEvent(new CustomEvent("ev-inquiry-property-ready"));

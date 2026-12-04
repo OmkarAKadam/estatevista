@@ -19,6 +19,7 @@ let lifetime;
 let revision;
 let mounted = false;
 let disposeShell;
+const hasWorkspace = Boolean(document.querySelector("[data-dash-sidebar]"));
 
 function clear() {
   lifetime?.abort();
@@ -63,7 +64,7 @@ async function start() {
   let shellReady = false;
   function show(...nodes) {
     if (!active()) return;
-    if (!shellReady) {
+    if (hasWorkspace && !shellReady) {
       disposeShell = initManagementShell({ role: user.role, active: stagePage, owner: stagePage === "users" });
       shellReady = true;
     }
@@ -78,12 +79,13 @@ async function start() {
       clearSessionState();
       return;
     }
+    if (hasWorkspace && !shellReady) document.body.setAttribute("data-workspace-unavailable", "");
     view.replaceChildren();
     view.hidden = true;
     message(errorMessage(error), { canRetry: error.status !== 403 });
   }
 
-  if (stagePage !== "users") {
+  if (hasWorkspace && stagePage !== "users") {
     disposeShell = initManagementShell({ role: user.role, active: stagePage });
     shellReady = true;
   }

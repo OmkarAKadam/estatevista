@@ -857,6 +857,12 @@
       delete state._legacyType;
       state._legacyUnknown = false;
     }
+    if (isCommercial(state.categoryId, state.subtypeId) &&
+        (state.minBedrooms !== null || state.maxBedrooms !== null)) {
+      state.minBedrooms = null;
+      state.maxBedrooms = null;
+      addWarning("Bedroom filters were cleared because they apply to residential properties.");
+    }
   }
 
   /* ---------------------------------------------------------- form controls */
@@ -915,6 +921,22 @@
     select.value = wanted && Array.from(select.options).some(function (option) {
       return option.value === wanted;
     }) ? wanted : "";
+    updateBedroomFields();
+  }
+
+  function isCommercial(categoryId, subtypeId) {
+    var subtype = findReference(references.subtypes, subtypeId);
+    var category = findReference(references.categories, categoryId || (subtype && subtype.categoryId));
+    return Boolean(category && normalizedName(category.name) === "commercial");
+  }
+
+  function updateBedroomFields() {
+    var commercial = isCommercial(elements.category.value, elements.subtype.value);
+    elements.bedroomFields.forEach(function (field) { field.hidden = commercial; });
+    [elements.minBedrooms, elements.maxBedrooms].forEach(function (field) {
+      field.disabled = commercial;
+      if (commercial) field.value = "";
+    });
   }
 
   function enforceAmenityCap() {
@@ -1011,82 +1033,8 @@
     setField("maxPrice", state.maxPrice);
     setField("city", state.city);
     setField("locality", state.locality);
-    setField("minBedrooms", state.minBedrooms);
-    setField("maxBedrooms", state.maxBedrooms);
-  }
-
-  function renderSummary() {
-    var summary = elements.summary;
-    var list = elements.summaryList;
-    if (!summary || !list) {
-      return;
-    }
-    list.replaceChildren();
-
-    var items = [];
-    if (state.keyword) {
-      items.push({ label: "Keyword", value: state.keyword });
-    }
-    if (state._legacyType) {
-      items.push({
-        label: state._legacyUnknown ? "Unrecognised property type" : "Property type (pending)",
-        value: state._legacyType
-      });
-    }
-    var category = findReference(references.categories, state.categoryId);
-    if (category) {
-      items.push({ label: "Category", value: category.name });
-    }
-    var subtype = findReference(references.subtypes, state.subtypeId);
-    if (subtype) {
-      items.push({ label: "Subtype", value: subtype.name });
-    }
-    if (state.listingType) {
-      items.push({ label: "Listing", value: CARD.listingTypeLabel(state.listingType) });
-    }
-    if (state.minPrice !== null) {
-      items.push({ label: "Min price", value: CARD.formatPrice(state.minPrice) });
-    }
-    if (state.maxPrice !== null) {
-      items.push({ label: "Max price", value: CARD.formatPrice(state.maxPrice) });
-    }
-    if (state.city) {
-      items.push({ label: "City", value: state.city });
-    }
-    if (state.locality) {
-      items.push({ label: "Locality", value: state.locality });
-    }
-    if (state.minBedrooms !== null) {
-      items.push({ label: "Min bedrooms", value: String(state.minBedrooms) });
-    }
-    if (state.maxBedrooms !== null) {
-      items.push({ label: "Max bedrooms", value: String(state.maxBedrooms) });
-    }
-    if (state.amenityIds.length > 0) {
-      var names = state.amenityIds
-        .map(function (id) {
-          var item = findReference(references.amenities, id);
-          return item ? item.name : null;
-        })
-        .filter(Boolean);
-      var amenityText = names.slice(0, 2).join(", ");
-      if (names.length > 2) {
-        amenityText += " +" + (names.length - 2) + " more";
-      }
-      if (amenityText) {
-        items.push({ label: "Amenities", value: amenityText });
-      }
-    }
-    if (state.sort !== "newest") {
-      items.push({ label: "Sort", value: SORT_LABELS[state.sort] });
-    }
-
-    items.forEach(function (item) {
-      list.appendChild(el("dt", null, item.label));
-      list.appendChild(el("dd", null, item.value));
-    });
-    summary.hidden = items.length === 0;
-    renderActiveFilters();
+    setField("minBedrooms", elements.minBedrooms.disabled ? null : state.minBedrooms);
+    setField("maxBedrooms", elements.maxBedrooms.disabled ? null : state.maxBedrooms);
   }
 
   function activeFilterItems() {
@@ -1141,7 +1089,8 @@
     return items;
   }
 
-  function removeFilterChip(key, value) {
+  function removeFilterChip(key) {
+    cancelKeywordTimer();
     if (key.indexOf("amenityId:") === 0) {
       var id = key.slice("amenityId:".length);
       state.amenityIds = state.amenityIds.filter(function (item) { return item !== id; });
@@ -1168,6 +1117,7 @@
     renderFilterNotice();
     clearFieldValidation();
     populateForm();
+    renderActiveFilters();
     load({ historyMode: "pushState" });
   }
 
@@ -1176,15 +1126,24 @@
       return;
     }
     var items = activeFilterItems();
+    var advancedCount = items.filter(function (item) {
+      return item.key !== "keyword" && item.key !== "sort";
+    }).length;
+    elements.advancedCount.textContent = String(advancedCount);
+    elements.advancedCount.hidden = !advancedCount;
+    elements.activeGroup.hidden = !items.length;
     elements.activeFilters.replaceChildren();
 
     items.forEach(function (item) {
       var chip = el("li", "ev-active-filter", item.label + ": " + item.value);
       var remove = el("button", null, "\u00D7");
       remove.type = "button";
-      remove.setAttribute("aria-label", "Remove " + item.label + " filter");
+      remove.setAttribute("aria-label", "Remove " + item.label + " filter: " + item.value);
       remove.addEventListener("click", function () {
-        removeFilterChip(item.key, item.value);
+        var index = Array.from(elements.activeFilters.children).indexOf(chip);
+        removeFilterChip(item.key);
+        var remaining = elements.activeFilters.querySelectorAll("button");
+        (remaining[Math.min(index, remaining.length - 1)] || elements.filterToggle).focus();
       });
       chip.appendChild(remove);
       elements.activeFilters.appendChild(chip);
@@ -1192,7 +1151,7 @@
   }
 
   function readNumberField(field, label, integer, maximum) {
-    var raw = clean(field ? field.value : "", 40);
+    var raw = clean(field && !field.disabled ? field.value : "", 40);
     if (!raw) {
       return { value: null, error: "" };
     }
@@ -1329,7 +1288,7 @@
     }
     next.page = 0;
     state = next;
-    renderSummary();
+    renderActiveFilters();
     load({ historyMode: "pushState" });
   }
 
@@ -1341,6 +1300,7 @@
     elements.empty.hidden = true;
     elements.grid.hidden = true;
     elements.grid.setAttribute("aria-busy", "true");
+    elements.pagination.hidden = true;
     elements.count.textContent = "Loading published properties…";
     lastErrorWasRateLimit = false;
     lastErrorWasOffline = false;
@@ -1393,7 +1353,7 @@
     if (elements.clearLegacyType) {
       elements.clearLegacyType.hidden = false;
     }
-    renderSummary();
+    renderActiveFilters();
     renderReferenceRetryState();
   }
 
@@ -1433,7 +1393,7 @@
   }
 
   function addPageButton(list, label, target, options) {
-    var item = el("li", "page-item" + (options.current ? " active" : ""));
+    var item = el("li", "page-item" + (options.current ? " active" : options.direction ? " ev-pagination__" + options.direction : ""));
     var button = el("button", "page-link", label);
     button.type = "button";
 
@@ -1446,7 +1406,7 @@
     if (options.disabled) {
       item.classList.add("disabled");
       button.disabled = true;
-    } else {
+    } else if (!options.current) {
       button.addEventListener("click", function () {
         goToPage(target);
       });
@@ -1476,7 +1436,8 @@
     var current = meta.page;
     addPageButton(list, "Previous", current - 1, {
       disabled: !meta.hasPrevious || current <= 0,
-      ariaLabel: "Previous page"
+      ariaLabel: "Previous page",
+      direction: "previous"
     });
 
     var seen = {};
@@ -1489,7 +1450,7 @@
     }
     addPage(0);
     addPage(meta.totalPages - 1);
-    for (var offset = -2; offset <= 2; offset += 1) {
+    for (var offset = -1; offset <= 1; offset += 1) {
       addPage(current + offset);
     }
     pages.sort(function (a, b) {
@@ -1508,7 +1469,8 @@
 
     addPageButton(list, "Next", current + 1, {
       disabled: !meta.hasNext || current >= meta.totalPages - 1,
-      ariaLabel: "Next page"
+      ariaLabel: "Next page",
+      direction: "next"
     });
   }
 
@@ -1521,6 +1483,8 @@
       return;
     }
     state.page = page;
+    elements.resultsHeading.focus({ preventScroll: true });
+    elements.count.scrollIntoView({ block: "start" });
     load({ historyMode: "pushState" });
   }
 
@@ -1652,7 +1616,7 @@
     lastMeta = null;
     clearFieldValidation();
     populateForm();
-    renderSummary();
+    renderActiveFilters();
     load({ historyMode: "pushState" });
   }
 
@@ -1663,7 +1627,7 @@
         applyReferencesToState();
         renderFilterNotice();
         populateForm();
-        renderSummary();
+        renderActiveFilters();
         writeUrl("replaceState");
         renderReferenceRetryState();
         load();
@@ -1719,9 +1683,27 @@
   }
 
   function wireForm() {
+    elements.filterToggle.addEventListener("click", function () {
+      var open = elements.filterToggle.getAttribute("aria-expanded") === "false";
+      elements.filterToggle.setAttribute("aria-expanded", String(open));
+      elements.advancedFilters.inert = !open;
+    });
+
+    elements.advancedFilters.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        elements.filterToggle.click();
+        elements.filterToggle.focus();
+      }
+    });
+
     elements.form.addEventListener("submit", function (event) {
       event.preventDefault();
       applyFormChanges();
+      if (!elements.advancedFilters.inert &&
+          !elements.form.querySelector("[aria-invalid=true]")) {
+        elements.filterToggle.click();
+        elements.filterToggle.focus();
+      }
     });
 
     elements.keyword.addEventListener("input", function () {
@@ -1748,11 +1730,19 @@
       renderSubtypes(clean(elements.category.value, 50));
       applyFormChanges();
     });
-    elements.subtype.addEventListener("change", applyFormChanges);
+    elements.subtype.addEventListener("change", function () {
+      updateBedroomFields();
+      applyFormChanges();
+    });
 
     [elements.clear, elements.clearSummary, elements.resetEmpty].forEach(function (button) {
       if (button) {
-        button.addEventListener("click", resetAll);
+        button.addEventListener("click", function () {
+          resetAll();
+          if (button === elements.clearSummary || button === elements.resetEmpty) {
+            elements.filterToggle.focus();
+          }
+        });
       }
     });
 
@@ -1766,7 +1756,7 @@
         state._legacyUnknown = false;
         pendingWarning = "";
         renderFilterNotice();
-        renderSummary();
+        renderActiveFilters();
         load({ historyMode: "pushState" });
       });
     }
@@ -1807,7 +1797,7 @@
       applyReferencesToState();
       renderFilterNotice();
       populateForm();
-      renderSummary();
+      renderActiveFilters();
       load();
     });
   }
@@ -1836,8 +1826,12 @@
       clear: document.getElementById("clearFilters"),
       clearSummary: document.getElementById("clearSummaryFilters"),
       resetEmpty: document.getElementById("resetEmptyFilters"),
-      summary: document.getElementById("searchSummary"),
-      summaryList: document.getElementById("searchSummaryList"),
+      activeGroup: document.getElementById("discoveryActive"),
+      advancedCount: document.getElementById("advancedFilterCount"),
+      advancedFilters: document.getElementById("advancedFilters"),
+      filterToggle: document.getElementById("filterToggle"),
+      resultsHeading: document.getElementById("propertyResultsHeading"),
+      bedroomFields: document.querySelectorAll("[data-bedroom-filter]"),
       count: document.getElementById("resultsCount"),
       loading: document.getElementById("loadingState"),
       skeletons: document.getElementById("listingSkeletons"),
@@ -1859,7 +1853,7 @@
     state = readUrlState();
     renderFilterNotice();
     populateForm();
-    renderSummary();
+    renderActiveFilters();
     wireForm();
     renderReferenceRetryState();
     start();

@@ -1,43 +1,18 @@
-@font-face {
-  font-family: Manrope;
-  src: url("/vendor/fonts/manrope/latin.woff2") format("woff2");
-  font-weight: 400 800;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Cormorant Garamond";
-  src: url("/vendor/fonts/cormorantgaramond/latin.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Crimson Pro";
-  src: url("/vendor/fonts/crimsonpro/latin.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-}
-
 .mgmt-shell {
-  --workspace-forest: #1e3a2e;
-  --workspace-linen: #faf8f5;
-  --workspace-bronze: #6d5c39;
+  --workspace-forest: var(--ev-forest-900);
+  --workspace-linen: var(--ev-ivory-50);
+  --workspace-bronze: var(--ev-bronze);
   --workspace-paper: #fff;
   --workspace-sage: #e8efe8;
   --workspace-border: #dedfd6;
   --workspace-muted: #535c53;
   --workspace-rail: 224px;
   --workspace-gutter: clamp(16px, 3vw, 44px);
-  --ev-font-display: "Cormorant Garamond", Georgia, serif;
-  --ev-font-body: Manrope, system-ui, -apple-system, sans-serif;
   --ev-color-bg: var(--workspace-linen);
   --ev-color-border: var(--workspace-border);
   --ev-color-text-muted: var(--workspace-muted);
   --ev-color-accent: var(--workspace-bronze);
   --ev-color-accent-text: var(--workspace-bronze);
-  --ev-forest-900: var(--workspace-forest);
-  --ev-ivory-50: var(--workspace-linen);
   --ev-radius-sm: 5px;
   --ev-radius-md: 8px;
   --ev-radius-lg: 8px;
@@ -156,18 +131,7 @@
 .mgmt-shell .form-select {
   --bs-form-select-bg-img: url("/assets/images/brand/select-chevron.svg");
 }
-.mgmt-shell .form-select.is-invalid:not([multiple]):not([size]),
-.mgmt-shell .form-select.is-invalid:not([multiple])[size="1"] {
-  background-image: var(--bs-form-select-bg-img);
-}
-.mgmt-shell .form-control.is-invalid { background-image: none; }
-.mgmt-shell .form-check-input {
-  appearance: auto;
-  margin-top: .2em;
-  background-image: none;
-  accent-color: var(--workspace-forest);
-}
-.mgmt-shell .form-check-input:checked { background-image: none; }
+.mgmt-shell .form-check-input { margin-top: .2em; }
 .mgmt-shell .ev-badge { border-radius: 4px; font-size: 0.6875rem; letter-spacing: 0.01em; }
 .mgmt-shell :is(.ev-panel, .stage-panel, .mgmt-panel, .mgmt-record, .mgmt-image-card) {
   min-width: 0;
@@ -420,7 +384,9 @@
 }
 
 @media (min-width: 992px) {
-  .mgmt-shell.workspace-ready { grid-template-columns: var(--workspace-rail) minmax(0, 1fr); }
+  .mgmt-shell:has(> .dash-sidebar):not([data-workspace-unavailable]) {
+    grid-template-columns: var(--workspace-rail) minmax(0, 1fr);
+  }
   .mgmt-shell .dash-sidebar {
     position: sticky;
     top: var(--app-nav-height);
@@ -458,4 +424,56 @@
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
+}
+
+.workspace-standalone .mgmt-content { width: 100%; margin-inline: auto; }
+.workspace-standalone[data-stage-page="profile"] .mgmt-content { max-width: 1050px; }
+.workspace-standalone[data-stage-page="notifications"] .mgmt-content { max-width: 1040px; }
+.workspace-standalone.ev-chat-page .mgmt-content { max-width: 1340px; }
+.workspace-standalone.ev-chat-page:not(:has(.workspace-inbox)) .mgmt-content { max-width: 980px; }
+
+.workspace-profile { align-items: start; gap: 16px; }
+.workspace-profile .stage-panel { border-top: 2px solid var(--workspace-forest); }
+.workspace-profile .stage-panel + .stage-panel { border-top-color: var(--workspace-bronze); }
+.workspace-profile .stage-form { max-width: none; }
+.workspace-profile__name {
+  margin: 0 0 10px;
+  color: var(--workspace-forest);
+  font: 700 1.5rem/1.1 var(--ev-font-display);
+  overflow-wrap: anywhere;
+}
+
+.workspace-notifications .stage-list { margin-block-start: 14px; }
+.workspace-notifications .stage-list > li {
+  border-inline-start: 3px solid transparent;
+  transition: background-color var(--ev-transition-fast);
+}
+.workspace-notifications .stage-list > li:is(:hover, :focus-within) { background: #f7f8f3; }
+.workspace-notifications .stage-list > .stage-list__unread { border-inline-start-color: var(--workspace-forest); }
+.workspace-notifications .stage-list > .workspace-notifications__date {
+  margin-top: 10px;
+  padding-block: 6px;
+  color: var(--workspace-muted);
+  font-size: var(--ev-text-xs);
+  font-weight: 750;
+}
+.workspace-notifications .stage-list > .workspace-notifications__date:hover { background: transparent; }
+.mgmt-shell .conversation-row[aria-current] { border-inline-start: 3px solid var(--workspace-forest); }
+.workspace-ready .workspace-overview-heading,
+.workspace-standalone .workspace-heading,
+.workspace-standalone .workspace-inbox,
+.workspace-standalone .ev-chat-shell { animation: ev-enter var(--ev-transition-enter) both; }
+
+.mgmt-shell :is(.dash-sidebar__link, .mgmt-table tbody tr, .conversation-row) {
+  transition: background-color var(--ev-transition-fast), border-color var(--ev-transition-fast);
+}
+
+@media (min-width: 576px) {
+  .workspace-profile .stage-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .workspace-profile .stage-form > .mgmt-field:nth-child(3),
+  .workspace-profile .stage-form > .stage-actions,
+  .workspace-profile .stage-form > [role="status"] { grid-column: 1 / -1; }
 }

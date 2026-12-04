@@ -39,7 +39,14 @@ export async function mountNotifications(context) {
       loaded = true;
       status.textContent = data.length ? "" :
         filter.value === "unread" ? "You have no unread notifications." : "You have no notifications.";
-      list.replaceChildren(...data.map((item) => {
+      let lastDate;
+      list.replaceChildren(...data.flatMap((item) => {
+        const date = new Date(item.createdAt);
+        const day = Number.isFinite(date.getTime()) ? date.toLocaleDateString(undefined, { dateStyle: "long" }) : null;
+        const group = day && day !== lastDate
+          ? el("li", { className: "workspace-notifications__date", text: day })
+          : null;
+        lastDate = day;
         const url = notificationLink(context.user.role, item);
         const title = url ? link(item.title, url) : el("strong", { text: item.title });
         const description = el("div", {}, [
@@ -50,9 +57,10 @@ export async function mountNotifications(context) {
           el("p", { text: item.body }),
           el("time", { className: "stage-time", text: formatDate(item.createdAt), attributes: { datetime: item.createdAt } })
         ]);
-        return el("li", { className: item.isRead ? "" : "stage-list__unread" }, [
+        const row = el("li", { className: item.isRead ? "" : "stage-list__unread" }, [
           description, item.isRead ? null : button("Mark as read", () => mutate(item.id))
         ]);
+        return group ? [group, row] : [row];
       }));
       const nav = pagination(meta, load);
       pages.replaceChildren(...(nav ? [nav] : []));
@@ -69,12 +77,19 @@ export async function mountNotifications(context) {
   async function mutate(id) {
     if (mutating || !context.active()) return;
     mutating = true;
+    const restoreRowFocus = list.contains(document.activeElement);
     const controls = [bulk, ...list.querySelectorAll("button")];
     controls.forEach((control) => { control.disabled = true; });
     try {
       await readNotifications(id, context.signal);
       if (context.active()) {
-        await load(page);
+        await load(page, true);
+        if (context.active() && !status.textContent) {
+          status.textContent = id ? "Notification marked as read." : "Notifications marked as read.";
+        }
+        if (context.active() && restoreRowFocus) {
+          (list.querySelector("button") || filter).focus();
+        }
         signalNotificationChange();
       }
     } catch (error) {

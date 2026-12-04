@@ -230,7 +230,7 @@ export function confirmDialog({ title, message, confirmLabel = "Confirm", destru
       type: "button"
     });
     const accept = element("button", {
-      className: destructive ? "btn btn-accent" : "btn btn-primary",
+      className: destructive ? "btn btn-danger" : "btn btn-primary",
       text: confirmLabel,
       type: "button"
     });

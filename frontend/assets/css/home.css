@@ -5,21 +5,21 @@
    ============================================================================= */
 
 :root {
-  --ev-home-pad: clamp(48px, 6vw, 96px);
+  --ev-home-pad: clamp(38px, 5vw, 76px);
 }
 
 /* -----------------------------------------------------------------------------
    1. Hero
    -------------------------------------------------------------------------- */
 .hero {
-  padding-block: clamp(32px, 4vw, 64px) var(--ev-home-pad);
+  padding-block: clamp(22px, 4vw, 54px) clamp(22px, 4vw, 48px);
   background-color: var(--ev-ivory-50);
 }
 
 .hero__title {
-  max-width: 15ch;
+  max-width: 13ch;
   margin-bottom: var(--ev-space-4);
-  font-size: clamp(2.25rem, 1.4rem + 2.7vw, 3.75rem);
+  font-size: clamp(2.75rem, 1.8rem + 3.4vw, 5rem);
   line-height: 1.05;
 }
 
@@ -66,7 +66,7 @@
   margin: 0;
   overflow: hidden;
   border-radius: var(--ev-radius-lg);
-  box-shadow: var(--ev-shadow-md);
+  box-shadow: var(--ev-shadow-sm);
 }
 
 .hero__image {
@@ -98,7 +98,7 @@
 .search-band {
   position: relative;
   z-index: 2;
-  padding-bottom: var(--ev-home-pad);
+  padding-block: clamp(12px, 1.4vw, 20px) clamp(12px, 2vw, 26px);
 }
 
 .search-panel {
@@ -181,7 +181,7 @@
   position: relative;
   display: block;
   overflow: hidden;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 6 / 5;
   border-radius: var(--ev-radius-md);
   color: var(--ev-white);
   text-decoration: none;
@@ -291,8 +291,9 @@
 .intro__image {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 6 / 5;
   object-fit: cover;
+  object-position: center 46%;
 }
 
 .intro__body {
@@ -563,4 +564,19 @@
   .category-tile:hover img {
     transform: none;
   }
+}
+
+.hero__lede, .intro__body > p:not(.ev-eyebrow) {
+  font-family: var(--ev-font-editorial);
+  font-size: clamp(1.2rem, 1.7vw, 1.45rem);
+  line-height: 1.4;
+}
+
+.intro__figure { background: var(--ev-sand-100); }
+.intro__body { padding-block-start: 5px; }
+.voice__quote { font-family: var(--ev-font-editorial); }
+.category-tile__arrow { transition: transform var(--ev-transition-base), background-color var(--ev-transition-fast), color var(--ev-transition-fast); }
+.category-tile:is(:hover, :focus-visible) .category-tile__arrow { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .category-tile:is(:hover, :focus-visible) .category-tile__arrow { transform: none; }
 }

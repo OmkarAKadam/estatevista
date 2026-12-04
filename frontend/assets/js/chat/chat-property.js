@@ -199,7 +199,7 @@ function handlePageHide() {
 window.addEventListener("pagehide", handlePageHide);
 button?.addEventListener("click", () => void handleClick());
 
-const pending = window.EVPropertyChatPending;
+const pending = window.EVActiveProperty;
 if (pending) {
   setActiveProperty(pending.propertyId, pending.property);
 }

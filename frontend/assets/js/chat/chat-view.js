@@ -127,6 +127,7 @@ export function renderMessages(list, messages, options = {}) {
     const item = element("li", `msg ${own ? "msg--own" : "msg--other"}`);
     item.setAttribute("aria-label", messageLabel(message, currentUserId));
     item.dataset.messageId = message.id;
+    if (options.enterId === message.id) item.classList.add("ev-revealed");
     if (message.idempotencyKey) {
       item.dataset.idempotencyKey = message.idempotencyKey;
     }

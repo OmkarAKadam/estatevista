@@ -263,3 +263,6 @@
     max-width: none;
   }
 }
+
+.contact-info { border-top: 2px solid var(--ev-bronze); }
+.contact-form-panel { border-top: 2px solid var(--ev-forest-900); }

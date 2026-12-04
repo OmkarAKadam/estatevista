@@ -32,16 +32,15 @@ function buildHeader() {
 
   const brand = element("a", { className: "site-brand", attributes: { href: "/index.html" } }, [
     element("img", {
-      className: "site-brand__mark",
-      attributes: { src: "/assets/images/brand/favicon.svg", alt: "", width: "36", height: "36" }
-    }),
-    element("span", { className: "site-brand__name", text: "EstateVista" })
+      className: "site-brand__wordmark",
+      attributes: { src: "/assets/images/brand/estatevista-wordmark.svg", alt: "EstateVista", width: "1063", height: "266" }
+    })
   ]);
   const toggle = element("button", {
     className: "navbar-toggler site-nav__toggle", type: "button",
     attributes: { "aria-label": "Open navigation menu", "aria-controls": "primaryNav", "aria-expanded": "false" }
   }, [element("span", { className: "site-nav__bar", attributes: { "aria-hidden": "true" } })]);
-  primary = element("ul", { className: "navbar-nav site-nav__list ms-lg-auto" });
+  primary = element("ul", { className: "navbar-nav site-nav__list" });
   account = element("div", { className: "site-auth", attributes: { "data-auth-nav": "" } });
   const workspace = element("div", { attributes: { "data-mobile-workspace": "", hidden: "" } });
   const panel = element("div", { id: "primaryNav", className: "navbar-collapse site-nav__panel" }, [
@@ -55,6 +54,7 @@ function buildHeader() {
   const narrow = window.matchMedia("(max-width: 991.98px)");
   function setOpen(open) {
     toggle.setAttribute("aria-expanded", String(open));
+    panel.inert = narrow.matches && !open;
     toggle.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
   }
   function isOpen() {
@@ -85,18 +85,33 @@ function buildHeader() {
   }
   window.addEventListener("scroll", updateElevation, { passive: true });
   updateElevation();
+  setOpen(false);
   return true;
 }
 
 export function renderSiteNavigation(state) {
-  if (!primary && !buildHeader()) return;
+  const firstRender = !primary;
+  if (firstRender && !buildHeader()) return;
+  const links = publicLinks.map(([label, href]) => navItem(navLink(label, href)));
+  if (firstRender && state.status === "unknown") {
+    primary.replaceChildren(...links);
+    return;
+  }
+
   disposeNotifications?.();
   disposeNotifications = null;
   const user = state.status === "authenticated" ? state.user : null;
-  const links = publicLinks.map(([label, href]) => navItem(navLink(label, href)));
+  const page = route(location.pathname);
+  const dashboard = user ? overviewUrl(user.role) : null;
+  const rail = document.querySelector("[data-dash-sidebar]");
+  const workspacePage = Boolean(rail && user && (
+    page.startsWith(dashboard.replace(/index\.html$/, "")) ||
+    (user.role === "BUYER" && page === "/favorites.html")
+  ));
+  if (rail) document.body.toggleAttribute("data-workspace-unavailable", !workspacePage);
   const controls = [];
   if (user) {
-    links.push(navItem(navLink("Dashboard", overviewUrl(user.role))));
+    links.push(navItem(navLink("Dashboard", dashboard, page === dashboard || workspacePage)));
     const messages = roleLinks(user.role).find(([key]) => key === "conversations");
     if (messages) {
       const [, label, href] = messages;
@@ -119,7 +134,7 @@ export function renderSiteNavigation(state) {
     links.push(navItem(navLink("About us", "/about.html")), navItem(navLink("Contact us", "/contact.html")));
     controls.push(navLink("Log in", "/login.html"), element("a", {
       className: "btn btn-primary btn-sm site-auth__cta", text: "Create account",
-      attributes: { href: "/register.html" }
+      attributes: { href: "/register.html", "aria-current": page === "/register.html" ? "page" : null }
     }));
     setMobileWorkspaceLinks([]);
   }

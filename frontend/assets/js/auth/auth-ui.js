@@ -49,6 +49,17 @@ export function initAuthNavigation() {
     return;
   }
   navigationInitialized = true;
+  const toggles = document.querySelectorAll("[data-password-toggle]");
+  for (const toggle of toggles) {
+    toggle.addEventListener("click", () => {
+      setPasswordVisibility(toggle, toggle.getAttribute("aria-pressed") !== "true");
+    });
+  }
+  if (toggles.length) {
+    window.addEventListener("pagehide", () => {
+      for (const toggle of toggles) setPasswordVisibility(toggle, false);
+    });
+  }
   initProtectedSessionLifecycle();
 
   subscribe(renderSiteNavigation);
@@ -72,6 +83,14 @@ export function initAuthNavigation() {
     }
     handleLogoutClick(button);
   });
+}
+
+export function setPasswordVisibility(button, visible) {
+  const input = document.getElementById(button.dataset.passwordToggle);
+  if (!input) return;
+  input.type = visible ? "text" : "password";
+  button.setAttribute("aria-pressed", String(visible));
+  button.textContent = visible ? "Hide" : "Show";
 }
 
 /* --------------------------------------------------------------------------

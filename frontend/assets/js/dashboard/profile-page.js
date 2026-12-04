@@ -8,6 +8,11 @@ export async function mountProfile(context) {
   const status = statusRegion();
   const submit = button("Save profile", null, { primary: true, submit: true });
   let saved = { ...data };
+  const identity = el("p", { className: "workspace-profile__name" });
+  function updateIdentity() {
+    identity.textContent = [saved.firstName, saved.lastName].filter(Boolean).join(" ");
+  }
+  updateIdentity();
   function revert() {
     for (const name of ["firstName", "lastName", "phone"]) {
       form.elements[name].value = saved[name] ?? "";
@@ -35,6 +40,7 @@ export async function mountProfile(context) {
       });
       if (context.active()) {
         saved = { ...body, ...updated };
+        updateIdentity();
         status.textContent = "Profile saved.";
       }
     } catch (error) {
@@ -54,7 +60,7 @@ export async function mountProfile(context) {
   ];
   context.show(el("div", { className: "workspace-profile" }, [
     panel("Personal information", [form]),
-    panel("Account details", [el("dl", {}, details.map(([name, value]) => el("div", {}, [
+    panel("Account details", [identity, el("dl", {}, details.map(([name, value]) => el("div", {}, [
       el("dt", { text: name }), el("dd", { text: value })
     ])))])
   ]));

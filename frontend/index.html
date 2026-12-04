@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EstateVista — Thoughtfully chosen homes across India</title>
-  <meta name="description" content="EstateVista is a fictional property discovery site. Browse apartments, villas and row houses across India with clear details and honest photography.">
-  <link rel="icon" href="assets/images/brand/favicon.svg" type="image/svg+xml">
+  <meta name="description" content="EstateVista is a fictional property discovery site. Browse apartments, villas and independent houses across India with clear details and honest photography.">
+  <link rel="icon" href="/assets/images/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/components.css">
@@ -23,8 +23,8 @@
         <div class="row align-items-center g-4 gx-lg-5">
           <div class="col-lg-6">
             <p class="ev-eyebrow">Residential discovery</p>
-            <h1 class="hero__title">Find a home that fits the life you are building.</h1>
-            <p class="ev-lede hero__lede">A considered collection of apartments, villas and row houses across India — with clear details, honest photography and no pressure to decide.</p>
+            <h1 class="hero__title">Find a home that fits your life.</h1>
+            <p class="ev-lede hero__lede">A considered collection of homes across India — with clear details, honest photography and no pressure to decide.</p>
             <div class="hero__actions">
               <a class="btn btn-primary" href="properties.html">Browse properties</a>
               <a class="btn btn-ghost" href="about.html">
@@ -72,7 +72,7 @@
                 <option value="">Any type</option>
                 <option value="apartment">Apartment</option>
                 <option value="villa">Villa</option>
-                <option value="rowhouse">Row house</option>
+                <option value="independent house">Independent house</option>
               </select>
             </div>
             <div class="search-panel__field">
@@ -89,19 +89,17 @@
               <button class="btn btn-primary w-100" type="submit">Search properties</button>
             </div>
           </div>
-          <p class="search-panel__note">Your criteria are carried to the properties page, where the search is applied to published listings.</p>
         </form>
       </div>
     </section>
 
     <!-- Latest live properties ------------------------------------------------>
-    <section class="latest" aria-labelledby="latest-heading">
+    <section class="latest" aria-labelledby="latest-heading" data-reveal>
       <div class="container ev-container">
         <div class="ev-section-head">
           <div class="ev-section-head__text">
-            <p class="ev-eyebrow">Discover properties</p>
             <h2 id="latest-heading">Latest properties</h2>
-            <p class="ev-section-intro">The three newest published listings, served live by the property API.</p>
+            <p class="ev-section-intro">The newest listings in the EstateVista collection.</p>
           </div>
           <a class="ev-section-head__link" href="properties.html">
             View all properties
@@ -139,7 +137,7 @@
     </section>
 
     <!-- Categories ------------------------------------------------------------>
-    <section class="categories" aria-labelledby="categories-heading">
+    <section class="categories" aria-labelledby="categories-heading" data-reveal>
       <div class="container ev-container">
         <div class="ev-section-head">
           <div class="ev-section-head__text">
@@ -180,11 +178,11 @@
             </div>
           </a>
 
-          <a class="category-tile" href="properties.html?type=rowhouse">
-            <img src="assets/images/categories/rowhouses.webp" alt="" width="800" height="1000" loading="lazy" decoding="async">
+          <a class="category-tile" href="properties.html?type=independent%20house">
+            <img src="assets/images/properties/hillside-terrace-home-01.webp" alt="" width="1200" height="900" loading="lazy" decoding="async">
             <div class="category-tile__label">
               <div>
-                <h3 class="category-tile__title">Row houses</h3>
+                <h3 class="category-tile__title">Independent houses</h3>
                 <p class="category-tile__meta">Neighbourhood living, with a front door</p>
               </div>
               <span class="category-tile__arrow" aria-hidden="true">
@@ -199,9 +197,9 @@
     </section>
 
     <!-- Introduction ---------------------------------------------------------->
-    <section class="intro" aria-labelledby="intro-heading">
+    <section class="intro" aria-labelledby="intro-heading" data-reveal>
       <div class="container ev-container">
-        <div class="row align-items-center g-4 gx-lg-5">
+        <div class="row align-items-start g-4 gx-lg-5">
           <div class="col-lg-5">
             <figure class="intro__figure">
               <img class="intro__image"
@@ -298,7 +296,7 @@
     </section>
 
     <!-- Testimonials ---------------------------------------------------------->
-    <section class="voices" aria-labelledby="voices-heading">
+    <section class="voices" aria-labelledby="voices-heading" data-reveal>
       <div class="container ev-container">
         <div class="ev-section-head">
           <div class="ev-section-head__text">
@@ -353,13 +351,13 @@
     </section>
 
     <!-- Closing call to action ------------------------------------------------>
-    <section class="cta-band" aria-labelledby="cta-heading">
+    <section class="cta-band" aria-labelledby="cta-heading" data-reveal>
       <div class="container ev-container">
         <div class="cta-band__inner">
           <div class="cta-band__copy">
             <p class="ev-eyebrow">Next step</p>
             <h2 id="cta-heading">Ready to see what is available?</h2>
-            <p>Browse the current collection of apartments, villas and row houses, each with the details you need before a visit.</p>
+            <p>Browse the current collection of apartments, villas and independent houses, each with the details you need before a visit.</p>
           </div>
           <a class="btn btn-on-dark" href="properties.html">Explore properties</a>
         </div>
@@ -372,8 +370,7 @@
       <div class="row gy-5">
         <div class="col-lg-4">
           <a class="site-footer__brand" href="index.html">
-            <img src="assets/images/brand/favicon.svg" alt="" width="32" height="32" aria-hidden="true">
-            <span class="site-footer__brand-name">EstateVista</span>
+            <img class="site-footer__wordmark" src="/assets/images/brand/estatevista-wordmark.svg" alt="EstateVista" width="1063" height="266">
           </a>
           <p class="site-footer__about">A fictional property discovery project exploring how residential listings can be presented with clarity, restraint and good photography.</p>
           <p class="site-footer__note">Demonstration site. No listing, price, person or contact detail on this site is real.</p>
@@ -396,7 +393,7 @@
           <ul class="site-footer__links">
             <li><a href="properties.html?type=apartment">Apartments</a></li>
             <li><a href="properties.html?type=villa">Villas</a></li>
-            <li><a href="properties.html?type=rowhouse">Row houses</a></li>
+            <li><a href="properties.html?type=independent%20house">Independent houses</a></li>
             <li><a href="properties.html">All properties</a></li>
           </ul>
         </div>
