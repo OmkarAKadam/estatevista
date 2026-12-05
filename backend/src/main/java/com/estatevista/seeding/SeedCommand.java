@@ -1,6 +1,8 @@
 package com.estatevista.seeding;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.estatevista.EstateVistaApplication;
 
@@ -12,10 +14,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 /**
  * Explicit, non-web command entry point for the data seeders.
  *
- * <p>Seeding never runs during normal application startup. Flyway is disabled
- * for this command because the command must be able to operate on a database
- * whose history is intentionally not repaired by the seeder; the read-only
- * {@link SeedSchemaValidator} verifies the schema instead.</p>
+ * <p>The command validates the existing schema and Flyway history without migrating it.</p>
  */
 public final class SeedCommand {
 
@@ -65,16 +64,19 @@ public final class SeedCommand {
         application.setWebApplicationType(WebApplicationType.NONE);
         application.setBannerMode(Banner.Mode.OFF);
 
-        int exitCode = 0;
-        try (ConfigurableApplicationContext context = application.run(
+        List<String> startup = new ArrayList<>(List.of(
                 "--spring.main.web-application-type=none",
                 "--spring.flyway.enabled=false",
-                "--spring.jpa.hibernate.ddl-auto=none")) {
-            System.out.println(
-                    "Flyway migration and validation are disabled for this command; "
-                            + "the seeder validates the existing schema read-only.");
+                "--spring.jpa.hibernate.ddl-auto=none",
+                "--app.image-cleanup.enabled=false"));
+        if (arguments.dryRun()) {
+            startup.add("--spring.datasource.hikari.read-only=true");
+        }
+
+        int exitCode = 0;
+        try (ConfigurableApplicationContext context = application.run(startup.toArray(String[]::new))) {
             DataSeedService service = context.getBean(DataSeedService.class);
-            SeedSummary summary = service.run(options);
+            SeedSummary summary = service.run(options, arguments.refresh());
             System.out.print(summary.toConsole());
             if (summary.hasBlockers()) {
                 exitCode = 3;

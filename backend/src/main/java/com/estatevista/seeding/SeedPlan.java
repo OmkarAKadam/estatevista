@@ -1,13 +1,10 @@
 package com.estatevista.seeding;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * Deterministic property plan shared by the demo and full seeders.
@@ -26,16 +23,6 @@ public final class SeedPlan {
 
     public static final String CATEGORY_RESIDENTIAL = "RESIDENTIAL";
     public static final String CATEGORY_COMMERCIAL = "COMMERCIAL";
-
-    private static final List<UUID> AMENITIES = List.of(
-            UUID.fromString("00000000-0000-0000-0000-000000003001"),
-            UUID.fromString("00000000-0000-0000-0000-000000003002"),
-            UUID.fromString("00000000-0000-0000-0000-000000003003"),
-            UUID.fromString("00000000-0000-0000-0000-000000003004"),
-            UUID.fromString("00000000-0000-0000-0000-000000003005"),
-            UUID.fromString("00000000-0000-0000-0000-000000003006"),
-            UUID.fromString("00000000-0000-0000-0000-000000003007"),
-            UUID.fromString("00000000-0000-0000-0000-000000003008"));
 
     private static final List<Slot> DEMO_SLOTS = List.of(
             new Slot(CATEGORY_RESIDENTIAL, "Apartment", 10),
@@ -63,17 +50,9 @@ public final class SeedPlan {
             new Slot(CATEGORY_COMMERCIAL, "Warehouse", 2),
             new Slot(CATEGORY_COMMERCIAL, "Commercial Plot", 1));
 
-    private static final List<City> CITIES = List.of(
-            new City("Mumbai", "Maharashtra", 19.0760, 72.8777),
-            new City("Pune", "Maharashtra", 18.5204, 73.8567),
-            new City("Bengaluru", "Karnataka", 12.9716, 77.5946),
-            new City("Hyderabad", "Telangana", 17.3850, 78.4867),
-            new City("Chennai", "Tamil Nadu", 13.0827, 80.2707),
-            new City("New Delhi", "Delhi", 28.6139, 77.2090),
-            new City("Gurugram", "Haryana", 28.4595, 77.0266),
-            new City("Noida", "Uttar Pradesh", 28.5355, 77.3910),
-            new City("Ahmedabad", "Gujarat", 23.0225, 72.5714),
-            new City("Jaipur", "Rajasthan", 26.9124, 75.7873));
+    private static final List<String> LEGACY_CITIES = List.of(
+            "Mumbai", "Pune", "Bengaluru", "Hyderabad", "Chennai",
+            "New Delhi", "Gurugram", "Noida", "Ahmedabad", "Jaipur");
 
     private final SeedMode mode;
     private final int requestedCount;
@@ -112,7 +91,10 @@ public final class SeedPlan {
 
         List<PropertySpec> properties = new ArrayList<>(requestedCount);
         for (int index = 0; index < slots.size(); index++) {
-            properties.add(toSpec(index, slots.get(index), index < publishedTarget));
+            Slot slot = slots.get(index);
+            int catalogueIndex = index % base.size();
+            properties.add(SeedCatalogue.property(
+                    index, catalogueIndex, slot.category(), slot.subtype(), index < publishedTarget));
         }
         return new SeedPlan(mode, requestedCount, publishedTarget, properties);
     }
@@ -163,7 +145,7 @@ public final class SeedPlan {
      * never invents extra buyer accounts to reach a higher target.
      */
     public static int maxConversations(int requested, int publishedPropertyCount) {
-        return Math.max(0, Math.min(requested, Math.min(3, publishedPropertyCount)));
+        return Math.max(0, Math.min(requested, publishedPropertyCount));
     }
 
     private static List<Slot> fullSlots() {
@@ -182,61 +164,12 @@ public final class SeedPlan {
         return slots;
     }
 
-    private static PropertySpec toSpec(int index, Slot slot, boolean publishTarget) {
-        City city = CITIES.get(index % CITIES.size());
-        boolean rent = index % 4 == 0;
-        boolean residential = CATEGORY_RESIDENTIAL.equals(slot.category());
-        BigDecimal price = residential
-                ? (rent
-                        ? BigDecimal.valueOf(25_000L + index * 500L)
-                        : BigDecimal.valueOf(5_000_000L + index * 250_000L))
-                : (rent
-                        ? BigDecimal.valueOf(75_000L + index * 1_000L)
-                        : BigDecimal.valueOf(12_000_000L + index * 500_000L));
-        BigDecimal area = BigDecimal.valueOf(
-                residential ? 700L + (index % 30) * 50L : 1_000L + (index % 30) * 100L);
-        BigDecimal latitude = BigDecimal.valueOf(
-                city.latitude() + (index % 100) * 0.0001).setScale(7, RoundingMode.HALF_UP);
-        BigDecimal longitude = BigDecimal.valueOf(
-                city.longitude() + (index % 100) * 0.0001).setScale(7, RoundingMode.HALF_UP);
-        String locality = city.name() + " Locality " + (index % 12 + 1);
-        String title = "Seed " + slot.subtype() + " in " + city.name() + " #" + (index + 1);
-        String slug = "seed-" + (index + 1) + "-" + slugify(slot.subtype())
-                + "-" + slugify(city.name());
-        String description = "Seeded " + slot.category().toLowerCase(Locale.ROOT) + " "
-                + slot.subtype() + " listing in " + city.name() + ", " + city.state()
-                + ". Generated by the EstateVista " + (residential ? "residential" : "commercial")
-                + " seed plan; safe to rerun.";
-        List<UUID> amenityIds = List.of(
-                AMENITIES.get(index % AMENITIES.size()),
-                AMENITIES.get((index + 2) % AMENITIES.size()),
-                AMENITIES.get((index + 5) % AMENITIES.size()));
-
-        return new PropertySpec(
-                index,
-                slot.category(),
-                slot.subtype(),
-                rent ? "RENT" : "SALE",
-                title,
-                slug,
-                description,
-                city.name(),
-                city.state(),
-                "India",
-                locality,
-                (index + 1) + " Seed Avenue, " + locality,
-                String.format(Locale.ROOT, "%06d", 400_001 + index),
-                latitude,
-                longitude,
-                price,
-                "INR",
-                area,
-                "sqft",
-                publishTarget,
-                amenityIds);
+    static String legacySlug(PropertySpec spec) {
+        return "seed-" + (spec.index() + 1) + "-" + slugify(spec.subtype())
+                + "-" + slugify(LEGACY_CITIES.get(spec.index() % LEGACY_CITIES.size()));
     }
 
-    private static String slugify(String value) {
+    static String slugify(String value) {
         return value.toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "-")
                 .replaceAll("(^-|-$)", "");
@@ -245,6 +178,4 @@ public final class SeedPlan {
     private record Slot(String category, String subtype, int count) {
     }
 
-    private record City(String name, String state, double latitude, double longitude) {
-    }
 }

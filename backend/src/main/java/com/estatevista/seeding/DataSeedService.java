@@ -1,7 +1,5 @@
 package com.estatevista.seeding;
 
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -11,11 +9,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.sql.DataSource;
 
 import com.estatevista.admin.service.OwnerAuthorizationService;
 import com.estatevista.notification.event.NotificationContract;
@@ -48,11 +44,8 @@ public class DataSeedService {
 
     private static final String[] INQUIRY_STATUSES =
             {"NEW", "IN_PROGRESS", "RESOLVED", "CLOSED"};
-    private static final String[] FURNISHING_STATUSES =
-            {"UNFURNISHED", "SEMI_FURNISHED", "FURNISHED"};
 
     private final NamedParameterJdbcTemplate jdbc;
-    private final DataSource dataSource;
     private final Environment environment;
     private final SeedSchemaValidator schemaValidator;
     private final SeedImageWriter imageWriter;
@@ -62,7 +55,6 @@ public class DataSeedService {
 
     public DataSeedService(
             NamedParameterJdbcTemplate jdbc,
-            DataSource dataSource,
             Environment environment,
             SeedSchemaValidator schemaValidator,
             SeedImageWriter imageWriter,
@@ -70,7 +62,6 @@ public class DataSeedService {
             OwnerAuthorizationService ownerAuthorizationService,
             UserRepository userRepository) {
         this.jdbc = jdbc;
-        this.dataSource = dataSource;
         this.environment = environment;
         this.schemaValidator = schemaValidator;
         this.imageWriter = imageWriter;
@@ -81,27 +72,262 @@ public class DataSeedService {
 
     @Transactional
     public SeedSummary run(SeedOptions options) {
+        return run(options, false);
+    }
+
+    @Transactional
+    public SeedSummary run(SeedOptions options, boolean refresh) {
         long started = System.currentTimeMillis();
         String catalog = currentCatalog();
-        options.validate(environment, catalog);
+        options.validate(environment, catalog, refresh);
         schemaValidator.validate();
 
         SeedPlan plan = SeedPlan.of(options.mode(), options.propertyCount());
-        return options.dryRun()
-                ? dryRun(options, plan, catalog, started)
+        if (!options.dryRun()) {
+            jdbc.query("select pg_advisory_xact_lock(1458931628)", Map.of(),
+                    (RowCallbackHandler) ignored -> { });
+        }
+        if (refresh) {
+            return refresh(options, plan, catalog, started);
+        }
+        return options.dryRun() ? dryRun(options, plan, catalog, started)
                 : apply(options, plan, catalog, started);
+    }
+
+    private SeedSummary refresh(SeedOptions options, SeedPlan plan, String catalog, long started) {
+        RunState state = new RunState();
+        SeedRefreshChanges changes = new SeedRefreshChanges(jdbc, options.dryRun());
+        refreshAccount(changes, state, "admin", ADMIN_EMAIL, SeedInteractions.ADMIN_FIRST, SeedInteractions.ADMIN_LAST);
+        refreshAccount(changes, state, "agent", AGENT_EMAIL, SeedInteractions.AGENT_FIRST, SeedInteractions.AGENT_LAST);
+        refreshAccount(changes, state, "buyer", BUYER_EMAIL, SeedInteractions.BUYER_FIRST, SeedInteractions.BUYER_LAST);
+        Map<String, UUID> agentProfile = Map.of("id", SeedIds.agentProfile(), "agent", SeedIds.account("agent"));
+        Map<String, String> profileContent = new LinkedHashMap<>();
+        profileContent.put("agency_name", SeedInteractions.AGENCY);
+        profileContent.put("bio", SeedInteractions.BIO);
+        if (count("""
+                select count(*) from agent_profiles
+                where id = :id and user_id = :agent and license_number = 'SEED-AGENT-001'
+                """, agentProfile) > 0) {
+            profileContent.put("license_number", "DEMO-ONLY");
+        }
+        changes.set("agent_profiles", "id = :id and user_id = :agent", agentProfile, profileContent);
+
+        References references = loadReferences();
+        Map<UUID, PropertySpec> properties = new LinkedHashMap<>();
+        List<String> examples = new ArrayList<>();
+        for (PropertySpec spec : plan.properties()) {
+            UUID id = SeedIds.property(spec.index());
+            List<Map<String, Object>> rows = jdbc.queryForList("""
+                    select id, title, slug, status, created_by, category_id, subtype_id
+                    from properties where id = :id
+                    """ + (options.dryRun() ? "" : " for update"), Map.of("id", id));
+            if (rows.isEmpty()) {
+                continue;
+            }
+            Map<String, Object> row = rows.getFirst();
+            requireSeedProperty(row, spec, references);
+            requireAvailableSlug(id, spec);
+            properties.put(id, spec);
+            state.propertiesReused++;
+            if ("PUBLISHED".equals(row.get("status"))) {
+                state.publishedActual++;
+            } else if ("DRAFT".equals(row.get("status"))) {
+                state.draftsActual++;
+            }
+            if (changes.set("properties", "id = :id", Map.of("id", id), propertyContent(spec))
+                    && examples.size() < 3 && !spec.title().equals(row.get("title"))) {
+                examples.add(row.get("title") + " -> " + spec.title());
+            }
+            changes.set(detailTable(spec.details().bedrooms() != null),
+                    "property_id = :id", Map.of("id", id), detailValues(spec));
+            if (SeedPlan.legacySlug(spec).equals(row.get("slug"))) {
+                // These three join keys were assigned by the original property plan.
+                for (int offset : List.of(0, 2, 5)) {
+                    UUID amenity = SeedCatalogue.amenity((spec.index() + offset) % 8 + 1);
+                    if (!spec.amenityIds().contains(amenity)) {
+                        changes.removeAmenity(Map.of("property", id, "amenity", amenity));
+                    }
+                }
+            }
+            for (UUID amenity : spec.amenityIds()) {
+                if (!references.amenities().contains(amenity)) {
+                    throw new IllegalStateException("Seed amenity reference is missing: " + amenity);
+                }
+                changes.addAmenity(Map.of("property", id, "amenity", amenity));
+            }
+            for (int i = 0; i < SeedImageWriter.MAX_IMAGES_PER_PROPERTY; i++) {
+                changes.set("property_images", "id = :id and property_id = :property",
+                        Map.of("id", SeedIds.propertyImageRow(id, i), "property", id),
+                        Map.of("alt_text", SeedImageWriter.altText(spec.title(), i)));
+            }
+        }
+        if (options.interactions() && !properties.isEmpty()) {
+            refreshInteractions(options, changes, properties);
+        }
+        state.warnings.add("Content refresh for existing rows only.");
+        state.warnings.addAll(changes.report());
+        state.warnings.addAll(examples);
+        return summary(options, plan, catalog, state, started);
+    }
+
+    private void refreshAccount(SeedRefreshChanges changes, RunState state,
+            String role, String email, String first, String last) {
+        UUID id = SeedIds.account(role);
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select u.email, r.name from users u join roles r on r.id = u.role_id where u.id = :id
+                """, Map.of("id", id));
+        if (rows.isEmpty()) {
+            if (count("select count(*) from users where lower(email) = :email", Map.of("email", email)) > 0) {
+                throw new IllegalStateException("Cannot verify seeded account ID for " + email);
+            }
+            return;
+        }
+        Map<String, Object> row = rows.getFirst();
+        String expectedRole = role.toUpperCase(Locale.ROOT);
+        if (!email.equalsIgnoreCase((String) row.get("email")) || !expectedRole.equals(row.get("name"))) {
+            throw new IllegalStateException("Cannot verify seeded account identity for " + id);
+        }
+        state.accountsReused++;
+        changes.set("users", "id = :id and lower(email) = :email and role_id = :role",
+                Map.of("id", id, "email", email, "role", roleId(expectedRole)),
+                Map.of("first_name", first, "last_name", last));
+    }
+
+    private static Map<String, Object> propertyContent(PropertySpec spec) {
+        Map<String, Object> content = new LinkedHashMap<>();
+        content.put("title", spec.title());
+        content.put("slug", spec.slug());
+        content.put("description", spec.description());
+        content.put("listing_type", spec.listingType());
+        content.put("price", spec.price());
+        content.put("currency_code", spec.currencyCode());
+        content.put("area_value", spec.areaValue());
+        content.put("area_unit", spec.areaUnit());
+        content.put("address_line", spec.addressLine());
+        content.put("locality", spec.locality());
+        content.put("city", spec.city());
+        content.put("state", spec.state());
+        content.put("country", spec.country());
+        content.put("postal_code", spec.postalCode());
+        content.put("latitude", spec.latitude());
+        content.put("longitude", spec.longitude());
+        return content;
+    }
+
+    private static void requireSeedProperty(Map<String, Object> row, PropertySpec spec, References references) {
+        if (!SeedIds.account("admin").equals(row.get("created_by"))
+                || !categoryId(references, spec.category()).equals(row.get("category_id"))
+                || !subtypeId(references, spec).equals(row.get("subtype_id"))) {
+            throw new IllegalStateException("Cannot verify seeded property creator and subtype for " + row.get("id"));
+        }
+    }
+
+    private void refreshInteractions(SeedOptions options, SeedRefreshChanges changes, Map<UUID, PropertySpec> properties) {
+        UUID buyer = SeedIds.account("buyer");
+        UUID agent = SeedIds.account("agent");
+        Map<String, Object> scope = Map.of("buyer", buyer, "agent", agent, "properties", properties.keySet());
+        Map<UUID, Integer> inquiryIds = seedIndexes(options.inquiryCount(), SeedIds::inquiry);
+        jdbc.query("""
+                select id, property_id from inquiries
+                where buyer_id = :buyer and property_id in (:properties)
+                """, scope, (RowCallbackHandler) row -> {
+                    UUID id = row.getObject("id", UUID.class);
+                    Integer index = inquiryIds.get(id);
+                    if (index != null) {
+                        UUID property = row.getObject("property_id", UUID.class);
+                        SeedInteractions.Note note = SeedInteractions.inquiry(properties.get(property), index);
+                        changes.set("inquiries", "id = :id and buyer_id = :buyer and property_id = :property",
+                                Map.of("id", id, "buyer", buyer, "property", property),
+                                Map.of("subject", note.title(), "message", note.body()));
+                    }
+                });
+
+        Map<UUID, Integer> messageIds = seedIndexes(options.messageCount(), SeedIds::message);
+        Map<UUID, ThreadTurns> turnsByConversation = new HashMap<>();
+        Map<UUID, Map<UUID, Instant>> firstMessage = new HashMap<>();
+        jdbc.query("""
+                select m.id, m.conversation_id, m.sender_id, m.idempotency_key, m.sent_at,
+                       m.edited_at, m.deleted_at, c.property_id
+                from messages m join conversations c on c.id = m.conversation_id
+                where c.buyer_id = :buyer and c.property_id in (:properties)
+                  and m.sender_id in (:buyer, :agent) and m.message_type = 'TEXT'
+                order by m.sent_at, m.id
+                """, scope, (RowCallbackHandler) row -> {
+                    UUID id = row.getObject("id", UUID.class);
+                    Integer index = messageIds.get(id);
+                    if (index == null) {
+                        return;
+                    }
+                    UUID key = SeedIds.messageKey(index);
+                    if (!key.equals(row.getObject("idempotency_key", UUID.class))) {
+                        throw new IllegalStateException("Cannot verify seeded message idempotency key for " + id);
+                    }
+                    UUID conversation = row.getObject("conversation_id", UUID.class);
+                    UUID sender = row.getObject("sender_id", UUID.class);
+                    ThreadTurns turns = turnsByConversation.computeIfAbsent(conversation, ignored -> new ThreadTurns());
+                    boolean fromBuyer = buyer.equals(sender);
+                    PropertySpec spec = properties.get(row.getObject("property_id", UUID.class));
+                    String content = turns.nextMessage(spec, fromBuyer);
+                    turns.record(fromBuyer);
+                    if (row.getTimestamp("deleted_at") != null) {
+                        return;
+                    }
+                    firstMessage.computeIfAbsent(conversation, ignored -> new HashMap<>())
+                            .putIfAbsent(sender, row.getTimestamp("sent_at").toInstant());
+                    if (row.getTimestamp("edited_at") == null) {
+                        changes.set("messages", """
+                                id = :id and idempotency_key = :key and conversation_id = :conversation
+                                and sender_id = :sender and edited_at is null and deleted_at is null
+                                """, Map.of("id", id, "key", key, "conversation", conversation, "sender", sender),
+                                Map.of("content", content));
+                    }
+                });
+
+        Set<UUID> notificationIds = seedIndexes(options.notificationCount(), SeedIds::notification).keySet();
+        jdbc.query("""
+                select n.id, n.resource_id, n.recipient_id, n.created_at, c.property_id
+                from notifications n join conversations c on c.id = n.resource_id
+                where n.resource_type = 'CONVERSATION' and n.type = 'NEW_MESSAGE'
+                  and n.recipient_id in (:buyer, :agent) and c.buyer_id = :buyer
+                  and c.property_id in (:properties)
+                """, scope, (RowCallbackHandler) row -> {
+                    UUID id = row.getObject("id", UUID.class);
+                    if (!notificationIds.contains(id)) {
+                        return;
+                    }
+                    UUID recipient = row.getObject("recipient_id", UUID.class);
+                    UUID conversation = row.getObject("resource_id", UUID.class);
+                    boolean toBuyer = buyer.equals(recipient);
+                    PropertySpec spec = properties.get(row.getObject("property_id", UUID.class));
+                    Instant messageAt = firstMessage.getOrDefault(conversation, Map.of()).get(toBuyer ? agent : buyer);
+                    SeedInteractions.Note note = messageAt != null
+                            && !messageAt.isAfter(row.getTimestamp("created_at").toInstant())
+                            ? SeedInteractions.notification(spec, toBuyer)
+                            : new SeedInteractions.Note("Property conversation", "Conversation about " + spec.title() + ".");
+                    changes.set("notifications", "id = :id and recipient_id = :recipient and resource_id = :conversation",
+                            Map.of("id", id, "recipient", recipient, "conversation", conversation),
+                            Map.of("title", note.title(), "body", note.body()));
+                });
+    }
+
+    private static Map<UUID, Integer> seedIndexes(int count, java.util.function.IntFunction<UUID> identity) {
+        Map<UUID, Integer> indexes = new HashMap<>();
+        for (int i = 0; i < count; i++) {
+            indexes.put(identity.apply(i), i);
+        }
+        return indexes;
     }
 
     private SeedSummary apply(
             SeedOptions options, SeedPlan plan, String catalog, long started) {
         RunState state = new RunState();
         if (options.images()) {
-            if (!imageWriter.storageAvailable()) {
+            List<PropertySpec> uploads = pendingImageUploads(plan);
+            if (!uploads.isEmpty() && !imageWriter.storageAvailable()) {
                 throw new IllegalStateException(
-                        "Image seeding was requested but no ImageStorage adapter is configured. "
-                                + "Set CLOUDINARY_ENABLED=true with credentials or omit --images.");
+                        "Image uploads are required but no ImageStorage adapter is configured.");
             }
-            List<String> missing = missingImageDirectories(options, plan);
+            List<String> missing = missingImageDirectories(options, uploads);
             if (!missing.isEmpty()) {
                 throw new IllegalStateException(
                         "Missing licensed seed image directories (at least 3 files each) for: "
@@ -110,9 +336,7 @@ public class DataSeedService {
             }
         } else {
             state.warnings.add(
-                    "Image seeding is disabled. Properties that target publication remain DRAFT, "
-                            + "so the published target cannot be met. Enable --images with licensed "
-                            + "files and a configured ImageStorage to publish properties.");
+                    "Image seeding is disabled. New properties remain DRAFT until publication with --images.");
         }
 
         SeedAccounts accounts = seedAccounts(options, state);
@@ -129,7 +353,8 @@ public class DataSeedService {
                     .filter(property -> "PUBLISHED".equals(property.status()))
                     .toList();
             state.publishedActual = published.size();
-            state.draftsActual = properties.size() - published.size();
+            state.draftsActual = (int) properties.values().stream()
+                    .filter(row -> "DRAFT".equals(row.status())).count();
 
             if (options.interactions()) {
                 if (published.isEmpty()) {
@@ -142,8 +367,7 @@ public class DataSeedService {
                     seedInquiries(options, published, accounts, state);
                     List<ConversationRow> conversations =
                             seedConversations(options, published, accounts, state);
-                    seedMessages(options, conversations, accounts, state);
-                    seedNotifications(options, conversations, accounts, state);
+                    seedMessagesAndNotifications(options, conversations, accounts, state);
                 }
             } else {
                 state.warnings.add("Interactions disabled by --no-interactions.");
@@ -163,25 +387,20 @@ public class DataSeedService {
         RunState state = new RunState();
         state.warnings.add("Dry run: counts are projected; no rows were written.");
 
-        boolean imageReady = false;
+        boolean imageReady = options.images();
         if (options.images()) {
-            if (!imageWriter.storageAvailable()) {
-                state.blockers.add(
-                        "No ImageStorage adapter is configured; publication cannot be simulated.");
+            List<PropertySpec> uploads = pendingImageUploads(plan);
+            if (!uploads.isEmpty() && !imageWriter.storageAvailable()) {
+                state.blockers.add("Image uploads are required but no ImageStorage adapter is configured.");
             } else {
-                List<String> missing = missingImageDirectories(options, plan);
+                List<String> missing = missingImageDirectories(options, uploads);
                 if (!missing.isEmpty()) {
-                    state.blockers.add(
-                            "Missing licensed seed image directories (at least 3 files each) for: "
-                                    + missing);
-                } else {
-                    imageReady = true;
+                    state.blockers.add("Missing licensed seed image directories (at least 3 files each) for: " + missing);
                 }
             }
+            imageReady = state.blockers.isEmpty();
         } else {
-            state.warnings.add(
-                    "Image seeding is disabled. A real run would leave every property DRAFT, "
-                            + "so the published target cannot be met.");
+            state.warnings.add("Image seeding is disabled. New properties would remain DRAFT.");
         }
 
         List<UUID> accountIds = List.of(
@@ -198,17 +417,28 @@ public class DataSeedService {
         long existingProperties = countByIds("properties", propertyIds);
         state.propertiesReused = (int) existingProperties;
         state.propertiesCreated = plan.properties().size() - state.propertiesReused;
-        state.publishedActual = imageReady ? plan.publishedTarget() : 0;
-        state.draftsActual = plan.properties().size() - state.publishedActual;
+        boolean canPublish = imageReady;
+        Set<UUID> publishedIds = new HashSet<>(jdbc.queryForList("""
+                select id from properties where id in (:ids) and status = 'PUBLISHED'
+                """, Map.of("ids", propertyIds), UUID.class));
+        Set<UUID> archivedIds = new HashSet<>(jdbc.queryForList("""
+                select id from properties where id in (:ids) and status = 'ARCHIVED'
+                """, Map.of("ids", propertyIds), UUID.class));
+        state.publishedActual = (int) plan.properties().stream().filter(spec -> {
+            UUID id = SeedIds.property(spec.index());
+            return publishedIds.contains(id) || (canPublish && spec.publishTarget() && !archivedIds.contains(id));
+        }).count();
+        state.draftsActual = plan.properties().size() - state.publishedActual - archivedIds.size();
 
-        if (imageReady && options.interactions()) {
-            state.favoritesCreated = options.favoriteCount();
+        if (state.publishedActual > 0 && options.interactions()) {
+            state.favoritesCreated = Math.min(options.favoriteCount(), state.publishedActual);
             state.inquiriesCreated = options.inquiryCount();
             int conversations = SeedPlan.maxConversations(
-                    options.conversationCount(), plan.publishedTarget());
+                    options.conversationCount(), state.publishedActual);
             state.conversationsCreated = conversations;
             state.messagesCreated = conversations == 0 ? 0 : options.messageCount();
-            state.notificationsCreated = conversations == 0 ? 0 : options.notificationCount();
+            state.notificationsCreated = conversations == 0 ? 0
+                    : Math.min(options.notificationCount(), options.messageCount());
         }
 
         return summary(options, plan, catalog, state, started);
@@ -220,13 +450,13 @@ public class DataSeedService {
         UUID buyerRole = roleId("BUYER");
 
         AccountRow admin = ensureAccount(
-                SeedIds.account("admin"), ADMIN_EMAIL, "Seed", "Administrator",
+                SeedIds.account("admin"), ADMIN_EMAIL, SeedInteractions.ADMIN_FIRST, SeedInteractions.ADMIN_LAST,
                 adminRole, options.adminPassword(), state);
         AccountRow agent = ensureAccount(
-                SeedIds.account("agent"), AGENT_EMAIL, "Seed", "Agent",
+                SeedIds.account("agent"), AGENT_EMAIL, SeedInteractions.AGENT_FIRST, SeedInteractions.AGENT_LAST,
                 agentRole, options.agentPassword(), state);
         AccountRow buyer = ensureAccount(
-                SeedIds.account("buyer"), BUYER_EMAIL, "Seed", "Buyer",
+                SeedIds.account("buyer"), BUYER_EMAIL, SeedInteractions.BUYER_FIRST, SeedInteractions.BUYER_LAST,
                 buyerRole, options.buyerPassword(), state);
 
         ensureAgentProfile(agent.id());
@@ -329,9 +559,9 @@ public class DataSeedService {
                 new MapSqlParameterSource()
                         .addValue("id", SeedIds.agentProfile())
                         .addValue("userId", agentId)
-                        .addValue("agency", "EstateVista Seed Realty")
-                        .addValue("license", "SEED-AGENT-001")
-                        .addValue("bio", "Seeded demonstration agent profile.")
+                        .addValue("agency", SeedInteractions.AGENCY)
+                        .addValue("license", "DEMO-ONLY")
+                        .addValue("bio", SeedInteractions.BIO)
                         .addValue("now", now));
     }
 
@@ -382,77 +612,45 @@ public class DataSeedService {
             List<StoredImage> uploaded) {
         UUID id = SeedIds.property(spec.index());
         List<Map<String, Object>> byId = jdbc.queryForList(
-                "select id, slug, status from properties where id = :id",
+                "select id, slug, status, created_by, category_id, subtype_id from properties where id = :id",
                 Map.of("id", id));
-        List<Map<String, Object>> bySlug = jdbc.queryForList(
-                "select id from properties where slug = :slug",
-                Map.of("slug", spec.slug()));
-
+        requireAvailableSlug(id, spec);
         String status;
-        if (!bySlug.isEmpty() && !bySlug.get(0).get("id").equals(id)) {
-            throw new IllegalStateException(
-                    "Seed property slug is already owned by a different row: " + spec.slug());
-        }
         if (!byId.isEmpty()) {
             Map<String, Object> row = byId.get(0);
-            String slug = (String) row.get("slug");
-            if (slug == null || !slug.startsWith("seed-")) {
-                throw new IllegalStateException(
-                        "Seed property ID is already used by a non-seed row: " + id);
-            }
+            requireSeedProperty(row, spec, references);
             status = (String) row.get("status");
             state.propertiesReused++;
         } else {
-            Timestamp now = Timestamp.from(Instant.now());
-            jdbc.update("""
-                    insert into properties
-                        (id, title, slug, description, category_id, subtype_id, listing_type,
-                         price, currency_code, area_value, area_unit, address_line, locality,
-                         city, state, country, postal_code, latitude, longitude, status,
-                         primary_agent_id, created_by, updated_by, published_at,
-                         created_at, updated_at, archived_at)
-                    values
-                        (:id, :title, :slug, :description, :categoryId, :subtypeId, :listingType,
-                         :price, :currencyCode, :areaValue, :areaUnit, :addressLine, :locality,
-                         :city, :state, :country, :postalCode, :latitude, :longitude, 'DRAFT',
-                         :agentId, :adminId, :adminId, null, :now, :now, null)
-                    """,
-                    new MapSqlParameterSource()
-                            .addValue("id", id)
-                            .addValue("title", spec.title())
-                            .addValue("slug", spec.slug())
-                            .addValue("description", spec.description())
-                            .addValue("categoryId", categoryId(references, spec.category()))
-                            .addValue("subtypeId", subtypeId(references, spec))
-                            .addValue("listingType", spec.listingType())
-                            .addValue("price", spec.price())
-                            .addValue("currencyCode", spec.currencyCode())
-                            .addValue("areaValue", spec.areaValue())
-                            .addValue("areaUnit", spec.areaUnit())
-                            .addValue("addressLine", spec.addressLine())
-                            .addValue("locality", spec.locality())
-                            .addValue("city", spec.city())
-                            .addValue("state", spec.state())
-                            .addValue("country", spec.country())
-                            .addValue("postalCode", spec.postalCode())
-                            .addValue("latitude", spec.latitude())
-                            .addValue("longitude", spec.longitude())
-                            .addValue("agentId", accounts.agentId())
-                            .addValue("adminId", accounts.adminId())
-                            .addValue("now", now));
+            Map<String, Object> content = propertyContent(spec);
+            content.put("id", id);
+            content.put("category_id", categoryId(references, spec.category()));
+            content.put("subtype_id", subtypeId(references, spec));
+            content.put("primary_agent_id", accounts.agentId());
+            content.put("created_by", accounts.adminId());
+            content.put("updated_by", accounts.adminId());
+            Timestamp created = Timestamp.from(seedPublicationTime(spec).minusSeconds(3600));
+            content.put("created_at", created);
+            content.put("updated_at", created);
+            String columns = String.join(", ", content.keySet());
+            String values = ":" + String.join(", :", content.keySet());
+            jdbc.update("insert into properties (" + columns + ", status) values (" + values + ", 'DRAFT')",
+                    content);
             status = "DRAFT";
             state.propertiesCreated++;
         }
 
-        ensureDetails(spec, id);
-        ensureAmenities(spec, id, references);
+        if (byId.isEmpty()) {
+            ensureDetails(spec, id);
+            ensureAmenities(spec, id, references);
+        }
 
         if (spec.publishTarget()) {
             if ("PUBLISHED".equals(status)) {
-                return new PropertyRow(id, "PUBLISHED");
+                return new PropertyRow(id, "PUBLISHED", spec);
             }
-            if (!options.images()) {
-                return new PropertyRow(id, "DRAFT");
+            if (!options.images() || !"DRAFT".equals(status)) {
+                return new PropertyRow(id, status, spec);
             }
             long imageCount = count("select count(*) from property_images where property_id = :id",
                     Map.of("id", id));
@@ -471,54 +669,57 @@ public class DataSeedService {
                     new MapSqlParameterSource()
                             .addValue("id", id)
                             .addValue("publishedAt", Timestamp.from(
-                                    Instant.now().minusSeconds(3600L * (spec.index() + 1))))
+                                    seedPublicationTime(spec)))
                             .addValue("adminId", accounts.adminId())
                             .addValue("now", Timestamp.from(Instant.now())));
             status = "PUBLISHED";
         }
-        return new PropertyRow(id, status);
+        return new PropertyRow(id, status, spec);
+    }
+
+    private void requireAvailableSlug(UUID id, PropertySpec spec) {
+        if (count("select count(*) from properties where slug = :slug and id <> :id",
+                Map.of("slug", spec.slug(), "id", id)) > 0) {
+            throw new IllegalStateException("Seed property slug is already owned by a different row: " + spec.slug());
+        }
+    }
+
+    private static Instant seedPublicationTime(PropertySpec spec) {
+        return Instant.now().minusSeconds(3600L * (5 * 24 + spec.index()));
     }
 
     private void ensureDetails(PropertySpec spec, UUID propertyId) {
-        if (SeedPlan.CATEGORY_RESIDENTIAL.equals(spec.category())) {
-            jdbc.update("""
-                    insert into property_residential_details
-                        (property_id, bedrooms, bathrooms, balconies, furnishing_status,
-                         floor_number, total_floors, parking_spaces)
-                    values
-                        (:propertyId, :bedrooms, :bathrooms, :balconies, :furnishing,
-                         :floor, :totalFloors, :parking)
-                    on conflict (property_id) do nothing
-                    """,
-                    new MapSqlParameterSource()
-                            .addValue("propertyId", propertyId)
-                            .addValue("bedrooms", (short) (1 + spec.index() % 4))
-                            .addValue("bathrooms", (short) (1 + spec.index() % 3))
-                            .addValue("balconies", (short) (spec.index() % 2))
-                            .addValue("furnishing",
-                                    FURNISHING_STATUSES[spec.index() % FURNISHING_STATUSES.length])
-                            .addValue("floor", (short) (spec.index() % 10))
-                            .addValue("totalFloors", (short) (5 + spec.index() % 10))
-                            .addValue("parking", (short) (1 + spec.index() % 2)));
+        boolean residential = SeedPlan.CATEGORY_RESIDENTIAL.equals(spec.category());
+        Map<String, Object> details = detailValues(spec);
+        String columns = String.join(", ", details.keySet());
+        String values = ":" + String.join(", :", details.keySet());
+        details.put("property_id", propertyId);
+        jdbc.update("insert into " + detailTable(residential)
+                + " (property_id, " + columns + ") values (:property_id, " + values + ")"
+                + " on conflict (property_id) do nothing", details);
+    }
+
+    private static String detailTable(boolean residential) {
+        return residential ? "property_residential_details" : "property_commercial_details";
+    }
+
+    private static Map<String, Object> detailValues(PropertySpec spec) {
+        PropertySpec.Details detail = spec.details();
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put("floor_number", (short) detail.floor());
+        values.put("total_floors", (short) detail.totalFloors());
+        values.put("parking_spaces", (short) detail.parking());
+        if (detail.bedrooms() != null) {
+            values.put("bedrooms", detail.bedrooms().shortValue());
+            values.put("bathrooms", detail.bathrooms().shortValue());
+            values.put("balconies", detail.balconies().shortValue());
+            values.put("furnishing_status", detail.furnishing());
         } else {
-            jdbc.update("""
-                    insert into property_commercial_details
-                        (property_id, parking_spaces, floor_number, total_floors,
-                         washrooms, power_backup, suitable_for)
-                    values
-                        (:propertyId, :parking, :floor, :totalFloors,
-                         :washrooms, :powerBackup, :suitableFor)
-                    on conflict (property_id) do nothing
-                    """,
-                    new MapSqlParameterSource()
-                            .addValue("propertyId", propertyId)
-                            .addValue("parking", (short) (1 + spec.index() % 3))
-                            .addValue("floor", (short) (spec.index() % 10))
-                            .addValue("totalFloors", (short) (5 + spec.index() % 10))
-                            .addValue("washrooms", (short) (1 + spec.index() % 3))
-                            .addValue("powerBackup", spec.index() % 2 == 0)
-                            .addValue("suitableFor", "Retail, Office, Storage"));
+            values.put("washrooms", detail.washrooms().shortValue());
+            values.put("power_backup", detail.backup());
+            values.put("suitable_for", detail.suitableFor());
         }
+        return values;
     }
 
     private void ensureAmenities(PropertySpec spec, UUID propertyId, References references) {
@@ -632,8 +833,10 @@ public class DataSeedService {
                             + "The active-inquiry uniqueness rule may suppress duplicates.");
         }
         Timestamp now = Timestamp.from(Instant.now());
+        List<PropertyRow> ordered = interactionOrder(published);
         for (int i = 0; i < options.inquiryCount(); i++) {
-            PropertyRow property = published.get(i % published.size());
+            PropertyRow property = ordered.get(i % published.size());
+            SeedInteractions.Note inquiry = SeedInteractions.inquiry(property.spec(), i);
             String status = INQUIRY_STATUSES[i % INQUIRY_STATUSES.length];
             Timestamp resolvedAt = "RESOLVED".equals(status) || "CLOSED".equals(status)
                     ? Timestamp.from(Instant.now().minusSeconds(3600L * (i + 1)))
@@ -644,7 +847,7 @@ public class DataSeedService {
                          status, created_at, updated_at, resolved_at)
                     values
                         (:id, :buyerId, :propertyId, :agentId, :subject, :message,
-                         :status, :now, :now, :resolvedAt)
+                         :status, :createdAt, :now, :resolvedAt)
                     on conflict do nothing
                     """,
                     new MapSqlParameterSource()
@@ -652,9 +855,10 @@ public class DataSeedService {
                             .addValue("buyerId", accounts.buyerId())
                             .addValue("propertyId", property.id())
                             .addValue("agentId", accounts.agentId())
-                            .addValue("subject", "Seeded inquiry #" + (i + 1))
-                            .addValue("message",
-                                    "Seeded inquiry used to exercise buyer and agent views.")
+                            .addValue("subject", inquiry.title())
+                            .addValue("message", inquiry.body())
+                            .addValue("createdAt", Timestamp.from(now.toInstant().minusSeconds(
+                                    86400L + 3600L * i)))
                             .addValue("status", status)
                             .addValue("now", now)
                             .addValue("resolvedAt", resolvedAt));
@@ -662,77 +866,70 @@ public class DataSeedService {
         }
     }
 
-    private List<ConversationRow> seedConversations(
-            SeedOptions options,
-            List<PropertyRow> published,
-            SeedAccounts accounts,
-            RunState state) {
-        int cap = SeedPlan.maxConversations(options.conversationCount(), published.size());
-        List<ConversationRow> conversations = new ArrayList<>();
-        Timestamp now = Timestamp.from(Instant.now());
+    private static List<PropertyRow> interactionOrder(List<PropertyRow> published) {
+        List<Integer> preferred = List.of(0, 1, 25, 3, 30, 5, 26, 10, 36, 38);
+        return published.stream().sorted(java.util.Comparator.comparingInt(row -> {
+            int position = preferred.indexOf(row.spec().index());
+            return position >= 0 ? position : preferred.size() + row.spec().index();
+        })).toList();
+    }
 
+    private List<ConversationRow> seedConversations(
+            SeedOptions options, List<PropertyRow> published, SeedAccounts accounts, RunState state) {
+        int cap = SeedPlan.maxConversations(options.conversationCount(), published.size());
+        List<PropertyRow> candidates = new ArrayList<>(interactionOrder(published));
+        Map<UUID, PropertyRow> byId = new HashMap<>();
+        published.forEach(row -> byId.put(row.id(), row));
+        Map<UUID, Map<String, Object>> existing = new HashMap<>();
+        jdbc.query("select id, property_id, status, assigned_agent_id from conversations where buyer_id = :buyer",
+                Map.of("buyer", accounts.buyerId()), (RowCallbackHandler) row -> {
+                    UUID id = row.getObject("id", UUID.class);
+                    UUID propertyId = row.getObject("property_id", UUID.class);
+                    candidates.remove(byId.get(propertyId));
+                    existing.put(id, Map.of("id", id, "property", propertyId, "status", row.getString("status"),
+                            "agent", row.getObject("assigned_agent_id", UUID.class)));
+                });
+        List<ConversationRow> conversations = new ArrayList<>();
+        Timestamp created = Timestamp.from(Instant.now().minusSeconds(4 * 3600L));
         for (int i = 0; i < cap; i++) {
-            PropertyRow property = published.get(i);
-            List<Map<String, Object>> existing = jdbc.queryForList("""
-                    select id, status from conversations
-                    where buyer_id = :buyerId and property_id = :propertyId
-                    """,
-                    new MapSqlParameterSource()
-                            .addValue("buyerId", accounts.buyerId())
-                            .addValue("propertyId", property.id()));
-            UUID conversationId;
-            if (!existing.isEmpty()) {
-                if (!"ACTIVE".equals(existing.get(0).get("status"))) {
-                    throw new IllegalStateException(
-                            "Seed conversation " + existing.get(0).get("id")
-                                    + " is not ACTIVE; the seeder refuses to append seed messages "
-                                    + "to a conversation that was closed or changed.");
+            UUID id = SeedIds.conversation(i);
+            PropertyRow property;
+            Map<String, Object> current = existing.get(id);
+            if (current != null) {
+                property = byId.get(current.get("property"));
+                if (property == null || !"ACTIVE".equals(current.get("status"))
+                        || !accounts.agentId().equals(current.get("agent"))) {
+                    conversations.add(null);
+                    continue;
                 }
-                conversationId = (UUID) existing.get(0).get("id");
             } else {
-                conversationId = SeedIds.conversation(i);
+                if (candidates.isEmpty()) {
+                    conversations.add(null);
+                    continue;
+                }
+                property = candidates.removeFirst();
                 int inserted = jdbc.update("""
                         insert into conversations
                             (id, buyer_id, property_id, assigned_agent_id, status,
                              created_at, updated_at, closed_at)
-                        values
-                            (:id, :buyerId, :propertyId, :agentId, 'ACTIVE',
-                             :now, :now, null)
+                        values (:id, :buyer, :property, :agent, 'ACTIVE', :created, :created, null)
                         on conflict do nothing
-                        """,
-                        new MapSqlParameterSource()
-                                .addValue("id", conversationId)
-                                .addValue("buyerId", accounts.buyerId())
-                                .addValue("propertyId", property.id())
-                                .addValue("agentId", accounts.agentId())
-                                .addValue("now", now));
+                        """, Map.of("id", id, "buyer", accounts.buyerId(), "property", property.id(),
+                                "agent", accounts.agentId(), "created", created));
                 state.conversationsCreated += inserted;
                 if (inserted == 0) {
-                    List<Map<String, Object>> raced = jdbc.queryForList("""
-                            select id from conversations
-                            where buyer_id = :buyerId and property_id = :propertyId
-                            """,
-                            new MapSqlParameterSource()
-                                    .addValue("buyerId", accounts.buyerId())
-                                    .addValue("propertyId", property.id()));
-                    if (raced.isEmpty()) {
-                        throw new IllegalStateException(
-                                "Conversation insert was skipped but no row could be found");
-                    }
-                    conversationId = (UUID) raced.get(0).get("id");
+                    conversations.add(null);
+                    continue;
                 }
             }
-            ensureReadState(conversationId, accounts.buyerId());
-            ensureReadState(conversationId, accounts.agentId());
-            conversations.add(new ConversationRow(conversationId, property.id()));
+            ensureReadState(id, accounts.buyerId());
+            ensureReadState(id, accounts.agentId());
+            conversations.add(new ConversationRow(id, property.spec()));
         }
-
-        if (options.conversationCount() > cap) {
-            state.warnings.add(
-                    "Requested " + options.conversationCount() + " conversations; created/verified "
-                            + cap + " because a single seeded buyer can have at most one "
-                            + "conversation per property (unique buyer_id/property_id). "
-                            + "No extra buyer accounts were added.");
+        long usable = conversations.stream().filter(java.util.Objects::nonNull).count();
+        if (options.conversationCount() > usable) {
+            state.warnings.add("Requested " + options.conversationCount() + " conversations. "
+                    + usable + " active seeded conversations are usable on distinct published properties.");
         }
         return conversations;
     }
@@ -749,87 +946,125 @@ public class DataSeedService {
                         .addValue("userId", userId));
     }
 
-    private void seedMessages(
-            SeedOptions options,
-            List<ConversationRow> conversations,
-            SeedAccounts accounts,
-            RunState state) {
-        if (conversations.isEmpty()) {
+    private void seedMessagesAndNotifications(
+            SeedOptions options, List<ConversationRow> conversations, SeedAccounts accounts, RunState state) {
+        int size = conversations.size();
+        if (conversations.stream().noneMatch(java.util.Objects::nonNull)) {
             return;
         }
-        Instant base = Instant.now().minusSeconds(3600L * 24);
+        int demoSlots = Math.min(size, SeedMode.DEMO.conversationCount());
+        int demoMessages = SeedMode.DEMO.messageCount();
+        Map<UUID, Integer> messageIndexes = seedIndexes(options.messageCount(), SeedIds::message);
+        Set<UUID> existingIds = new HashSet<>();
+        Map<UUID, ThreadTurns> threadTurns = new HashMap<>();
+        Instant now = Instant.now();
+        Instant[] latest = {now.minusSeconds(3 * 3600L)};
+        jdbc.query("""
+                select id, conversation_id, sender_id, idempotency_key, sent_at
+                from messages where conversation_id in (:ids)
+                order by sent_at, id
+                """, Map.of("ids", conversations.stream().filter(java.util.Objects::nonNull)
+                        .map(ConversationRow::id).toList()), (RowCallbackHandler) row -> {
+                    Instant sentAt = row.getTimestamp("sent_at").toInstant();
+                    if (sentAt.isAfter(latest[0])) {
+                        latest[0] = sentAt;
+                    }
+                    UUID id = row.getObject("id", UUID.class);
+                    Integer index = messageIndexes.get(id);
+                    if (index != null) {
+                        if (!SeedIds.messageKey(index).equals(row.getObject("idempotency_key", UUID.class))) {
+                            throw new IllegalStateException("Cannot verify seeded message idempotency key for " + id);
+                        }
+                        existingIds.add(id);
+                        UUID conversation = row.getObject("conversation_id", UUID.class);
+                        boolean buyer = accounts.buyerId().equals(row.getObject("sender_id", UUID.class));
+                        threadTurns.computeIfAbsent(conversation, ignored -> new ThreadTurns()).record(buyer);
+                    }
+                });
+        Instant base = latest[0];
+        long stepMicros = Math.max(1, java.time.Duration.between(base, now).toNanos() / 1_000
+                / (options.messageCount() + 1L));
         for (int i = 0; i < options.messageCount(); i++) {
-            ConversationRow conversation = conversations.get(i % conversations.size());
-            UUID senderId = i % 2 == 0 ? accounts.buyerId() : accounts.agentId();
+            // Keep the demo message IDs on the original three conversation slots during expansion.
+            int slot = i < demoMessages ? i % demoSlots : (i - demoMessages + demoSlots) % size;
+            ConversationRow conversation = conversations.get(slot);
+            UUID messageId = SeedIds.message(i);
+            if (conversation == null || existingIds.contains(messageId)) {
+                continue;
+            }
+            ThreadTurns turns = threadTurns.computeIfAbsent(conversation.id(), ignored -> new ThreadTurns());
+            boolean buyer = !turns.lastWasBuyer;
+            UUID sender = buyer ? accounts.buyerId() : accounts.agentId();
+            Timestamp sent = Timestamp.from(base.plusNanos(stepMicros * (i + 1L) * 1_000));
             int inserted = jdbc.update("""
                     insert into messages
                         (id, conversation_id, sender_id, message_type, content,
                          sent_at, idempotency_key, edited_at, deleted_at)
-                    values
-                        (:id, :conversationId, :senderId, 'TEXT', :content,
-                         :sentAt, :idempotencyKey, null, null)
+                    values (:id, :conversation, :sender, 'TEXT', :content, :sent, :key, null, null)
                     on conflict do nothing
-                    """,
-                    new MapSqlParameterSource()
-                            .addValue("id", SeedIds.message(i))
-                            .addValue("conversationId", conversation.id())
-                            .addValue("senderId", senderId)
-                            .addValue("content", "Seeded conversation message #" + (i + 1) + ".")
-                            .addValue("sentAt", Timestamp.from(base.plusSeconds(i * 60L)))
-                            .addValue("idempotencyKey", SeedIds.messageKey(i)));
+                    """, Map.of("id", messageId, "conversation", conversation.id(), "sender", sender,
+                    "content", turns.nextMessage(conversation.spec(), buyer),
+                    "sent", sent, "key", SeedIds.messageKey(i)));
             state.messagesCreated += inserted;
+            if (inserted > 0) {
+                turns.record(buyer);
+                jdbc.update("""
+                        update conversations set updated_at = greatest(updated_at, :sent)
+                        where id = :id
+                        """, Map.of("id", conversation.id(), "sent", sent));
+            }
         }
-    }
-
-    private void seedNotifications(
-            SeedOptions options,
-            List<ConversationRow> conversations,
-            SeedAccounts accounts,
-            RunState state) {
-        if (conversations.isEmpty()) {
-            return;
-        }
-        UUID[] recipients = {accounts.buyerId(), accounts.agentId()};
-        Instant base = Instant.now().minusSeconds(3600L * 12);
-        for (int i = 0; i < options.notificationCount(); i++) {
-            ConversationRow conversation = conversations.get(i % conversations.size());
+        int notificationLimit = Math.min(options.notificationCount(), options.messageCount());
+        for (int i = 0; i < notificationLimit; i++) {
+            List<Map<String, Object>> matches = jdbc.queryForList("""
+                    select sender_id, conversation_id, sent_at from messages
+                    where id = :id and idempotency_key = :key and deleted_at is null
+                    """, Map.of("id", SeedIds.message(i), "key", SeedIds.messageKey(i)));
+            if (matches.isEmpty()) {
+                continue;
+            }
+            Map<String, Object> message = matches.getFirst();
+            ConversationRow conversation = conversations.stream().filter(java.util.Objects::nonNull)
+                    .filter(row -> row.id().equals(message.get("conversation_id"))).findFirst().orElse(null);
+            if (conversation == null) {
+                continue;
+            }
+            boolean toBuyer = accounts.agentId().equals(message.get("sender_id"));
             boolean read = i % 3 != 0;
-            Timestamp createdAt = Timestamp.from(base.plusSeconds(i * 60L));
-            Timestamp readAt = read
-                    ? Timestamp.from(createdAt.toInstant().plusSeconds(60))
-                    : null;
-            int inserted = jdbc.update("""
+            Timestamp sent = (Timestamp) message.get("sent_at");
+            SeedInteractions.Note notice = SeedInteractions.notification(conversation.spec(), toBuyer);
+            state.notificationsCreated += jdbc.update("""
                     insert into notifications
                         (id, recipient_id, type, title, body, resource_type, resource_id,
                          is_read, read_at, created_at)
-                    values
-                        (:id, :recipientId, :type, :title, :body, :resourceType, :resourceId,
-                         :isRead, :readAt, :createdAt)
+                    values (:id, :recipient, :type, :title, :body, :resource, :conversation,
+                            :read, :readAt, :created)
                     on conflict do nothing
-                    """,
-                    new MapSqlParameterSource()
-                            .addValue("id", SeedIds.notification(i))
-                            .addValue("recipientId", recipients[i % recipients.length])
-                            .addValue("type", NotificationContract.NEW_MESSAGE)
-                            .addValue("title", NotificationContract.NEW_MESSAGE_TITLE)
-                            .addValue("body", "Seeded message notification for conversation "
-                                    + conversation.id() + ".")
-                            .addValue("resourceType", NotificationContract.CONVERSATION_RESOURCE)
-                            .addValue("resourceId", conversation.id())
-                            .addValue("isRead", read)
-                            .addValue("readAt", readAt)
-                            .addValue("createdAt", createdAt));
-            state.notificationsCreated += inserted;
+                    """, new MapSqlParameterSource("id", SeedIds.notification(i))
+                    .addValue("recipient", toBuyer ? accounts.buyerId() : accounts.agentId())
+                    .addValue("type", NotificationContract.NEW_MESSAGE)
+                    .addValue("title", notice.title()).addValue("body", notice.body())
+                    .addValue("resource", NotificationContract.CONVERSATION_RESOURCE)
+                    .addValue("conversation", conversation.id()).addValue("read", read)
+                    .addValue("readAt", read ? sent : null).addValue("created", sent));
         }
     }
 
-    private List<String> missingImageDirectories(SeedOptions options, SeedPlan plan) {
+    private List<PropertySpec> pendingImageUploads(SeedPlan plan) {
+        Set<UUID> propertiesWithImages = new HashSet<>(jdbc.queryForList("""
+                select p.id from properties p
+                where p.id in (:ids) and (p.status <> 'DRAFT' or exists
+                    (select 1 from property_images i where i.property_id = p.id))
+                """, Map.of("ids", plan.properties().stream().map(spec -> SeedIds.property(spec.index())).toList()),
+                UUID.class));
+        return plan.properties().stream().filter(PropertySpec::publishTarget)
+                .filter(spec -> !propertiesWithImages.contains(SeedIds.property(spec.index()))).toList();
+    }
+
+    private List<String> missingImageDirectories(SeedOptions options, List<PropertySpec> uploads) {
         List<String> missing = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        for (PropertySpec spec : plan.properties()) {
-            if (!spec.publishTarget()) {
-                continue;
-            }
+        for (PropertySpec spec : uploads) {
             String key = spec.category() + "/" + spec.subtype();
             if (!seen.add(key)) {
                 continue;
@@ -859,12 +1094,7 @@ public class DataSeedService {
     }
 
     private String currentCatalog() {
-        try (Connection connection = dataSource.getConnection()) {
-            return connection.getCatalog();
-        } catch (SQLException exception) {
-            throw new IllegalStateException(
-                    "Could not resolve the connected database catalog", exception);
-        }
+        return jdbc.queryForObject("select current_database()", Map.of(), String.class);
     }
 
     private SeedSummary summary(
@@ -913,16 +1143,42 @@ public class DataSeedService {
         return id;
     }
 
+    private static final class ThreadTurns {
+        private int buyerMessages;
+        private int agentMessages;
+        private boolean lastWasBuyer;
+
+        private String nextMessage(PropertySpec spec, boolean buyer) {
+            if (buyer) {
+                return SeedInteractions.buyerMessage(spec, buyerMessages);
+            }
+            if (lastWasBuyer) {
+                return SeedInteractions.agentReply(spec, buyerMessages - 1);
+            }
+            return agentMessages == 0 ? SeedInteractions.agentOpening(spec)
+                    : "I'll leave any further updates here so you can come back to them when convenient.";
+        }
+
+        private void record(boolean buyer) {
+            lastWasBuyer = buyer;
+            if (buyer) {
+                buyerMessages++;
+            } else {
+                agentMessages++;
+            }
+        }
+    }
+
     private record SeedAccounts(UUID adminId, UUID agentId, UUID buyerId) {
     }
 
     private record AccountRow(UUID id, boolean created) {
     }
 
-    private record PropertyRow(UUID id, String status) {
+    private record PropertyRow(UUID id, String status, PropertySpec spec) {
     }
 
-    private record ConversationRow(UUID id, UUID propertyId) {
+    private record ConversationRow(UUID id, PropertySpec spec) {
     }
 
     private record References(

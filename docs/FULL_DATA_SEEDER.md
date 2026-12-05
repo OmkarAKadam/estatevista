@@ -18,7 +18,7 @@ truncates, or repairs schema objects or migration history.
 | Published / draft | 90 / 10 (requires images; see below) |
 | Favorites | 20 |
 | Inquiries | 15 |
-| Conversations | 3 (maximum valid for one buyer) |
+| Conversations | 8 |
 | Messages | 80 |
 | Notifications | 30 |
 
@@ -30,10 +30,13 @@ The approved subtype catalogue has no **Row house** subtype. The requested
 row-house volume is mapped to **Independent House**. No schema or business rule
 is changed for this adjustment.
 
-The conversation target is **8** in the mode definition, but the database
-enforces `UNIQUE (buyer_id, property_id)`. With one seeded buyer the maximum
-valid count is **3**, so the seeder caps the count and reports the adjustment.
-It does not add buyer accounts to force a higher number.
+The Full Seeder targets eight distinct published properties for the same buyer.
+PostgreSQL enforces one conversation per buyer and property. The first 25 message
+IDs remain available when a Demo dataset expands to Full.
+
+For an existing seeded catalogue, follow the
+[Demo refresh workflow](DEMO_DATA_SEEDER.md#refresh-the-existing-demonstration-database)
+with `seed-full` and the appropriate catalog confirmation to cover the Full scope.
 
 ## Relationship to the demo seeder
 
@@ -64,18 +67,11 @@ rows are distributed to reach the approved 65/35 split.
 4. The target catalog is **not** production. The command rejects the `prod`
    Spring profile and catalog names containing `prod`.
 
-### Known current database state
+### Databases that need schema review
 
-The `estatevista` catalog in this environment is migrated only through **V17**
-and intentionally has a V17 checksum mismatch. It is missing V18–V20, including
-`owner_authorizations` and `account_action_tokens`. The full seeder therefore
-refuses to write to it and reports the missing schema. Do **not** repair Flyway
-history or apply unreviewed migrations as part of seeding. The catalog owner
-must apply the approved migrations first, then rerun the seeder.
-
-For repeatable verification, use a disposable catalog such as
-`estatevista_demo` (migrated through V20) and pass
-`--confirm-database=estatevista_demo`.
+The command requires the V20 schema and successful Flyway validation. If a
+catalog has pending migrations or checksum mismatches, resolve the history with
+the database owner using the approved migration process before seeding.
 
 ## Environment variables
 
@@ -184,10 +180,8 @@ Before writing, the command:
    currency, location and coordinates, one category detail row, an active agent,
    at least one image, and exactly one primary image.
 
-Flyway migration and validation are disabled for the seeding command itself so
-that the command can operate on a database whose history is intentionally not
-repaired. The read-only schema validator is authoritative for the seed run. The
-command does not modify `flyway_schema_history`.
+Both modes validate the existing schema and Flyway history, including
+checksums, in read-only preflight. Database migrations remain a separate operation.
 
 ## Idempotency
 
@@ -200,9 +194,11 @@ command does not modify `flyway_schema_history`.
 
 ## Verification queries
 
+Run these counts on a disposable database containing only seeded data.
+
 ```sql
-select count(*) from properties where slug like 'seed-%';
-select status, count(*) from properties where slug like 'seed-%' group by status;
+select count(*) from properties;
+select status, count(*) from properties group by status;
 select count(*) from property_images;
 select count(*) from favorites;
 select count(*) from inquiries;
@@ -215,8 +211,8 @@ select count(*) from owner_authorizations
 ```
 
 Expected defaults with images enabled: 100 properties, 90 published, 10 draft,
-360 images, 20 favorites, 15 inquiries, 3 conversations, 80 messages,
-30 notifications, 6 read states (buyer + agent per conversation).
+360 images, 20 favorites, 15 inquiries, 8 conversations, 80 messages,
+30 notifications, 16 read states (buyer + agent per conversation).
 
 Without images, expect 100 draft properties and zero interactions.
 
@@ -225,17 +221,18 @@ Without images, expect 100 draft properties and zero interactions.
 | Symptom | Cause / action |
 | --- | --- |
 | `missing required tables: [owner_authorizations, account_action_tokens]` | The catalog is behind V20. Apply approved migrations; never repair Flyway history as part of seeding. |
-| `Flyway ... checksum mismatch` during normal startup | The seed command disables Flyway; this is expected on the current `estatevista` catalog. Do not repair without owner approval. |
+| `Flyway ... checksum mismatch` during normal startup | The seed command also rejects checksum mismatches during read-only Flyway validation. Investigate the migration history with the database owner. |
 | `Database confirmation does not match` | `--confirm-database` must exactly match `select current_database()`. |
 | `Seeding is refused under the prod profile` | Unset `SPRING_PROFILES_ACTIVE=prod`; use a disposable catalog. |
 | `Missing licensed seed image directories` | Add images for every published subtype, or omit `--images`. |
 | `already exists without an active owner grant` | Grant owner explicitly with `owner-operator`; the seeder will not silently grant it. |
-| Fewer conversations than requested | Expected: one buyer can have at most one conversation per property (maximum 3 in this data set). |
+| Fewer conversations than requested | One buyer can have one conversation per published property. Existing manually created or closed conversations can limit the available targets. |
 | Fewer favorites/inquiries than requested | Duplicate pairs are suppressed by database uniqueness; publish more properties or lower the request. |
 
 ## Limitations
 
-- The full seeder cannot publish without an image adapter and licensed images.
+- New uploads require an image adapter and licensed images. An already attached
+  primary image can be reused when publication prerequisites are satisfied.
 - It cannot create the Stage 9 schema. A catalog behind V17/V20 must be migrated
   by its owner first.
 - It does not delete data on downgrade or rerun.

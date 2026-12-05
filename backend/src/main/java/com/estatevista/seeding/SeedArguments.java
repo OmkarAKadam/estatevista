@@ -12,6 +12,7 @@ import java.nio.file.Path;
 public record SeedArguments(
         SeedMode mode,
         boolean dryRun,
+        boolean refresh,
         boolean images,
         boolean interactions,
         int propertyCount,
@@ -35,6 +36,7 @@ public record SeedArguments(
         }
 
         boolean dryRun = false;
+        boolean refresh = false;
         boolean images = false;
         boolean interactions = true;
         int propertyCount = mode.defaultPropertyCount();
@@ -50,6 +52,8 @@ public record SeedArguments(
             String argument = args[i];
             if (argument.equals("--dry-run")) {
                 dryRun = true;
+            } else if (argument.equals("--refresh")) {
+                refresh = true;
             } else if (argument.equals("--images")) {
                 images = true;
             } else if (argument.equals("--no-interactions")) {
@@ -79,6 +83,7 @@ public record SeedArguments(
         return new SeedArguments(
                 mode,
                 dryRun,
+                refresh,
                 images,
                 interactions,
                 propertyCount,
@@ -138,6 +143,7 @@ public record SeedArguments(
                 Usage: seed-demo|seed-full [options]
 
                   --dry-run                 Validate and report projected counts without writing.
+                  --refresh                 Refresh existing seeded content only. Combine with --dry-run to preview.
                   --images                  Upload licensed images from --image-dir and publish.
                   --no-interactions         Skip favorites, inquiries, conversations, messages,
                                             and notifications.

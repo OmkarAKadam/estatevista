@@ -32,5 +32,10 @@ public record PropertySpec(
         BigDecimal areaValue,
         String areaUnit,
         boolean publishTarget,
-        List<UUID> amenityIds) {
+        List<UUID> amenityIds,
+        Details details) {
+
+    public record Details(Integer bedrooms, Integer bathrooms, Integer balconies, String furnishing,
+            int floor, int totalFloors, int parking, Integer washrooms, boolean backup, String suitableFor) {
+    }
 }

@@ -14,7 +14,7 @@ creates, drops, truncates, or repairs schema objects or migration history.
 | Published / draft | 35 / 5 (requires images; see below) |
 | Favorites | 8 |
 | Inquiries | 6 |
-| Conversations | 3 (maximum valid for one buyer) |
+| Conversations | 3 |
 | Messages | 25 |
 | Notifications | 15 |
 
@@ -26,20 +26,57 @@ The approved subtype catalogue has no **Row house** subtype. The requested
 row-house volume is mapped to **Independent House**. No schema or business rule
 is changed for this adjustment.
 
-The database enforces `UNIQUE (buyer_id, property_id)` on conversations. With
-one seeded buyer, the seeder therefore creates at most **3** distinct
-conversations (one per eligible property) and reports the cap. It never creates
-extra buyer accounts to reach a larger number.
+The default is three conversations. A custom target can use one conversation per
+eligible published property for the seeded buyer.
+
+## Refresh the existing demonstration database
+
+From the repository root, build the backend jar and use the database credentials
+already configured for the demo server. With the default local PostgreSQL host
+and port, run the following in PowerShell.
+
+```powershell
+Set-Location .ackend
+mvn -B -DskipTests package
+$env:DB_URL = 'jdbc:postgresql://localhost:5432/estatevista_demo'
+java -jar .	arget\estatevista-backend-0.1.0-SNAPSHOT.jar seed-demo --refresh --dry-run --confirm-database=estatevista_demo
+```
+
+After reviewing the preview and approving the changes, apply the same scope.
+
+```powershell
+java -jar .	arget\estatevista-backend-0.1.0-SNAPSHOT.jar seed-demo --refresh --confirm-database=estatevista_demo
+```
+
+The preview reports changes by table and shows sample title replacements. The
+refresh uses deterministic IDs and checks the property creator and subtype,
+account role and email, message idempotency keys, and relevant relationships.
+It updates listing content and seeded image captions in one transaction. It
+preserves property and interaction IDs, image URLs and public IDs, account
+credentials, publication status, and read state. Messages added through the app
+and seeded messages explicitly edited or deleted through the app are preserved.
+The original three amenity assignments are recognized by the legacy property
+slug and the deterministic property and amenity keys. A manually recreated amenity with the same property and amenity keys has
+the same database identity as the original assignment. Review the amenity
+changes in the preview if those assignments were edited manually.
+
+For a dataset seeded with custom counts, supply the original
+`--count`, `--inquiries`, `--messages`, and `--notifications` where they exceed
+the selected mode's defaults. Use the same scope for preview and apply. A
+refresh only changes existing records. A normal Full run can add conversation
+rows to a legacy Full dataset. To give those additional threads messages, set
+`--messages` above the previous count, since the original messages stay in
+their original threads.
 
 ## Accounts
 
 The seeder creates or reuses these deterministic accounts:
 
-| Role | Email |
-| --- | --- |
-| Admin / platform owner | `seed.admin@estatevista.local` |
-| Agent (with profile) | `seed.agent@estatevista.local` |
-| Buyer | `seed.buyer@estatevista.local` |
+| Role | Fictional name | Email |
+| --- | --- | --- |
+| Admin / platform owner | Vikram Desai | `seed.admin@estatevista.local` |
+| Agent (with profile) | Rohan Shah | `seed.agent@estatevista.local` |
+| Buyer | Aarav Mehta | `seed.buyer@estatevista.local` |
 
 Passwords are read only from environment variables and hashed with the
 application's existing `PasswordEncoder` (BCrypt). Plaintext passwords are
@@ -130,7 +167,7 @@ java -jar target/estatevista-backend-0.1.0-SNAPSHOT.jar `
 ```
 
 Counts are clamped to what the schema can represent. For example, the
-conversation count is capped at 3 for one buyer, and duplicate favorites or
+conversation count is bounded by the published property count, and duplicate favorites or
 active inquiries are ignored by database uniqueness rules.
 
 ### Images and publication
@@ -201,10 +238,12 @@ remain `DRAFT`. The seeder never fabricates image URLs or uploads.
 
 ## Verification queries
 
+Run these counts on a disposable database containing only seeded data.
+
 ```sql
-select count(*) from properties where slug like 'seed-%';
+select count(*) from properties;
 select count(*) from users where lower(email) like 'seed.%@estatevista.local';
-select status, count(*) from properties where slug like 'seed-%' group by status;
+select status, count(*) from properties group by status;
 select count(*) from property_images;
 select count(*) from favorites;
 select count(*) from inquiries;
@@ -217,7 +256,7 @@ select count(*) from notifications;
 
 | Symptom | Cause / action |
 | --- | --- |
-| `Flyway ... checksum mismatch` during normal startup | Not related to the seeder. The seed command disables Flyway and validates the existing schema read-only. Do not repair history without owner approval. |
+| `Flyway ... checksum mismatch` during normal startup | The seed command also rejects checksum mismatches during read-only Flyway validation. Investigate the migration history with the database owner. |
 | `missing required tables` | The target catalog is not migrated to V20. Apply approved migrations first; the seeder never migrates. |
 | `Database confirmation does not match` | `--confirm-database` must exactly match `select current_database()`. |
 | `Seeding is refused under the prod profile` | Unset `SPRING_PROFILES_ACTIVE=prod`; use a disposable catalog. |

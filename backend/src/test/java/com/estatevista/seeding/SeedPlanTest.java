@@ -89,6 +89,25 @@ class SeedPlanTest {
     }
 
     @Test
+    void defaultCatalogueHasUniquePlausibleCopyAndValidSpecifications() {
+        List<PropertySpec> properties = SeedPlan.of(SeedMode.FULL, 100).properties();
+        assertThat(properties).extracting(PropertySpec::title).doesNotHaveDuplicates();
+        assertThat(properties).extracting(PropertySpec::description).doesNotHaveDuplicates();
+        assertThat(properties).allSatisfy(spec -> {
+            assertThat(spec.title()).hasSizeBetween(1, 200).doesNotMatch("(?i)^seed.*|.*#\\d+$");
+            assertThat(spec.slug()).doesNotStartWith("seed-");
+            assertThat(spec.description().split("\\s+")).hasSizeBetween(53, 120);
+            assertThat(spec.description()).contains("Fictional demonstration listing.");
+            assertThat(spec.locality()).doesNotMatch(".*Locality \\d+$");
+            assertThat(spec.postalCode()).matches("[1-9][0-9]{5}");
+            assertThat(spec.details().floor()).isBetween(0, spec.details().totalFloors());
+            assertThat(spec.price().intValueExact()).isBetween(
+                    spec.listingType().equals("RENT") ? 10_000 : 1_000_000,
+                    spec.listingType().equals("RENT") ? 900_000 : 250_000_000);
+        });
+    }
+
+    @Test
     void customCountKeepsTheModePublicationRatio() {
         SeedPlan plan = SeedPlan.of(SeedMode.DEMO, 8);
 
@@ -99,7 +118,7 @@ class SeedPlanTest {
 
     @Test
     void conversationTargetIsCappedByTheBuyerPropertyUniquenessRule() {
-        assertThat(SeedPlan.maxConversations(8, 35)).isEqualTo(3);
+        assertThat(SeedPlan.maxConversations(8, 35)).isEqualTo(8);
         assertThat(SeedPlan.maxConversations(3, 35)).isEqualTo(3);
         assertThat(SeedPlan.maxConversations(2, 35)).isEqualTo(2);
         assertThat(SeedPlan.maxConversations(8, 2)).isEqualTo(2);

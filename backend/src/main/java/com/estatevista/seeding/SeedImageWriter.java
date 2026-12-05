@@ -111,7 +111,7 @@ public class SeedImageWriter {
                     .addValue("storageProvider", stored.storageProvider())
                     .addValue("storagePublicId", stored.storagePublicId())
                     .addValue("imageUrl", stored.imageUrl())
-                    .addValue("altText", propertyTitle + " image " + (imageIndex + 1))
+                    .addValue("altText", altText(propertyTitle, imageIndex))
                     .addValue("sortOrder", imageIndex)
                     .addValue("isPrimary", imageIndex == 0)
                     .addValue("now", Timestamp.from(now));
@@ -126,6 +126,10 @@ public class SeedImageWriter {
                     """, parameters);
         }
         return count;
+    }
+
+    static String altText(String title, int index) {
+        return title + " image " + (index + 1);
     }
 
     public void cleanup(List<StoredImage> uploaded) {

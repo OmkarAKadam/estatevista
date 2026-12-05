@@ -57,6 +57,13 @@ public record SeedOptions(
      * account password explicitly.
      */
     public void validate(Environment environment, String catalog) {
+        validate(environment, catalog, false);
+    }
+
+    void validate(Environment environment, String catalog, boolean refresh) {
+        if (refresh && images) {
+            throw new IllegalArgumentException("--refresh cannot be combined with --images");
+        }
         if (environment.acceptsProfiles(Profiles.of("prod"))) {
             throw new IllegalStateException("Data seeding is refused under the prod profile");
         }
@@ -76,7 +83,7 @@ public record SeedOptions(
         requireNonNegative(messageCount, "message count");
         requireNonNegative(notificationCount, "notification count");
 
-        if (!dryRun) {
+        if (!dryRun || databaseConfirmation != null) {
             if (databaseConfirmation == null || databaseConfirmation.isBlank()) {
                 throw new IllegalStateException(
                         "Real seeding requires --confirm-database=<connected catalog>");
@@ -85,9 +92,11 @@ public record SeedOptions(
                 throw new IllegalStateException(
                         "Database confirmation does not match the connected catalog: " + catalog);
             }
-            requirePassword(adminPassword, "SEED_ADMIN_PASSWORD");
-            requirePassword(agentPassword, "SEED_AGENT_PASSWORD");
-            requirePassword(buyerPassword, "SEED_BUYER_PASSWORD");
+            if (!dryRun && !refresh) {
+                requirePassword(adminPassword, "SEED_ADMIN_PASSWORD");
+                requirePassword(agentPassword, "SEED_AGENT_PASSWORD");
+                requirePassword(buyerPassword, "SEED_BUYER_PASSWORD");
+            }
         }
 
         if (images) {

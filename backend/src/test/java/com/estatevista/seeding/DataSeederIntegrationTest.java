@@ -210,7 +210,7 @@ class DataSeederIntegrationTest {
         assertThat(full.imagesUploaded()).isEqualTo(221);
         assertThat(full.favoritesCreated()).isEqualTo(12);
         assertThat(full.inquiriesCreated()).isEqualTo(9);
-        assertThat(full.conversationsCreated()).isZero();
+        assertThat(full.conversationsCreated()).isEqualTo(5);
         assertThat(full.messagesCreated()).isEqualTo(55);
         assertThat(full.notificationsCreated()).isEqualTo(15);
         assertThat(storage.uploads()).hasSize(360);
@@ -222,12 +222,23 @@ class DataSeederIntegrationTest {
         assertThat(countSeedRows("select count(*) from inquiries where property_id in (:ids)"))
                 .isEqualTo(15);
         assertThat(countSeedRows("select count(*) from conversations where property_id in (:ids)"))
-                .isEqualTo(3);
+                .isEqualTo(8);
         assertThat(countSeedRows("""
                 select count(*) from messages
                 where conversation_id in (
                     select id from conversations where property_id in (:ids))
                 """)).isEqualTo(80);
+        assertThat(count("""
+                select count(*) from (
+                    select sender_id, lag(sender_id) over (partition by conversation_id order by sent_at, id) as previous
+                    from messages
+                ) turns where sender_id = previous
+                """)).isZero();
+        assertThat(count("""
+                select count(*) from notifications n where not exists (
+                    select 1 from messages m where m.conversation_id = n.resource_id
+                        and m.sent_at = n.created_at and m.sender_id <> n.recipient_id)
+                """)).isZero();
         assertThat(countSeedRows("""
                 select count(*) from notifications
                 where resource_type = 'CONVERSATION'
@@ -247,6 +258,100 @@ class DataSeederIntegrationTest {
         assertThat(fullAgain.messagesCreated()).isZero();
         assertThat(fullAgain.notificationsCreated()).isZero();
         assertThat(storage.uploads()).hasSize(360);
+    }
+
+    @Test
+    void fullSeederCanStartFromAnEmptyCatalogue() throws IOException {
+        createImages(imageRoot);
+        storage.reset();
+        SeedSummary full = seeder.run(options(SeedMode.FULL, false, true, imageRoot));
+        assertThat(full.propertiesCreated()).isEqualTo(100);
+        assertThat(full.publishedActual()).isEqualTo(90);
+        assertThat(full.draftsActual()).isEqualTo(10);
+        assertThat(full.conversationsCreated()).isEqualTo(8);
+        assertThat(full.messagesCreated()).isEqualTo(80);
+        assertThat(full.notificationsCreated()).isEqualTo(30);
+        assertThat(countSeedRows("""
+                select count(*) from properties p join property_categories c on c.id = p.category_id
+                where p.id in (:ids) and c.name = 'COMMERCIAL'
+                """)).isEqualTo(35);
+        assertThat(seeder.run(options(SeedMode.DEMO, false, true, imageRoot)).propertiesCreated()).isZero();
+        assertThat(countSeedProperties(100)).isEqualTo(100);
+        assertThat(countSeedPropertiesByStatus("PUBLISHED")).isEqualTo(90);
+        assertThat(storage.uploads()).hasSize(360);
+    }
+
+    @Test
+    void refreshUpgradesLegacyContentWithoutTouchingUserDataAssetsOrCredentials() throws IOException {
+        createImages(imageRoot);
+        storage.reset();
+        seeder.run(options(SeedMode.DEMO, false, true, imageRoot));
+        UUID buyer = SeedIds.account("buyer");
+        UUID property = SeedIds.property(0);
+        UUID conversation = SeedIds.conversation(0);
+        UUID manualMessage = UUID.randomUUID();
+        UUID manualNotification = UUID.randomUUID();
+        UUID seedImage = SeedIds.propertyImageRow(property, 0);
+        String hash = jdbc.queryForObject("select password_hash from users where id = ?", String.class, buyer);
+        Map<String, Object> originalAsset = jdbc.queryForMap("""
+                select image_url, storage_public_id, property_id, sort_order, is_primary
+                from property_images where id = ?
+                """, seedImage);
+        jdbc.update("update users set first_name = 'Seed', last_name = 'Buyer' where id = ?", buyer);
+        jdbc.update("update properties set title = 'Seed Apartment in Mumbai #1', slug = ? where id = ?",
+                SeedPlan.legacySlug(SeedPlan.of(SeedMode.DEMO, 1).properties().getFirst()), property);
+        jdbc.update("update property_images set alt_text = 'Seed Apartment in Mumbai #1 image 1' where id = ?", seedImage);
+        jdbc.update("update inquiries set subject = 'Seeded inquiry #1' where id = ?", SeedIds.inquiry(0));
+        jdbc.update("update messages set content = 'Seeded conversation message #1' where id = ?", SeedIds.message(0));
+        jdbc.update("update notifications set body = 'Seeded message notification' where id = ?", SeedIds.notification(0));
+        jdbc.update("insert into property_amenities (property_id, amenity_id) values (?, ?)",
+                property, SeedCatalogue.amenity(8));
+        jdbc.update("""
+                insert into messages (id, conversation_id, sender_id, message_type, content, idempotency_key, sent_at)
+                values (?, ?, ?, 'TEXT', 'My private scheduling note', ?, now())
+                """, manualMessage, conversation, buyer, UUID.randomUUID());
+        jdbc.update("""
+                insert into notifications (id, recipient_id, type, title, body, resource_type, resource_id, is_read, created_at)
+                values (?, ?, 'NEW_MESSAGE', 'Manual event', 'My private notification', 'CONVERSATION', ?, false, now())
+                """, manualNotification, buyer, conversation);
+        Map<String, Object> messageIdentity = jdbc.queryForMap("""
+                select conversation_id, sender_id, idempotency_key, sent_at from messages where id = ?
+                """, SeedIds.message(0));
+
+        SeedSummary preview = seeder.run(options(SeedMode.DEMO, true, false, null), true);
+        assertThat(preview.propertiesReused()).isEqualTo(40);
+        assertThat(preview.warnings()).anyMatch(warning -> warning.equals("properties: 1 would change"));
+        assertThat(count("select count(*) from properties where id = ? and title like 'Seed Apartment%'", property))
+                .isEqualTo(1);
+
+        SeedOptions refresh = new SeedOptions(SeedMode.DEMO, false, 40, 8, 6, 3, 25, 15,
+                false, true, catalog(), null, null, null, null);
+        SeedSummary applied = seeder.run(refresh, true);
+        assertThat(applied.propertiesCreated()).isZero();
+        assertThat(applied.imagesUploaded()).isZero();
+        assertThat(storage.uploads()).hasSize(139);
+        assertThat(count("select count(*) from users where id = ? and first_name = 'Aarav' and password_hash = ?",
+                buyer, hash)).isEqualTo(1);
+        assertThat(count("select count(*) from inquiries where id = ? and subject like '%Powai%'", SeedIds.inquiry(0)))
+                .isEqualTo(1);
+        assertThat(count("select count(*) from messages where id = ? and content like '%Powai%'", SeedIds.message(0)))
+                .isEqualTo(1);
+        assertThat(count("select count(*) from notifications where id = ? and body like '%Lakeview%'", SeedIds.notification(0)))
+                .isEqualTo(1);
+        assertThat(count("select count(*) from messages where id = ? and content = 'My private scheduling note'",
+                manualMessage)).isEqualTo(1);
+        assertThat(count("select count(*) from notifications where id = ? and body = 'My private notification'",
+                manualNotification)).isEqualTo(1);
+        assertThat(count("select count(*) from property_amenities where property_id = ? and amenity_id = ?",
+                property, SeedCatalogue.amenity(8))).isEqualTo(1);
+        assertThat(jdbc.queryForMap("""
+                select image_url, storage_public_id, property_id, sort_order, is_primary
+                from property_images where id = ?
+                """, seedImage)).isEqualTo(originalAsset);
+        assertThat(jdbc.queryForMap("""
+                select conversation_id, sender_id, idempotency_key, sent_at from messages where id = ?
+                """, SeedIds.message(0))).isEqualTo(messageIdentity);
+        assertThat(seeder.run(refresh, true).warnings()).contains("No seeded content changes found in the selected scope.");
     }
 
     @Test

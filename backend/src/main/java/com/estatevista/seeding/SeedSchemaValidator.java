@@ -1,6 +1,10 @@
 package com.estatevista.seeding;
 
 import java.util.LinkedHashSet;
+
+import javax.sql.DataSource;
+
+import org.flywaydb.core.Flyway;
 import java.util.List;
 import java.util.Set;
 
@@ -70,9 +74,11 @@ public class SeedSchemaValidator {
             "property_amenities.property_id", "property_amenities.amenity_id");
 
     private final JdbcTemplate jdbc;
+    private final DataSource dataSource;
 
-    public SeedSchemaValidator(JdbcTemplate jdbc) {
+    public SeedSchemaValidator(JdbcTemplate jdbc, DataSource dataSource) {
         this.jdbc = jdbc;
+        this.dataSource = dataSource;
     }
 
     public void validate() {
@@ -113,6 +119,9 @@ public class SeedSchemaValidator {
                     "Flyway reports " + failedMigrations
                             + " failed migration(s). The seeder does not repair Flyway history.");
         }
+
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
+                .schemas("public").cleanDisabled(true).load().validate();
 
         long roles = jdbc.queryForObject(
                 "select count(*) from roles where name in ('BUYER', 'AGENT', 'ADMIN')", Long.class);
