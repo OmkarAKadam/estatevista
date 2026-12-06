@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
   <link rel="stylesheet" href="../../assets/css/theme.css">
   <link rel="stylesheet" href="../../assets/css/components.css">
-  <link rel="stylesheet" href="../../assets/css/inquiries.css">
   <link rel="stylesheet" href="/assets/css/property-management.css">
+  <link rel="stylesheet" href="../../assets/css/inquiries.css">
   <link rel="stylesheet" href="/assets/css/workspace.css">
 </head>
 <body class="mgmt-shell" data-inquiry-scope="buyer" data-inquiry-role="BUYER">
@@ -68,35 +68,40 @@
               </div>
             </form>
 
-            <div class="inquiry-loading" data-inquiry-loading hidden aria-label="Loading inquiries">
-              <div class="inquiry-skeleton"></div>
-              <div class="inquiry-skeleton"></div>
-              <div class="inquiry-skeleton"></div>
-            </div>
-
-            <div class="ev-alert ev-alert--error" data-inquiry-error role="alert" hidden>
-              <p data-inquiry-error-message></p>
-              <button class="btn btn-outline-secondary btn-sm" type="button" data-inquiry-retry>Try again</button>
-            </div>
-
-            <div class="ev-empty" data-inquiry-empty hidden>
-              <h3>You haven’t sent an inquiry yet.</h3>
-              <p>When you enquire about a property, it will appear here.</p>
-              <a class="btn btn-primary" href="../../properties.html">Browse properties</a>
-            </div>
-
             <div class="inquiry-table-wrap" data-inquiry-table hidden>
               <table class="mgmt-table">
                 <caption class="visually-hidden">Your submitted inquiries</caption>
                 <thead>
                   <tr>
                     <th scope="col">Property</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Submitted</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col" class="inquiry-table__status">Status</th>
+                    <th scope="col" class="inquiry-table__date">Submitted</th>
+                    <th scope="col" class="inquiry-table__actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody data-inquiry-body></tbody>
+                <tbody data-inquiry-state hidden>
+                  <tr>
+                    <td colspan="4">
+                      <div class="inquiry-loading" data-inquiry-loading hidden aria-label="Loading inquiries">
+                        <div class="inquiry-skeleton"></div>
+                        <div class="inquiry-skeleton"></div>
+                        <div class="inquiry-skeleton"></div>
+                      </div>
+
+                      <div class="ev-alert ev-alert--error" data-inquiry-error role="alert" hidden>
+                        <p data-inquiry-error-message></p>
+                        <button class="btn btn-outline-secondary btn-sm" type="button" data-inquiry-retry>Try again</button>
+                      </div>
+
+                      <div class="ev-empty" data-inquiry-empty hidden>
+                        <h3>You haven’t sent an inquiry yet.</h3>
+                        <p>When you enquire about a property, it will appear here.</p>
+                        <a class="btn btn-primary" href="../../properties.html">Browse properties</a>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
               </table>
             </div>
             <div class="inquiry-cards" data-inquiry-cards hidden></div>

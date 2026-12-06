@@ -65,22 +65,6 @@
           </div>
         </form>
 
-        <div class="inquiry-loading" data-inquiry-loading hidden aria-label="Loading inquiries">
-          <div class="inquiry-skeleton"></div>
-          <div class="inquiry-skeleton"></div>
-          <div class="inquiry-skeleton"></div>
-        </div>
-
-        <div class="ev-alert ev-alert--error" data-inquiry-error role="alert" hidden>
-          <p data-inquiry-error-message></p>
-          <button class="btn btn-outline-secondary btn-sm" type="button" data-inquiry-retry>Try again</button>
-        </div>
-
-        <div class="ev-empty" data-inquiry-empty hidden>
-          <h3>No inquiries for your assigned properties</h3>
-          <p>New inquiries will appear here when buyers contact an agent about an assigned property.</p>
-        </div>
-
         <div class="inquiry-table-wrap" data-inquiry-table hidden>
           <table class="mgmt-table">
             <caption class="visually-hidden">Inquiries assigned to you</caption>
@@ -88,12 +72,33 @@
               <tr>
                 <th scope="col">Property</th>
                 <th scope="col">Buyer</th>
-                <th scope="col">Status</th>
-                <th scope="col">Received</th>
-                <th scope="col">Actions</th>
+                <th scope="col" class="inquiry-table__status">Status</th>
+                <th scope="col" class="inquiry-table__date">Received</th>
+                <th scope="col" class="inquiry-table__actions">Actions</th>
               </tr>
             </thead>
             <tbody data-inquiry-body></tbody>
+            <tbody data-inquiry-state hidden>
+              <tr>
+                <td colspan="5">
+                  <div class="inquiry-loading" data-inquiry-loading hidden aria-label="Loading inquiries">
+                    <div class="inquiry-skeleton"></div>
+                    <div class="inquiry-skeleton"></div>
+                    <div class="inquiry-skeleton"></div>
+                  </div>
+
+                  <div class="ev-alert ev-alert--error" data-inquiry-error role="alert" hidden>
+                    <p data-inquiry-error-message></p>
+                    <button class="btn btn-outline-secondary btn-sm" type="button" data-inquiry-retry>Try again</button>
+                  </div>
+
+                  <div class="ev-empty" data-inquiry-empty hidden>
+                    <h3>No inquiries for your assigned properties</h3>
+                    <p>New inquiries will appear here when buyers contact an agent about an assigned property.</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
           </table>
         </div>
         <div class="inquiry-cards" data-inquiry-cards hidden></div>

@@ -62,6 +62,7 @@ const refs = {
   empty: document.querySelector("[data-inquiry-empty]"),
   table: document.querySelector("[data-inquiry-table]"),
   tbody: document.querySelector("[data-inquiry-body]"),
+  tableState: document.querySelector("[data-inquiry-state]"),
   cards: document.querySelector("[data-inquiry-cards]"),
   pagination: document.querySelector("[data-inquiry-pagination]"),
   pageStatus: document.querySelector("[data-inquiry-page-status]"),
@@ -101,8 +102,12 @@ let lastRenderedCount = 0;
 
 function applyListPresentation() {
   const compact = CARD_VIEWPORT?.matches ?? false;
-  setVisible(refs.table, lastRenderedCount > 0 && !compact);
-  setVisible(refs.cards, lastRenderedCount > 0 && compact);
+  const hasRows = lastRenderedCount > 0;
+  const hasState = [refs.loading, refs.error, refs.empty].some((element) => element && !element.hidden);
+  setVisible(refs.table, hasState || (hasRows && !compact));
+  setVisible(refs.tableState, hasState);
+  setVisible(refs.tbody, hasRows);
+  setVisible(refs.cards, hasRows && compact);
 }
 
 CARD_VIEWPORT?.addEventListener?.("change", applyListPresentation);
@@ -126,8 +131,7 @@ function hideCollections() {
   setVisible(refs.error, false);
   setVisible(refs.empty, false);
   lastRenderedCount = 0;
-  setVisible(refs.table, false);
-  setVisible(refs.cards, false);
+  applyListPresentation();
   setVisible(refs.pagination, false);
   if (refs.content) {
     refs.content.setAttribute("aria-busy", "false");
@@ -262,8 +266,7 @@ function setBusy(busy) {
     setVisible(refs.error, false);
     setVisible(refs.empty, false);
     lastRenderedCount = 0;
-    setVisible(refs.table, false);
-    setVisible(refs.cards, false);
+    applyListPresentation();
     setVisible(refs.pagination, false);
   }
 }
@@ -272,9 +275,8 @@ function showListError(message) {
   setText(refs.errorMessage, message);
   setVisible(refs.error, true);
   lastRenderedCount = 0;
-  setVisible(refs.table, false);
-  setVisible(refs.cards, false);
   setVisible(refs.empty, false);
+  applyListPresentation();
   setVisible(refs.pagination, false);
   updateRetryState();
 }
@@ -318,8 +320,8 @@ async function loadList({ clearDetailOnLoad = true } = {}) {
   rendered.cards.forEach((card) => refs.cards?.append(card));
 
   lastRenderedCount = rendered.rows.length;
-  applyListPresentation();
   setVisible(refs.empty, rendered.rows.length === 0);
+  applyListPresentation();
 
   const meta = result.meta || {};
   const hasNext = meta.hasNext === true;

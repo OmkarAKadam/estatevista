@@ -173,16 +173,24 @@ export function renderItems(items, { scope, onOpen } = {}) {
     };
 
     const tr = node("tr", { dataset: { inquiryId: item.id } });
+    const subject = typeof item.subject === "string" ? item.subject.trim() : "";
+    const rowOpen = openButton(item);
     tr.append(
       node("td", {}, [
         node("span", { className: "inquiry-row__title", text: item.propertyTitle || "Property no longer available" }),
-        node("small", { className: "text-muted d-block", text: item.subject || "No subject" })
-      ]),
-      manager ? node("td", { text: item.buyerName || "Name unavailable" }) : null,
-      scope === "admin" ? node("td", { text: item.assignedAgentName || "Name unavailable" }) : null,
+        subject ? node("small", { className: "text-muted d-block", text: subject }) : null
+      ])
+    );
+    if (manager) {
+      tr.append(node("td", { text: item.buyerName || "Name unavailable" }));
+    }
+    if (scope === "admin") {
+      tr.append(node("td", { text: item.assignedAgentName || "Unassigned" }));
+    }
+    tr.append(
       node("td", {}, [statusBadge(item.status)]),
       node("td", { text: formatTimestamp(item.createdAt) }),
-      node("td", {}, [openButton(item)])
+      node("td", {}, [rowOpen])
     );
     rows.push(tr);
 
@@ -193,15 +201,15 @@ export function renderItems(items, { scope, onOpen } = {}) {
           node("h3", { text: item.propertyTitle || "Property no longer available" }),
           statusBadge(item.status)
         ]),
-        node("p", { className: "inquiry-card__meta", text: item.subject || "No subject" }),
+        subject ? node("p", { className: "inquiry-card__meta", text: subject }) : null,
         manager ? node("p", { className: "inquiry-card__meta", text: "Buyer · " + (item.buyerName || "Name unavailable") }) : null,
-        scope === "admin" ? node("p", { className: "inquiry-card__meta", text: "Assigned agent · " + (item.assignedAgentName || "Name unavailable") }) : null,
+        scope === "admin" ? node("p", { className: "inquiry-card__meta", text: "Assigned agent · " + (item.assignedAgentName || "Unassigned") }) : null,
         node("p", { className: "inquiry-card__meta", text: `${manager ? "Received" : "Submitted"} ${formatTimestamp(item.createdAt)}` }),
         node("div", { className: "inquiry-card__actions" }, [cardOpen])
       ])
     );
     cardOpen.addEventListener("click", handleOpen);
-    tr.querySelector("button").addEventListener("click", handleOpen);
+    rowOpen.addEventListener("click", handleOpen);
   });
 
   return { rows, cards };
@@ -221,8 +229,6 @@ function detailRow(label, value) {
 export function renderDetail(detail, {
   canManage = false, onAction, onResolvedAt, contact, propertyContext, scope
 } = {}) {
-  const wrapper = node("div", { className: "inquiry-detail" });
-
   const summary = node("dl", { className: "inquiry-detail__grid" }, [
     detailRow("Status", statusLabel(detail.status)),
     detailRow("Subject", detail.subject || ""),
@@ -252,13 +258,13 @@ export function renderDetail(detail, {
     text: typeof detail.message === "string" ? detail.message : ""
   });
 
-  wrapper.append(
+  const wrapper = node("div", { className: "inquiry-detail" }, [
     propertyContext,
     summary,
     node("h3", { className: "inquiry-detail__subhead", text: "Inquiry message" }),
     message,
     contact
-  );
+  ]);
 
   if (!canManage) {
     return wrapper;

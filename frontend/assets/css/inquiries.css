@@ -98,12 +98,32 @@
 
 .inquiry-table-wrap {
   max-width: 100%;
-  overflow-x: auto;
+  min-width: 0;
 }
 
-.mgmt-table {
-  min-width: 640px;
-  width: 100%;
+.inquiry-table-wrap .mgmt-table {
+  min-width: 0;
+}
+
+.mgmt-shell .inquiry-table-wrap .mgmt-table th {
+  white-space: normal;
+}
+
+.inquiry-table__status,
+.inquiry-table__actions {
+  width: 1%;
+}
+
+.inquiry-table__date {
+  width: 9.5rem;
+}
+
+.inquiry-table-wrap :is(.ev-badge, .btn) {
+  white-space: nowrap;
+}
+
+[data-inquiry-state] .ev-alert {
+  margin-bottom: 0;
 }
 
 .inquiry-row__title {
@@ -322,7 +342,21 @@
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 767.98px) {
+  .mgmt-shell .inquiry-table-wrap .mgmt-table :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  .inquiry-table__date {
+    width: 7.5rem;
+  }
+}
+
 @media (max-width: 575.98px) {
+  .inquiry-table-wrap thead {
+    display: none;
+  }
+
   .inquiry-toolbar .mgmt-field,
   .inquiry-toolbar__actions {
     flex-basis: 100%;
