@@ -6,9 +6,9 @@ WebSocket/STOMP endpoint and the packaged static frontend from a single origin.
 **Current status (V2.2 remediation, 9 December 2026):** local demonstration
 release candidate. The backend foundation, authentication, authorization,
 property, favorite, inquiry, chat, notification, dashboard and administrative
-modules are implemented. The on-disk verification baseline is **721 tests, 0
-failures, 0 errors, 0 skipped**, with JaCoCo line coverage **87.34%** and branch
-coverage **69.06%**. Public hosting, Docker runtime verification and Linux
+modules are implemented. The on-disk verification baseline is **733 tests, 0
+failures, 0 errors, 0 skipped**, with JaCoCo line coverage **87.57%** and branch
+coverage **69.39%**. Public hosting, Docker runtime verification and Linux
 behaviour remain unverified and are V3 obligations. This is not a
 production-readiness claim.
 

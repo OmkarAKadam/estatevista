@@ -71,8 +71,8 @@ cd ..\frontend
 node --test tests/*.test.mjs
 ```
 
-Current on-disk baseline: **721 backend tests** and **80 frontend tests**, all
-passing. JaCoCo reports **87.34% line / 69.06% branch** coverage. Exact results
+Current on-disk baseline: **733 backend tests** and **80 frontend tests**, all
+passing. JaCoCo reports **87.57% line / 69.39% branch** coverage. Exact results
 and limitations are recorded in the V2.2 completion report.
 
 ## Demonstration accounts

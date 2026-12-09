@@ -11,8 +11,9 @@ and logout are integrated with the Spring Boot API. The approved deployment
 packages these sources into the Spring Boot artifact, so the frontend, REST API
 and WebSocket endpoint share one origin; the local `dev-server.mjs` runs the
 frontend on a separate port for UI work. The home-page
-featured rail remains a local showcase because the `featured` endpoint is
-deferred pending an approved contract. See
+"Latest properties" rail lists recently added published listings from the
+public API; a separate `featured` endpoint remains denied pending an approved
+contract. See
 [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md) for the authentication
 contract and development setup.
 
@@ -69,7 +70,7 @@ a small, curated fictional dataset rather than a large generated catalogue.
 
 Implemented functionality includes:
 
-- A homepage hero, homepage search, featured-property rail and category links.
+- A homepage hero, homepage search, latest-properties rail and category links.
 - A property listing page with keyword, type, minimum-price and maximum-price
   filters, sorting, and shareable query-string state.
 - A property details page driven by `?id=<uuid>`, fetched from the live public
@@ -108,22 +109,23 @@ Screenshots of the current build, captured from the locally served site at a
 
 ## Stage status
 
-**V1 Stages 1–5 are complete.** V1 Stage 6 — Documentation and deployment — is
-in progress.
+**V1 Stages 1–5 are complete; V1 Stage 6 (documentation + deployment) closed;
+V2 (including Stage 9 redesign, Stage 9.1–9.3 verification, V2.2 remediation)
+released as `v2.0.0-s7`.** EstateVista V3 (target `v3.0.0`) Stage 1 is
+executed and awaiting owner review; Stage 2+ are not started. See
+[`../docs/V3_BACKLOG.md`](../docs/V3_BACKLOG.md) and
+[`../docs/v3/V3_ROADMAP_AND_SCOPE.md`](../docs/v3/V3_ROADMAP_AND_SCOPE.md).
 
-- Stage 1: Foundation and design system.
-- Stage 2: Homepage, featured properties and mobile navigation.
-- Stage 3: Property listings, filtering and sorting.
-- Stage 4: Property details, About and Contact pages.
-- Stage 5: Responsive, accessibility and functional QA.
-- Stage 6: Documentation, repository hygiene and planned deployment.
-- V2 Stage 3.7: Registration, login, session detection and logout integrated
-  with the Spring Boot authentication API.
-- V2 Stage 4.7/4.8: Property management, public listing and public detail pages
-  integrated with the Spring Boot property API.
+V1 history (retained): foundation; homepage; listings; detail; QA; docs;
+registration/login/session; property management/listing/detail. V2 Stage 3.7
+registration, login, session, logout; V2 Stage 4.7/4.8 property management,
+public listing/detail; Stage 9 redesign; Stage 9.1 acceptance; Stage 9.2
+security; Stage 9.3 release hardening; V2.2 remediation.
 
 The GitHub remote exists and is linked above. No Vercel deployment has been
-performed, so the live demo link remains a placeholder.
+performed; the live demo link remains a placeholder. Approved production
+deployment is single-origin Spring Boot hosting (see Deployment); Vercel
+hosting mentioned in older drafts is not the current approved target.
 
 ---
 
@@ -134,21 +136,21 @@ performed, so the live demo link remains a placeholder.
 | Markup | HTML5 |
 | Styling | CSS3 with custom properties |
 | Behaviour | Vanilla JavaScript: ES modules for authentication and existing classic scripts for the property catalogue, with modern browser APIs such as `URLSearchParams` and `Element.closest` |
-| UI framework | Bootstrap 5.3.3 via pinned jsDelivr CDN with Subresource Integrity (SRI) |
-| Typefaces | Fraunces (headings) and Inter (body) via Google Fonts |
+| UI framework | Bootstrap 5.3.3 served from pinned local `/vendor/bootstrap/5.3.3` |
+| Typefaces | Cormorant Garamond (display), Crimson Pro (editorial), Manrope (body/controls); locally hosted WOFF2; OFL licences |
 | Currency | Indian Rupees (INR, ₹) |
-| Property data | Published listings/details fetched from `/api/v1/properties`; featured showcase uses the local `assets/js/data.js` array |
-| Authentication | Separate Spring Boot API using an `EV_SESSION` HttpOnly cookie and an in-memory CSRF token |
+| Property data | Published listings/details fetched from `/api/v1/properties`; homepage "Latest properties" from public API; no `featured`; no `assets/js/data.js`; no `is_featured` schema; featured remains denied pending approved contract |
+| Authentication | Session-based Spring Boot API; secure HttpOnly session cookie + CSRF token repository; preserved session/CSRF model |
 | Build step | None |
-| Hosting | Vercel static hosting (planned; not yet deployed) |
+| Hosting | Approved target: single-origin Spring Boot static hosting; Vercel static hosting mentioned in older drafts is not the current approved target; not deployed |
 
 No `package.json` exists by design. There is nothing to install, bundle or
-compile. Bootstrap and the web fonts are requested at runtime from public CDNs,
-so a network connection is required for the full visual treatment. The CSS
-includes fallback font stacks for offline or blocked-network use. Authentication
-features additionally require the backend API described in
-[`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md); the property catalogue still
-works without it.
+compile. Bootstrap and web fonts are served locally from `vendor/`; no runtime
+CDN is required for full visual treatment (CSP restricts external assets).
+Authentication features require the backend API described in
+[`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md); public property listings
+still work when only the API property endpoints are available, per Known
+limitations.
 
 ---
 
@@ -408,30 +410,18 @@ client. Detail URLs use the server-generated UUID (`?id=<uuid>`). A malformed
 ID, a hidden or missing property, or a network failure renders a curated state;
 server text is inserted only with `textContent`.
 
-`assets/js/data.js` still exposes `window.EV_PROPERTIES`, a local array of five
-fictional listings used only by the home-page featured showcase. Those cards
-link to the live listings page rather than passing a showcase slug to the
-UUID-based detail page. The `featured` API endpoint is deferred pending an
-approved `is_featured` contract.
+The homepage "Latest properties" section renders published listings returned
+by `GET /api/v1/properties`. No `assets/js/data.js`, `window.EV_PROPERTIES`,
+local showcase array, `featured`, or `is_featured` contract exists. A
+`featured` API endpoint remains denied pending an approved contract.
 
 Prices are formatted at render time by the shared helpers in `property-card.js`
 and the homepage card renderer in `home.js`, using Indian conventions such as
 `₹4.85 Cr` and `₹95 L`.
 
-Local showcase record shape:
-
-| Field | Type | Notes |
-|---|---|---|
-| `id` | string | Local showcase key; not used as a public detail link |
-| `title` | string | Display name |
-| `type` | string | `apartment`, `villa`, `penthouse`, `rowhouse` |
-| `status` | string | `available`, `reserved`, `sold` |
-| `price` | number | Whole rupees |
-| `city` / `locality` | string | Location |
-| `bedrooms` / `bathrooms` | number | |
-| `areaSqft` | number | Built-up area |
-| `featured` | boolean | Home page highlight rail |
-| `images` | string[] | Paths relative to the site root |
+Live property records are supplied by the API; per-property image records,
+amenities, location and category/subtype data come from the public API response.
+No local showcase record shape exists in source.
 
 Live detail data supplies its own `amenities` list; when none is supplied, the
 details page shows its documented fallback text.
@@ -441,85 +431,92 @@ details page shows its documented fallback text.
 ## Known limitations
 
 - **Property listings and details require JavaScript.** The listing grid,
-  featured rail, details view and gallery are rendered client-side. `<noscript>`
-  notices explain the limitation, but the pages cannot show listings without
+  details view and gallery are rendered client-side. `<noscript>` notices
+  explain the limitation, but the pages cannot show listings without
   JavaScript.
 - **The contact form is client-side only.** It validates locally and does not
   send, store or forward submissions. There is no contact backend or form
   service.
-- **Bootstrap and Google Fonts require network access.** A blocked CDN can
-  remove Bootstrap styling or cause fallback fonts to appear. The CSS font
-  stacks are intentional, but the site does not bundle local copies.
 - **Property and company content is fictional.** Names, prices, addresses,
   telephone numbers, email addresses, testimonials and listings are invented.
-- **Authentication requires the separate API.** The static site has no
-  server-side logic of its own. Registration, login, session detection and
-  logout fail with a safe network message when the backend is not running. The
-  API's CORS configuration must allow the exact frontend origin.
-- **Authenticated property management is implemented; saved-search, inquiry and
-  chat remain later-stage work.** The backend exposes authentication and the
-  Stage 4 property-management APIs; public listings and details are fetched
-  from that API, while the home-page featured rail remains a local showcase.
+- **Authentication requires the API.** The static site has no server-side
+  logic of its own. Registration, login, session detection and logout fail
+  with a safe network message when the backend is not running. The API's CORS
+  configuration must allow the exact frontend origin.
+- **Implemented V2 scope:** authentication, authorization, property discovery
+  + detail, property management, images, favorites, inquiries, conversations
+  + messages, notifications, dashboards, admin user/property management, chat,
+  read states, etc. **Still deferred:** saved-search UI, `featured` rail +
+  contract, standalone admin audit-log endpoint (V3-06), maps, Google Sign-In
+  and other approved V3 additions (see V3 backlog); nothing extra should be
+  assumed implemented. Homepage `latest`, not `featured`, is shown.
+- **Single-origin deployment is the approved target;** local `dev-server.mjs`
+  splits ports only for UI work.
 
 ---
 
 ## Deployment
 
-Deployment is planned for Vercel as a static site. It has not been completed
-yet. The intended configuration and verification steps are documented in
-[`DEPLOYMENT.md`](DEPLOYMENT.md).
+Deployment is not completed. The approved target recorded in V3 is
+**single-origin Spring Boot** (packaged static frontend + API + WebSocket on
+one origin); Vercel static hosting was considered earlier and is not the
+current approved target. See [`DEPLOYMENT.md`](DEPLOYMENT.md) (frontend
+guide) and [`../docs/V3_BACKLOG.md`](../docs/V3_BACKLOG.md) `V3-01`.
 
-Summary of the planned setup:
+Deployment shape (single-origin Spring Boot; see [`DEPLOYMENT.md`](DEPLOYMENT.md)):
 
-- Framework preset: **Other**.
-- Root directory: **`frontend`**.
-- Build command: **None**.
-- Output directory: **`frontend` root**.
-- Production branch: **main**.
-- GitHub integration so pushes to `main` trigger deployments.
-- `window.ESTATEVISTA_CONFIG.apiBaseUrl` must be injected into the deployed
-  HTML as an absolute HTTPS URL ending in `/api/v1`; there is no
-  frontend-to-API proxy.
+- Packaged static `frontend/` served by Spring Boot; REST + WebSocket share
+  origin; no `frontend-to-API proxy` for cross-origin CDN; exact-origin CORS;
+  secure session cookie; CSRF; HTTPS in production.
+- API base URL handling per approved single-origin setup; `window.ESTATEVISTA_CONFIG`
+  runtime overrides remain supported for split-origin dev, with absolute HTTPS
+  URL ending in `/api/v1` when used.
 - Public read timing is bounded by the optional `publicRequestTimeoutMs`
-  (default 15,000 ms) and `publicRequestDeadlineMs` (default 30,000 ms) runtime
-  settings. See [`DEPLOYMENT.md`](DEPLOYMENT.md) for the validated configuration
-  shape.
+  (default 15,000 ms) and `publicRequestDeadlineMs` (default 30,000 ms)
+  runtime settings. See [`DEPLOYMENT.md`](DEPLOYMENT.md) for the validated
+  configuration shape.
 - A `429` is never automatically retried. A readable `Retry-After` value is
   enforced in full as a shared absolute cooldown expiry; the 60-second fallback
   applies when the value is missing, malformed or not exposed by CORS.
-
-The custom `404.html` handles unmatched routes. Its local asset, favicon, script
-and navigation references use root-relative paths, so they still resolve when
-the page is served for a nested missing URL. That behaviour was verified with a
-local server emulating Vercel's custom 404 fallback; production verification on
-Vercel is still pending. See [`DEPLOYMENT.md`](DEPLOYMENT.md).
+- The custom `404.html` handles unmatched routes. Its local asset, favicon,
+  script and navigation references use root-relative paths, so they still
+  resolve when the page is served for a nested missing URL. The local server
+  emulating custom-404 fallback was used for verification; production
+  verification on the approved host is still pending. See
+  [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ---
 
 ## Future direction
 
-The following are **planned possibilities only** and are not implemented in the
-current build:
-
-- Motion and animation polish that respects reduced-motion preferences.
-- Backend support for real enquiry handling.
-- A database-backed property catalogue.
-- Chat or conversational assistance.
-
-The property catalogue remains a static, front-end-only demonstration, while
-authentication is integrated with the separate Spring Boot API.
+V3 approved scope and sequencing are authoritative in
+[`../docs/v3/V3_ROADMAP_AND_SCOPE.md`](../docs/v3/V3_ROADMAP_AND_SCOPE.md)
+and [`../docs/V3_BACKLOG.md`](../docs/V3_BACKLOG.md); Stage 1 is executed and
+Stage 2+ are not started. Planned, not implemented in the current build,
+include (non-exhaustive): property comparison; recently viewed; simplified
+visit scheduling; EMI calculator; property sharing; public agent profiles;
+rule-based recommendations; basic reporting + admin moderation; enhanced
+gallery; Google Sign-In; transactional email; maps (MapLibre + OpenFreeMap);
+motion/accessibility polish; further redesign completion (Stages 6–8 per
+roadmap; V2 stage-9 redesign baseline already incorporates Verdant Atelier);
+production deployment (V3-01); audit-history endpoint (V3-06); retention
+(V3-05/V3-15). **Not** accurate to say chat, inquiries, database catalogue,
+or real enquiry handling are future work: they are implemented in V2.
 
 ---
 
 ## Credits
 
-- **Bootstrap 5.3.3** — front-end component framework, loaded from jsDelivr.
-  See the official Bootstrap project for licensing information.
-- **Google Fonts** — Fraunces and Inter, loaded from Google Fonts. Each family
-  has its own license; verify the current terms on Google Fonts.
+- **Bootstrap 5.3.3** — front-end component framework; vendored locally at
+  `frontend/vendor/bootstrap/5.3.3/` with retained `LICENSE`.
+- **Typefaces** — Cormorant Garamond, Crimson Pro, Manrope (+ Fraunces and
+  Inter retained in `vendor/fonts/`); locally hosted WOFF2; SIL Open Font
+  License (`OFL.txt`) retained per family. (Earlier Fraunces/Inter references
+  in this README are superseded.)
 - **Images** — the repository does not record the origin, author or license of
-  the WebP photographs. Image provenance and licensing **require verification**
-  before public reuse or redistribution.
+  some WebP photographs. Image provenance and licensing **require verification**
+  before public reuse or redistribution; owner-created design materials are
+  preserved outside the release per V3 backlog.
 
 No image source or license is asserted here beyond what the repository can
 currently establish.
@@ -529,16 +526,20 @@ currently establish.
 ## Troubleshooting
 
 **Pages show unstyled content.** Confirm `theme.css` loads *after*
-`bootstrap.min.css` and that the `integrity` attribute has not been edited by
-hand.
+`bootstrap.min.css`, confirm `/vendor/bootstrap/5.3.3/bootstrap.min.css` is
+served, and no `integrity` attribute on local assets has been broken by hand.
 
-**Fonts fall back to Georgia or a system sans-serif.** The Google Fonts
-stylesheet requires network access. The fallback stacks in `--ev-font-display`
-and `--ev-font-body` are intentional and keep the layout readable offline.
+**Fonts fall back to Georgia or a system sans-serif.** Confirm the local
+`/vendor/fonts/` WOFF2 files are served and not blocked by CSP or a server
+misconfiguration. The fallback stacks in `--ev-font-display`, `--ev-font-body`
+and `--ev-font-editorial` are intentional and keep the layout readable if a
+font file cannot load. There is no Google Fonts CDN requirement.
 
-**Listings or featured properties are empty.** Confirm JavaScript is enabled and
-that `assets/js/data.js` loads before the page-specific script. Check the browser
-console for a blocked or missing file.
+**Listings or homepage "Latest properties" are empty.** Confirm JavaScript is
+enabled, the backend API + published listings are available, and there are no
+blocked/missing scripts. Check the browser console. There is no
+`assets/js/data.js` local featured dataset. (Homepage `latest`, not `featured`,
+is shown.)
 
 **The contact form appears to do nothing.** That is expected. It validates
 locally and deliberately sends nothing; there is no contact backend.
@@ -559,12 +560,17 @@ serves the root `404.html` and that those references begin with `/`. See
 
 ## Roadmap
 
-1. ~~Stage 1 — Foundation and design system~~
-2. ~~Stage 2 — Homepage and featured properties~~
-3. ~~Stage 3 — Property listings, filtering and sorting~~
-4. ~~Stage 4 — Property details, About and Contact~~
-5. ~~Stage 5 — Comprehensive QA and accessibility~~
-6. **Stage 6 — Documentation and deployment (in progress)**
-   - Documentation and repository hygiene.
-   - GitHub repository setup.
-   - Vercel deployment and post-deployment verification.
+V1 history (complete): foundation; homepage; listings; property details; QA;
+documentation + repository hygiene + deployment prep. V1 Stage 2 homepage
+"featured" wording is superseded: homepage `latest`, not `featured`, is shown;
+no `featured` contract exists.
+
+Current roadmap authority:
+
+- EstateVista V3 ten-stage programme:
+  [`../docs/v3/V3_ROADMAP_AND_SCOPE.md`](../docs/v3/V3_ROADMAP_AND_SCOPE.md).
+- Preliminary approved backlog: [`../docs/V3_BACKLOG.md`](../docs/V3_BACKLOG.md).
+- V3 Stage 1 executed; Stage 2+ not started; see V3 progress + findings in
+  [`../docs/v3/`](../docs/v3/).
+- V2 release record: [`../ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md`](../ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md)
+  and [`../docs/V2_2_COMPLETION_REPORT.md`](../docs/V2_2_COMPLETION_REPORT.md).
