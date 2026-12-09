@@ -93,6 +93,62 @@ class RegistrationIntegrationTest {
     }
 
     @Test
+    void invalidPhoneAndUnknownNullFieldsLeaveRegistrationUnwritten() throws Exception {
+        String email = "invalid-registration@example.com";
+        String base = """
+                {"firstName":"Jane","lastName":"Doe","email":"%s","password":"%s",%s}
+                """;
+        for (String fields : new String[] {
+                "\"phone\":\"1-800-FLOWERS\"", "\"role\":null"
+        }) {
+            mockMvc.perform(post("/api/v1/auth/register")
+                            .header(HttpHeaders.ORIGIN, ORIGIN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(base.formatted(email, RAW_PASSWORD, fields)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+            assertThat(userRepository.findByEmailIgnoreCase(email)).isEmpty();
+        }
+    }
+
+    @Test
+    void rejectsWrongJsonScalarTypesAndMultipleDocuments() throws Exception {
+        String email = "uncoerced-registration@example.com";
+        String base = """
+                {"firstName":"Jane","lastName":"Doe","email":"%s","password":"%s","phone":%s}
+                """;
+        for (String body : new String[] {
+                base.formatted(email, RAW_PASSWORD, "123456"),
+                base.formatted(email, RAW_PASSWORD, "\"123456\",\"phone\":null"),
+                base.formatted(email, RAW_PASSWORD, "null") + "{}",
+                base.formatted(email, RAW_PASSWORD, "\"12\\u000034\"")
+        }) {
+            mockMvc.perform(post("/api/v1/auth/register")
+                            .header(HttpHeaders.ORIGIN, ORIGIN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
+        }
+        assertThat(userRepository.findByEmailIgnoreCase(email)).isEmpty();
+    }
+
+    @Test
+    void registrationRejectsAWhitespaceOnlyPasswordBeforeCreatingAnAccount() throws Exception {
+        String email = "blank-password@example.com";
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .header(HttpHeaders.ORIGIN, ORIGIN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Jane","lastName":"Doe","email":"%s","password":"%s"}
+                                """.formatted(email, " ".repeat(12))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.error.details[?(@.field == 'password')]").exists());
+        assertThat(userRepository.findByEmailIgnoreCase(email)).isEmpty();
+    }
+
+    @Test
     void rejectsACaseInsensitiveDuplicateEmail() throws Exception {
         mockMvc.perform(register("duplicate@example.com")).andExpect(status().isCreated());
 

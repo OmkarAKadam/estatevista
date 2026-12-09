@@ -1,6 +1,7 @@
 package com.estatevista.property.dto;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -178,6 +179,6 @@ public class PropertyUpdateRequest {
     }
 
     public Map<String, Object> unknownFields() {
-        return Map.copyOf(unknownFields);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(unknownFields));
     }
 }

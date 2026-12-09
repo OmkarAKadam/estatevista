@@ -6,6 +6,7 @@ import java.util.UUID;
 import com.estatevista.common.exception.ApiException;
 import com.estatevista.common.exception.ErrorCode;
 import com.estatevista.common.response.ApiErrorResponse.FieldErrorDetail;
+import com.estatevista.common.validation.PhoneNumberPolicy;
 import com.estatevista.user.dto.UpdateProfileRequest;
 import com.estatevista.user.dto.UserProfileResponse;
 import com.estatevista.user.entity.User;
@@ -27,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
     private static final int MAX_NAME_LENGTH = 100;
-    private static final int MAX_PHONE_LENGTH = 20;
 
     private final UserRepository userRepository;
 
@@ -52,7 +52,7 @@ public class UserService {
                 ? requireName("lastName", request.getLastName())
                 : null;
         String phone = request.hasField("phone")
-                ? normalizePhone(request.getPhone())
+                ? PhoneNumberPolicy.normalize(request.getPhone())
                 : null;
 
         User user = requireCurrentUser(authentication);
@@ -100,26 +100,12 @@ public class UserService {
     }
 
     private static String requireName(String field, String value) {
-        if (value == null || value.trim().isEmpty()) {
+        if (value == null || value.isBlank()) {
             throw fieldError(field, "must not be blank");
         }
         String trimmed = value.trim();
         if (trimmed.length() > MAX_NAME_LENGTH) {
             throw fieldError(field, "must be at most " + MAX_NAME_LENGTH + " characters");
-        }
-        return trimmed;
-    }
-
-    private static String normalizePhone(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        if (trimmed.length() > MAX_PHONE_LENGTH) {
-            throw fieldError("phone", "must be at most " + MAX_PHONE_LENGTH + " characters");
         }
         return trimmed;
     }

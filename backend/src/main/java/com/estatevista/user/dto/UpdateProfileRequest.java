@@ -1,11 +1,16 @@
 package com.estatevista.user.dto;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
+import com.estatevista.common.validation.PhoneNumberPolicy;
+import com.estatevista.common.validation.ValidPhoneNumber;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+
+import jakarta.validation.constraints.Size;
 
 /**
  * Self-service profile update request ({@code PATCH /users/me}, API §4.1).
@@ -21,8 +26,12 @@ import com.fasterxml.jackson.annotation.JsonAnySetter;
  */
 public class UpdateProfileRequest {
 
+    @Size(max = 100)
     private String firstName;
+    @Size(max = 100)
     private String lastName;
+    @Size(max = PhoneNumberPolicy.MAX_LENGTH, message = "must be at most {max} characters")
+    @ValidPhoneNumber
     private String phone;
 
     private final Set<String> presentFields = new LinkedHashSet<>();
@@ -72,6 +81,6 @@ public class UpdateProfileRequest {
     }
 
     public Map<String, Object> unknownFields() {
-        return Map.copyOf(unknownFields);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(unknownFields));
     }
 }

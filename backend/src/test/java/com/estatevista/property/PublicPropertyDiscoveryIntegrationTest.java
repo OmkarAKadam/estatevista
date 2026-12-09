@@ -378,6 +378,28 @@ class PublicPropertyDiscoveryIntegrationTest {
     }
 
     @Test
+    void rejectsUnrepresentableOffsetsAndInvalidFilterEncodings() throws Exception {
+        mockMvc.perform(get("/api/v1/properties").param("page", "2147483647").param("size", "100"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[*].field").value(hasItem("page")));
+        mockMvc.perform(get("/api/v1/properties").param("minPrice", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[*].field").value(hasItem("minPrice")));
+        mockMvc.perform(get("/api/v1/properties").param("maxPrice", "1e-2147483647"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[*].field").value(hasItem("maxPrice")));
+        mockMvc.perform(get("/api/v1/properties").param("maxPrice", ""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
+        mockMvc.perform(get("/api/v1/properties").param("categoryId", "1-1-1-1-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
+        mockMvc.perform(get("/api/v1/properties/1-1-1-1-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
+    }
+
+    @Test
     void sqlInjectionAttemptsRemainParameterizedAndCannotBypassVisibility() throws Exception {
         User agent = persistUser("AGENT", "agent");
         User creator = persistUser("ADMIN", "creator");

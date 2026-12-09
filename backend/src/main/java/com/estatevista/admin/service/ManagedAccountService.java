@@ -21,6 +21,7 @@ import com.estatevista.chat.repository.ConversationRepository;
 import com.estatevista.common.exception.ApiException;
 import com.estatevista.common.exception.ErrorCode;
 import com.estatevista.common.response.ApiErrorResponse.FieldErrorDetail;
+import com.estatevista.common.validation.PhoneNumberPolicy;
 import com.estatevista.inquiry.repository.InquiryRepository;
 import com.estatevista.property.repository.PropertyRepository;
 import com.estatevista.user.entity.AccountStatus;
@@ -71,7 +72,6 @@ public class ManagedAccountService {
     private static final List<String> OPEN_INQUIRY_STATUSES = List.of("NEW", "IN_PROGRESS");
 
     private static final int MAX_NAME_LENGTH = 100;
-    private static final int MAX_PHONE_LENGTH = 20;
     private static final int MAX_AGENCY_LENGTH = 150;
     private static final int MAX_BIO_LENGTH = 2000;
     private static final int MAX_EMAIL_LENGTH = 255;
@@ -135,6 +135,9 @@ public class ManagedAccountService {
         if (query != null && query.length() > 100) {
             throw fieldError("q", "must be at most 100 characters");
         }
+        if (query != null && query.indexOf('\0') >= 0) {
+            throw fieldError("q", "must not contain a null character");
+        }
         String roleFilter = role == null ? null : requireManageableRole(role);
         String search = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
         return users.findManagedAccounts(roleFilter, status, search,
@@ -162,7 +165,7 @@ public class ManagedAccountService {
         if (email == null || email.length() > MAX_EMAIL_LENGTH) {
             throw fieldError("email", "must be a valid email address");
         }
-        String phone = normalizePhone(request.getPhone());
+        String phone = PhoneNumberPolicy.normalize(request.getPhone());
         String agencyName = null;
         String bio = null;
         if (OwnerAuthorizationService.ROLE_AGENT.equals(roleName)) {
@@ -243,7 +246,7 @@ public class ManagedAccountService {
             changedFields.add("lastName");
         }
         if (request.hasField("phone")) {
-            target.setPhone(normalizePhone(request.getPhone()));
+            target.setPhone(PhoneNumberPolicy.normalize(request.getPhone()));
             changedFields.add("phone");
         }
         users.saveAndFlush(target);
@@ -594,20 +597,6 @@ public class ManagedAccountService {
         return trimmed;
     }
 
-    private static String normalizePhone(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        if (trimmed.length() > MAX_PHONE_LENGTH) {
-            throw fieldError("phone", "must be at most " + MAX_PHONE_LENGTH + " characters");
-        }
-        return trimmed;
-    }
-
     private static String normalizeEmail(String value) {
         if (value == null) {
             return null;
@@ -621,7 +610,7 @@ public class ManagedAccountService {
     }
 
     private static boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
+        return value == null || value.isBlank();
     }
 
     private static String roleName(User user) {

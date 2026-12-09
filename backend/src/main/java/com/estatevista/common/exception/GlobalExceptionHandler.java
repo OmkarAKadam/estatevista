@@ -39,7 +39,6 @@ import com.estatevista.common.response.ApiErrorResponse.FieldErrorDetail;
 import com.estatevista.config.PublicRequestPaths;
 
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Central exception handling for every REST controller.
@@ -61,12 +60,6 @@ public class GlobalExceptionHandler {
 
     private static final String GENERIC_FIELD_MESSAGE = "Invalid value";
 
-    /** Keeps standalone handler tests usable when no audit provider is present. */
-    public GlobalExceptionHandler() {
-        this(null);
-    }
-
-    @Autowired
     public GlobalExceptionHandler(ObjectProvider<AuditEventService> auditEventService) {
         this.auditEventService = auditEventService;
     }
@@ -167,7 +160,7 @@ public class GlobalExceptionHandler {
         return respond(
                 ErrorCode.VALIDATION_ERROR,
                 null,
-                List.of(new FieldErrorDetail("file", "is required")),
+                List.of(new FieldErrorDetail(exception.getRequestPartName(), "is required")),
                 request);
     }
 
@@ -252,8 +245,7 @@ public class GlobalExceptionHandler {
     }
 
     private void auditAccessDenied(HttpServletRequest request) {
-        AuditEventService audit = auditEventService == null
-                ? null : auditEventService.getIfAvailable();
+        AuditEventService audit = auditEventService.getIfAvailable();
         if (audit != null) {
             audit.recordAccessDenied(request);
         }

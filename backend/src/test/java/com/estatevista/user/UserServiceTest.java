@@ -134,7 +134,7 @@ class UserServiceTest {
     @Test
     void rejectsBlankNames() {
         UpdateProfileRequest request = new UpdateProfileRequest();
-        request.setFirstName("   ");
+        request.setFirstName(" \u2003 ");
 
         assertValidation(() -> userService.updateProfile(authentication, request));
         verify(userRepository, never()).save(any(User.class));

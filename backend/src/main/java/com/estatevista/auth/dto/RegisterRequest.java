@@ -1,14 +1,16 @@
 package com.estatevista.auth.dto;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import com.estatevista.common.validation.PhoneNumberPolicy;
+import com.estatevista.common.validation.ValidPhoneNumber;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.estatevista.auth.validation.ValidPassword;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -34,11 +36,12 @@ public class RegisterRequest {
     @Size(max = 255, message = "must be at most 255 characters")
     private String email;
 
-    @NotEmpty(message = "must not be empty")
+    @NotBlank(message = "must not be blank")
     @ValidPassword
     private String password;
 
-    @Size(max = 20, message = "must be at most 20 characters")
+    @Size(max = PhoneNumberPolicy.MAX_LENGTH, message = "must be at most {max} characters")
+    @ValidPhoneNumber
     private String phone;
 
     private final Map<String, Object> unknownFields = new LinkedHashMap<>();
@@ -96,6 +99,6 @@ public class RegisterRequest {
     }
 
     public Map<String, Object> unknownFields() {
-        return Map.copyOf(unknownFields);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(unknownFields));
     }
 }

@@ -41,8 +41,7 @@ import org.springframework.web.multipart.MultipartHttpServletRequest;
 @RequestMapping("/api/v1/properties/{propertyId}/images")
 public class PropertyImageController {
 
-    private static final Set<String> ALLOWED_FORM_FIELDS =
-            Set.of("file", "altText", "isPrimary", "sortOrder");
+    private static final Set<String> ALLOWED_FORM_FIELDS = Set.of("altText", "isPrimary", "sortOrder");
 
     private final PropertyImageService service;
 
@@ -59,7 +58,7 @@ public class PropertyImageController {
             @RequestParam(required = false) String altText,
             @RequestParam(required = false) Boolean isPrimary,
             @RequestParam(required = false) Integer sortOrder) {
-        rejectUnknownFormFields(request);
+        validateFormFields(request);
         return ResponseEntity.status(201)
                 .cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success(
@@ -103,25 +102,32 @@ public class PropertyImageController {
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
-    private static void rejectUnknownFormFields(HttpServletRequest request) {
-        request.getParameterMap().keySet().stream()
-                .filter(field -> !ALLOWED_FORM_FIELDS.contains(field))
-                .findFirst()
-                .ifPresent(PropertyImageController::throwUnknownField);
+    private static void validateFormFields(HttpServletRequest request) {
+        request.getParameterMap().forEach((field, values) -> {
+            if (!ALLOWED_FORM_FIELDS.contains(field)) {
+                throw invalidFormField(field, "is not an allowed field");
+            }
+            if (values.length != 1) {
+                throw invalidFormField(field, "must be supplied at most once");
+            }
+        });
         if (request instanceof MultipartHttpServletRequest multipart) {
-            multipart.getFileNames().forEachRemaining(field -> {
-                if (!ALLOWED_FORM_FIELDS.contains(field)) {
-                    throwUnknownField(field);
+            multipart.getMultiFileMap().forEach((field, files) -> {
+                if (!"file".equals(field)) {
+                    throw invalidFormField(field, "is not an allowed file field");
+                }
+                if (files.size() != 1) {
+                    throw invalidFormField(field, "must contain exactly one file");
                 }
             });
         }
     }
 
-    private static void throwUnknownField(String field) {
-        throw new ApiException(
+    private static ApiException invalidFormField(String field, String message) {
+        return new ApiException(
                 ErrorCode.VALIDATION_ERROR,
                 ErrorCode.VALIDATION_ERROR.defaultMessage(),
-                List.of(new FieldErrorDetail(field, "is not an allowed field")));
+                List.of(new FieldErrorDetail(field, message)));
     }
 
     private static <T> ResponseEntity<T> noStore(T body) {

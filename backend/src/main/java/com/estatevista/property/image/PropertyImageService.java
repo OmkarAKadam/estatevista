@@ -111,6 +111,9 @@ public class PropertyImageService {
         if (altText != null && altText.length() > 255) {
             errors.add(fieldError("altText", "must be at most 255 characters"));
         }
+        if (altText != null && altText.indexOf('\0') >= 0) {
+            errors.add(fieldError("altText", "must not contain a null character"));
+        }
         if (sortOrder != null && sortOrder < 0) {
             errors.add(fieldError("sortOrder", "must be zero or greater"));
         }

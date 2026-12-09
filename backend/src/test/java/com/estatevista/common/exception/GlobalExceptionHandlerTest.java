@@ -24,6 +24,8 @@ import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import com.estatevista.audit.AuditEventService;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
@@ -48,6 +50,12 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 class GlobalExceptionHandlerTest {
 
+    private static GlobalExceptionHandler handler() {
+        return new GlobalExceptionHandler(
+                new StaticListableBeanFactory().getBeanProvider(AuditEventService.class));
+    }
+
+
     private static final String SYNTHETIC_SECRET = "SYNTHETIC_SECRET_9f3c";
 
     private MockMvc mockMvc;
@@ -55,7 +63,7 @@ class GlobalExceptionHandlerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(new ProbeController())
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(handler())
                 .build();
     }
 
@@ -125,7 +133,7 @@ class GlobalExceptionHandlerTest {
                     new MockHttpInputMessage("{\"name\":\"x\"}".getBytes(StandardCharsets.UTF_8)));
             MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/probe/validate");
 
-            var response = new GlobalExceptionHandler().handleMalformedRequest(exception, request);
+            var response = handler().handleMalformedRequest(exception, request);
 
             assertThat(response.getStatusCode().value()).isEqualTo(400);
             assertThat(appender.list).isNotEmpty();

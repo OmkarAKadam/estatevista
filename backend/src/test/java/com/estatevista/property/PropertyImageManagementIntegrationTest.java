@@ -795,15 +795,40 @@ class PropertyImageManagementIntegrationTest {
     }
 
     @Test
-    void databaseFailureAfterUploadCleansUpStoredObject() throws Exception {
+    void nullCharacterInMetadataIsRejectedBeforeExternalUpload() throws Exception {
         Fixture fixture = seedFixture();
         Session admin = login(fixture.admin().getEmail());
 
         upload(admin, fixture.draft().getId(),
                 file("photo.png", "image/png", png(220, 220)),
                 "invalid\0value", null, null)
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error.code").value("CONFLICT"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.error.details[*].field").value(hasItem("altText")));
+
+        assertThat(fakeStorage.uploadCalls()).isZero();
+        assertThat(fakeStorage.deleteCalls()).isZero();
+        assertThat(imageRepository.countByProperty_Id(fixture.draft().getId())).isZero();
+    }
+
+    @Test
+    void databaseFailureAfterUploadCleansUpStoredObject() throws Exception {
+        Fixture fixture = seedFixture();
+        Session admin = login(fixture.admin().getEmail());
+
+        jdbcTemplate.execute("""
+                ALTER TABLE property_images ADD CONSTRAINT test_upload_metadata_failure
+                CHECK (alt_text <> 'stage21-forced-database-failure')
+                """);
+        try {
+            upload(admin, fixture.draft().getId(),
+                    file("photo.png", "image/png", png(220, 220)),
+                    "stage21-forced-database-failure", null, null)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.error.code").value("CONFLICT"));
+        } finally {
+            jdbcTemplate.execute("ALTER TABLE property_images DROP CONSTRAINT test_upload_metadata_failure");
+        }
 
         assertThat(fakeStorage.uploadCalls()).isEqualTo(1);
         assertThat(fakeStorage.deleteCalls()).isEqualTo(1);

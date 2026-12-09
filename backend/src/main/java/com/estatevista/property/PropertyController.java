@@ -17,11 +17,14 @@ import com.estatevista.property.dto.ReferenceDataResponse;
 import com.estatevista.property.dto.PropertyUpdateRequest;
 
 import jakarta.validation.Valid;
+import org.springframework.beans.propertyeditors.CustomNumberEditor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -91,6 +94,12 @@ public class PropertyController {
         return noStore(service.search(keyword, categoryId, subtypeId, listingType,
                 minPrice, maxPrice, city, locality, minBedrooms, maxBedrooms,
                 amenityIds, sort, page, size));
+    }
+
+    @InitBinder({"minPrice", "maxPrice", "minBedrooms", "maxBedrooms"})
+    void requireNonBlankNumericFilters(WebDataBinder binder) {
+        binder.registerCustomEditor(BigDecimal.class, new CustomNumberEditor(BigDecimal.class, false));
+        binder.registerCustomEditor(Integer.class, new CustomNumberEditor(Integer.class, false));
     }
 
     @GetMapping("/api/v1/properties/recent")

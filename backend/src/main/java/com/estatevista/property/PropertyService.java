@@ -60,8 +60,6 @@ import com.estatevista.user.entity.User;
 import com.estatevista.user.repository.UserRepository;
 
 import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
-import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -84,8 +82,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class PropertyService {
 
     private static final int MAX_PAGE_SIZE = 100;
-    private static final int PUBLIC_DEFAULT_SIZE = 12;
-    private static final int MANAGEMENT_DEFAULT_SIZE = 20;
     private static final int MAX_SLUG_ATTEMPTS = 5;
     private static final int MAX_SLUG_LENGTH = 220;
     private static final int MAX_AMENITY_IDS = 20;
@@ -214,7 +210,7 @@ public class PropertyService {
         if (fullReplacement) {
             requireFullUpdateFields(request);
         }
-        validateUpdateRequest(request, property, categoryName);
+        validateUpdateRequest(request, property);
         removeIncompatibleDetailRows(property.getId(), categoryName);
 
         if (request.hasField("title")) {
@@ -427,14 +423,18 @@ public class PropertyService {
             Integer minBedrooms, Integer maxBedrooms, List<UUID> amenityIds,
             String sort, int page, int size) {
         validateQueryAbuseLimits(keyword, amenityIds);
+        requireFilterText(city, "city");
+        requireFilterText(locality, "locality");
+        validatePriceFilter(minPrice, "minPrice");
+        validatePriceFilter(maxPrice, "maxPrice");
         validateRange(minPrice, maxPrice, "minPrice", "maxPrice");
         validateRange(minBedrooms, maxBedrooms, "minBedrooms", "maxBedrooms");
         validateBedroomFilter(minBedrooms, "minBedrooms");
         validateBedroomFilter(maxBedrooms, "maxBedrooms");
-        List<UUID> amenities = deduplicateIds(amenityIds, "amenityIds");
+        List<UUID> amenities = deduplicateIds(amenityIds);
         ListingType parsedListingType = parseListingType(listingType);
         Pageable pageable = pageable(page, size, publicSort(sort));
-        Specification<Property> spec = publishedSpecification(keyword, categoryId, subtypeId,
+        Specification<Property> spec = PropertyDiscoverySpecifications.published(keyword, categoryId, subtypeId,
                 parsedListingType, minPrice, maxPrice, city, locality,
                 minBedrooms, maxBedrooms, amenities);
         return PagedResponse.of(summarize(propertyRepository.findAll(spec, pageable)));
@@ -458,7 +458,7 @@ public class PropertyService {
                 .orElseThrow(PropertyService::notFound);
         Pageable pageable = pageable(page, size, Sort.by(Sort.Direction.DESC, "createdAt")
                 .and(Sort.by(Sort.Direction.DESC, "id")));
-        Specification<Property> spec = relatedSpecification(source);
+        Specification<Property> spec = PropertyDiscoverySpecifications.related(source);
         return PagedResponse.of(summarize(propertyRepository.findAll(spec, pageable)));
     }
 
@@ -488,6 +488,7 @@ public class PropertyService {
         AuthenticatedAccount actor = accounts.requireActive(authentication);
         resources.requireAdmin(actor);
         validateKeywordLength(keyword);
+        requireFilterText(city, "city");
         PropertyStatus parsedStatus = parseStatus(status);
         Pageable pageable = pageable(page, size, Sort.by(Sort.Direction.DESC, "createdAt")
                 .and(Sort.by(Sort.Direction.DESC, "id")));
@@ -518,106 +519,6 @@ public class PropertyService {
                     : cb.and(predicates.toArray(Predicate[]::new));
         };
         return PagedResponse.of(summarize(propertyRepository.findAll(spec, pageable)));
-    }
-
-    // ------------------------------------------------------------------
-    // Repository specifications
-    // ------------------------------------------------------------------
-
-    private static Specification<Property> publishedSpecification(
-            String keyword, UUID categoryId, UUID subtypeId, ListingType listingType,
-            BigDecimal minPrice, BigDecimal maxPrice, String city, String locality,
-            Integer minBedrooms, Integer maxBedrooms, List<UUID> amenityIds) {
-        return (root, query, cb) -> {
-            List<Predicate> predicates = new ArrayList<>();
-            // Visibility is the first SQL predicate, before pagination and counting.
-            predicates.add(cb.equal(root.get("status"), PropertyStatus.PUBLISHED));
-
-            if (hasText(keyword)) {
-                String pattern = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.<String>get("title")), pattern),
-                        cb.like(cb.lower(root.<String>get("description")), pattern),
-                        cb.like(cb.lower(root.<String>get("city")), pattern),
-                        cb.like(cb.lower(root.<String>get("locality")), pattern)));
-            }
-            if (categoryId != null) {
-                predicates.add(cb.equal(root.get("category").get("id"), categoryId));
-            }
-            if (subtypeId != null) {
-                predicates.add(cb.equal(root.get("subtype").get("id"), subtypeId));
-            }
-            if (listingType != null) {
-                predicates.add(cb.equal(root.get("listingType"), listingType));
-            }
-            if (minPrice != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.<BigDecimal>get("price"), minPrice));
-            }
-            if (maxPrice != null) {
-                predicates.add(cb.lessThanOrEqualTo(root.<BigDecimal>get("price"), maxPrice));
-            }
-            if (hasText(city)) {
-                predicates.add(cb.equal(cb.lower(root.<String>get("city")),
-                        city.trim().toLowerCase(Locale.ROOT)));
-            }
-            if (hasText(locality)) {
-                predicates.add(cb.equal(cb.lower(root.<String>get("locality")),
-                        locality.trim().toLowerCase(Locale.ROOT)));
-            }
-            if (minBedrooms != null || maxBedrooms != null) {
-                Subquery<UUID> bedroomQuery = query.subquery(UUID.class);
-                Root<PropertyResidentialDetails> detail =
-                        bedroomQuery.from(PropertyResidentialDetails.class);
-                List<Predicate> detailPredicates = new ArrayList<>();
-                detailPredicates.add(cb.equal(detail.get("propertyId"), root.get("id")));
-                if (minBedrooms != null) {
-                    detailPredicates.add(cb.ge(detail.<Short>get("bedrooms"),
-                            minBedrooms.shortValue()));
-                }
-                if (maxBedrooms != null) {
-                    detailPredicates.add(cb.le(detail.<Short>get("bedrooms"),
-                            maxBedrooms.shortValue()));
-                }
-                bedroomQuery.select(detail.<UUID>get("propertyId"));
-                bedroomQuery.where(detailPredicates.toArray(Predicate[]::new));
-                predicates.add(cb.exists(bedroomQuery));
-            }
-            for (UUID amenityId : amenityIds) {
-                Subquery<Integer> amenityQuery = query.subquery(Integer.class);
-                Root<PropertyAmenity> link = amenityQuery.from(PropertyAmenity.class);
-                amenityQuery.select(cb.literal(1));
-                amenityQuery.where(
-                        cb.equal(link.get("property").get("id"), root.get("id")),
-                        cb.equal(link.get("amenity").get("id"), amenityId));
-                predicates.add(cb.exists(amenityQuery));
-            }
-            return cb.and(predicates.toArray(Predicate[]::new));
-        };
-    }
-
-    private static Specification<Property> relatedSpecification(Property source) {
-        UUID categoryId = source.getCategory().getId();
-        UUID subtypeId = source.getSubtype().getId();
-        String locality = source.getLocality();
-        String city = source.getCity();
-        return (root, query, cb) -> {
-            List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("status"), PropertyStatus.PUBLISHED));
-            predicates.add(cb.notEqual(root.get("id"), source.getId()));
-            List<Predicate> matches = new ArrayList<>();
-            matches.add(cb.equal(root.get("category").get("id"), categoryId));
-            matches.add(cb.equal(root.get("subtype").get("id"), subtypeId));
-            if (hasText(locality)) {
-                matches.add(cb.equal(cb.lower(root.<String>get("locality")),
-                        locality.trim().toLowerCase(Locale.ROOT)));
-            }
-            if (hasText(city)) {
-                matches.add(cb.equal(cb.lower(root.<String>get("city")),
-                        city.trim().toLowerCase(Locale.ROOT)));
-            }
-            predicates.add(cb.or(matches.toArray(Predicate[]::new)));
-            return cb.and(predicates.toArray(Predicate[]::new));
-        };
     }
 
     // ------------------------------------------------------------------
@@ -703,7 +604,7 @@ public class PropertyService {
     }
 
     private List<Amenity> resolveAmenities(List<UUID> requestedIds) {
-        List<UUID> ids = deduplicateIds(requestedIds, "amenityIds");
+        List<UUID> ids = deduplicateIds(requestedIds);
         if (ids.isEmpty()) {
             return List.of();
         }
@@ -848,6 +749,7 @@ public class PropertyService {
         List<FieldErrorDetail> errors = new ArrayList<>();
         validateText(request.getTitle(), "title", 200, errors);
         validateText(request.getDescription(), "description", 10000, errors);
+        validatePrice(request.getPrice(), errors);
         validateCurrency(request.getCurrencyCode(), errors);
         validateAreaPair(request.getAreaValue(), trimToNull(request.getAreaUnit()), errors);
         PropertyLocationRequest location = request.getLocation();
@@ -862,13 +764,19 @@ public class PropertyService {
     }
 
     private static void validateUpdateRequest(
-            PropertyUpdateRequest request, Property property, String categoryName) {
+            PropertyUpdateRequest request, Property property) {
         List<FieldErrorDetail> errors = new ArrayList<>();
         if (request.hasField("title")) {
             validateText(request.getTitle(), "title", 200, errors);
         }
         if (request.hasField("description")) {
             validateText(request.getDescription(), "description", 10000, errors);
+        }
+        if (request.hasField("listingType") && request.getListingType() == null) {
+            errors.add(fieldError("listingType", "is required"));
+        }
+        if (request.hasField("price")) {
+            validatePrice(request.getPrice(), errors);
         }
         if (request.hasField("currencyCode")) {
             validateCurrency(request.getCurrencyCode(), errors);
@@ -882,7 +790,18 @@ public class PropertyService {
         PropertyLocationRequest location = request.getLocation();
         BigDecimal latitude = property.getLatitude();
         BigDecimal longitude = property.getLongitude();
-        if (location != null) {
+        if (location == null && request.hasField("location")) {
+            errors.add(fieldError("location", "is required"));
+        } else if (location != null) {
+            if (location.hasField("city")) {
+                validateText(location.getCity(), "location.city", 100, errors);
+            }
+            if (location.hasField("state")) {
+                validateText(location.getState(), "location.state", 100, errors);
+            }
+            if (location.hasField("country")) {
+                validateText(location.getCountry(), "location.country", 100, errors);
+            }
             if (location.hasField("latitude")) {
                 latitude = location.getLatitude();
             }
@@ -915,7 +834,7 @@ public class PropertyService {
 
     private static void validateText(
             String value, String field, int maxLength, List<FieldErrorDetail> errors) {
-        if (value == null || value.trim().isEmpty()) {
+        if (value == null || value.isBlank()) {
             errors.add(fieldError(field, "must not be blank"));
         } else if (value.trim().length() > maxLength) {
             errors.add(fieldError(field, "must be at most " + maxLength + " characters"));
@@ -937,6 +856,15 @@ public class PropertyService {
             errors.add(fieldError("areaUnit", "is required when areaValue is present"));
         } else if (!hasValue && hasUnit) {
             errors.add(fieldError("areaValue", "is required when areaUnit is present"));
+        }
+    }
+
+    private static void validatePrice(BigDecimal price, List<FieldErrorDetail> errors) {
+        if (price == null) {
+            errors.add(fieldError("price", "is required"));
+        } else if (price.signum() <= 0 || (long) price.precision() - price.scale() > 12
+                || price.scale() > 2) {
+            errors.add(fieldError("price", "must be positive with at most 12 integer and 2 fractional digits"));
         }
     }
 
@@ -1037,6 +965,7 @@ public class PropertyService {
     }
 
     private static void validateKeywordLength(String keyword, List<FieldErrorDetail> errors) {
+        requireFilterText(keyword, "keyword");
         if (keyword != null && keyword.trim().length() > MAX_KEYWORD_LENGTH) {
             errors.add(fieldError("keyword",
                     "must be at most " + MAX_KEYWORD_LENGTH + " characters"));
@@ -1047,6 +976,23 @@ public class PropertyService {
             Comparable<?> min, Comparable<?> max, String minField, String maxField) {
         if (min != null && max != null && compare(min, max) > 0) {
             throw validation(minField, "must be less than or equal to " + maxField);
+        }
+    }
+
+    private static void requireFilterText(String value, String field) {
+        if (value != null && value.indexOf('\0') >= 0) {
+            throw validation(field, "must not contain a null character");
+        }
+    }
+
+    private static void validatePriceFilter(BigDecimal value, String field) {
+        if (value == null) {
+            return;
+        }
+        // PostgreSQL numeric parameter limits also apply to comparison operands.
+        if (value.signum() < 0 || (long) value.precision() - value.scale() > 131_072
+                || value.scale() > 16_383) {
+            throw validation(field, "must be a nonnegative decimal within the supported range");
         }
     }
 
@@ -1271,7 +1217,7 @@ public class PropertyService {
         throw conflict("A unique property slug could not be generated");
     }
 
-    private static List<UUID> deduplicateIds(List<UUID> ids, String field) {
+    private static List<UUID> deduplicateIds(List<UUID> ids) {
         if (ids == null || ids.isEmpty()) {
             return List.of();
         }
@@ -1287,6 +1233,9 @@ public class PropertyService {
         }
         if (size < 1 || size > MAX_PAGE_SIZE) {
             errors.add(fieldError("size", "must be between 1 and " + MAX_PAGE_SIZE));
+        }
+        if ((long) page * size > Integer.MAX_VALUE) {
+            errors.add(fieldError("page", "offset is too large for the requested size"));
         }
         throwIfInvalid(errors);
         return PageRequest.of(page, size, sort);

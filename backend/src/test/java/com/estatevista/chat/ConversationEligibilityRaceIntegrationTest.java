@@ -169,6 +169,25 @@ class ConversationEligibilityRaceIntegrationTest {
     }
 
     @Test
+    void recordedAgentCanRecoverHistoryAfterTheBuyerIsDeactivated() {
+        UUID inquiryId = UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO inquiries (id, buyer_id, property_id, assigned_agent_id, message, status)
+                VALUES (?, ?, ?, ?, 'Is a viewing available?', 'NEW')
+                """, inquiryId, buyerId, propertyId, agentId);
+        CreatedConversation original = conversations.getOrCreate(auth(buyerId, "BUYER"), propertyId);
+        jdbcTemplate.update("UPDATE users SET account_status = 'INACTIVE' WHERE id = ?", buyerId);
+        jdbcTemplate.update("UPDATE properties SET status = 'SOLD' WHERE id = ?", propertyId);
+
+        CreatedConversation recovered = conversations.replyToInquiry(auth(agentId, "AGENT"), inquiryId);
+
+        assertThat(recovered.created()).isFalse();
+        assertThat(recovered.conversation().conversationId())
+                .isEqualTo(original.conversation().conversationId());
+        assertThat(conversationCount()).isEqualTo(1L);
+    }
+
+    @Test
     void propertyUnpublishedAfterEligibilityReadAndBeforeLockBlocksCreation() throws Exception {
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try (Connection lockConnection = dataSource.getConnection()) {

@@ -138,7 +138,6 @@ public class ConversationService {
         // The inquiry's participant and property references are immutable.
         Property property = properties.findByIdForUpdate(propertyId)
                 .orElseThrow(ConversationService::notFound);
-        lockEligibleParticipants(buyerId, agentId);
         Conversation existing = conversations.findByBuyerIdAndPropertyId(buyerId, propertyId)
                 .orElse(null);
         if (existing != null) {
@@ -153,6 +152,7 @@ public class ConversationService {
         if (!agentId.equals(property.getPrimaryAgent().getId())) {
             throw notFound();
         }
+        lockEligibleParticipants(buyerId, agentId);
         return createConversation(property, buyerId, agentId, agentId);
     }
 
@@ -218,19 +218,20 @@ public class ConversationService {
         // Keep that order before locking the buyer and current agent.
         Property property = properties.findByIdForUpdate(propertyId)
                 .orElseThrow(ConversationService::notFound);
-        requirePublishedAgent(property);
-
-        UUID agentId = property.getPrimaryAgent().getId();
-        lockEligibleParticipants(buyerId, agentId);
-
         Conversation raced = conversations.findByBuyerIdAndPropertyId(buyerId, propertyId).orElse(null);
         if (raced != null) {
             return new CreatedConversation(response(raced, buyerId), false);
         }
+        requirePublishedAgent(property);
+        UUID agentId = property.getPrimaryAgent().getId();
+        lockEligibleParticipants(buyerId, agentId);
         return createConversation(property, buyerId, agentId, buyerId);
     }
 
     private void lockEligibleParticipants(UUID buyerId, UUID agentId) {
+        if (buyerId.equals(agentId)) {
+            throw notFound();
+        }
         lockUsers(List.of(buyerId, agentId));
         User agent = users.findById(agentId).orElseThrow(ConversationService::notFound);
         User buyer = users.findById(buyerId).orElseThrow(ConversationService::notFound);
@@ -317,6 +318,9 @@ public class ConversationService {
 
     /** Shared participant predicate used by the REST and STOMP surfaces. */
     public Conversation requireConversation(AuthenticatedAccount account, UUID conversationId) {
+        if (account.role() != PlatformRole.BUYER && account.role() != PlatformRole.AGENT) {
+            throw denied();
+        }
         if (conversationId == null) {
             throw notFound();
         }

@@ -669,6 +669,45 @@ class PropertyCrudIntegrationTest {
     }
 
     @Test
+    void patchRejectsNullRequiredValuesAndInvalidNestedInputWithoutWriting() throws Exception {
+        Fixture fixture = seedFixture();
+        Session agent = login(fixture.agent().getEmail());
+        Property property = persistProperty(fixture, fixture.agent(), residentialCategory(),
+                fixture.residentialSubtype(), PropertyStatus.DRAFT, unique("City"),
+                unique("Locality"), new BigDecimal("1000.00"), null, (short) 1, false, null);
+
+        for (String invalid : List.of(
+                "{\"price\":null}", "{\"listingType\":null}", "{\"location\":null}",
+                "{\"location\":{\"city\":null}}", "{\"location\":{\"state\":\" \"}}",
+                "{\"location\":{\"unexpected\":null}}", "{\"residentialDetails\":{\"bedrooms\":-1}}")) {
+            mockMvc.perform(patch("/api/v1/properties/{id}", property.getId())
+                            .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                            .cookie(agent.cookie())
+                            .header(CSRF_HEADER, agent.csrfToken())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(invalid))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+        }
+        for (String invalid : List.of("{\"price\":\"1000\"}", "{\"listingType\":0}",
+                "{\"residentialDetails\":{\"bedrooms\":1.5}}", "{\"amenityIds\":[\"1-1-1-1-1\"]}")) {
+            mockMvc.perform(patch("/api/v1/properties/{id}", property.getId())
+                            .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                            .cookie(agent.cookie())
+                            .header(CSRF_HEADER, agent.csrfToken())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(invalid))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
+        }
+
+        Property reloaded = propertyRepository.findById(property.getId()).orElseThrow();
+        assertThat(reloaded.getPrice()).isEqualByComparingTo(property.getPrice());
+        assertThat(reloaded.getCity()).isEqualTo(property.getCity());
+        assertThat(countAudit(AuditEventService.ACTION_PROPERTY_UPDATE, property.getId())).isZero();
+    }
+
+    @Test
     void buyerAndUnassignedAgentCannotPatch() throws Exception {
         Fixture fixture = seedFixture();
         Session buyer = login(fixture.buyer().getEmail());

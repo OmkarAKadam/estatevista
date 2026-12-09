@@ -5,6 +5,8 @@ import com.estatevista.common.validation.UnknownFieldGuard;
 import com.estatevista.user.dto.UpdateProfileRequest;
 import com.estatevista.user.dto.UserProfileResponse;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -42,7 +44,7 @@ public class UserController {
     @PatchMapping("/me")
     public ResponseEntity<ApiResponse<UserProfileResponse>> updateCurrentUser(
             Authentication authentication,
-            @RequestBody UpdateProfileRequest request) {
+            @Valid @RequestBody UpdateProfileRequest request) {
         UnknownFieldGuard.reject(request.unknownFields());
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())

@@ -12,6 +12,7 @@ import com.estatevista.auth.security.CredentialVerificationService;
 import com.estatevista.auth.validation.PasswordPolicy;
 import com.estatevista.common.exception.ApiException;
 import com.estatevista.common.exception.ErrorCode;
+import com.estatevista.common.validation.PhoneNumberPolicy;
 import com.estatevista.user.entity.AccountStatus;
 import com.estatevista.user.entity.Role;
 import com.estatevista.user.entity.User;
@@ -63,7 +64,7 @@ public class AuthService {
         String email = normalizeEmail(request.getEmail());
         String firstName = request.getFirstName().trim();
         String lastName = request.getLastName().trim();
-        String phone = trimToNull(request.getPhone());
+        String phone = PhoneNumberPolicy.normalize(request.getPhone());
 
         PasswordPolicy.rejectBreachedPassword(request.getPassword());
         PasswordPolicy.rejectContextWords(request.getPassword(), email, firstName, lastName);
@@ -177,13 +178,6 @@ public class AuthService {
         return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
-    private static String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
-    }
 
     private static ApiException emailConflict() {
         return new ApiException(

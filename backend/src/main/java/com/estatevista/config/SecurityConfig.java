@@ -148,7 +148,7 @@ public class SecurityConfig {
                                 .maxAgeInSeconds(31536000L))
                         .frameOptions(frame -> frame.deny())
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
-                        .permissionsPolicy(policy -> policy.policy(
+                        .permissionsPolicyHeader(policy -> policy.policy(
                                 "camera=(), microphone=(), geolocation=()")))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(registrationPost).permitAll()

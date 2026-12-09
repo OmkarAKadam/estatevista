@@ -200,6 +200,7 @@ public class FavoriteService {
 
     private static void validatePagination(int page, int size, String sort) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE
+                || (long) page * size > Integer.MAX_VALUE
                 || !(SORT_NEWEST.equals(sort) || SORT_OLDEST.equals(sort))) {
             throw badRequest();
         }

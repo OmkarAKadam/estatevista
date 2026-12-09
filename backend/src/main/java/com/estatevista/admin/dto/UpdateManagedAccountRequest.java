@@ -5,6 +5,8 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
+import com.estatevista.common.validation.PhoneNumberPolicy;
+import com.estatevista.common.validation.ValidPhoneNumber;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 
 import jakarta.validation.constraints.NotBlank;
@@ -25,7 +27,8 @@ public class UpdateManagedAccountRequest {
     @Size(max = 100, message = "must be at most 100 characters")
     private String lastName;
 
-    @Size(max = 20, message = "must be at most 20 characters")
+    @Size(max = PhoneNumberPolicy.MAX_LENGTH, message = "must be at most {max} characters")
+    @ValidPhoneNumber
     private String phone;
 
     @NotBlank(message = "must not be blank")

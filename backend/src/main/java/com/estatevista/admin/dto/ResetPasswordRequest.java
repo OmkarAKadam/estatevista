@@ -7,7 +7,6 @@ import com.estatevista.auth.validation.ValidPassword;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -24,7 +23,7 @@ public class ResetPasswordRequest {
     @Size(max = 200, message = "must be at most 200 characters")
     private String token;
 
-    @NotEmpty(message = "must not be empty")
+    @NotBlank(message = "must not be blank")
     @ValidPassword
     private String newPassword;
 

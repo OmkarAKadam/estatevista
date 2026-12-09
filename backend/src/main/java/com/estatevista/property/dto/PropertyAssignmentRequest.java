@@ -1,5 +1,6 @@
 package com.estatevista.property.dto;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -36,6 +37,6 @@ public class PropertyAssignmentRequest {
     }
 
     public Map<String, Object> unknownFields() {
-        return Map.copyOf(unknownFields);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(unknownFields));
     }
 }

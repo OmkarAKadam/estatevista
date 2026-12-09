@@ -19,6 +19,7 @@ import java.util.stream.IntStream;
 
 import com.estatevista.authorization.AccountAuthorizationService;
 import com.estatevista.authorization.AuthenticatedAccount;
+import com.estatevista.authorization.PlatformRole;
 import com.estatevista.authorization.SessionAuthenticationToken;
 import com.estatevista.audit.AuditEventService;
 import com.estatevista.chat.dto.ConversationResponse;
@@ -171,6 +172,19 @@ class ChatPersistenceIntegrationTest {
         assertThat(repeated.conversationId()).isEqualTo(conversationId);
         assertThat(countConversationsForFixture()).isEqualTo(1L);
         assertThat(countAudit(AuditEventService.ACTION_CONVERSATION_CREATE, conversationId)).isEqualTo(1L);
+    }
+
+    @Test
+    void invalidChatContentAndNonParticipantRoleCannotWriteMessages() {
+        assertThatExceptionOfType(ApiException.class)
+                .isThrownBy(() -> send(buyerId, "BUYER", "invalid\0text", UUID.randomUUID()))
+                .satisfies(error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        assertThatExceptionOfType(ApiException.class)
+                .isThrownBy(() -> conversations.requireConversation(
+                        AuthenticatedAccount.of(agentId, PlatformRole.ADMIN, AccountStatus.ACTIVE), conversationId))
+                .satisfies(error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM messages WHERE conversation_id = ?",
+                Long.class, conversationId)).isZero();
     }
 
     @Test

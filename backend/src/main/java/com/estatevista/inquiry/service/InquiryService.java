@@ -412,7 +412,8 @@ public class InquiryService {
     }
 
     private static void validatePagination(int page, int size) {
-        if (page < 0 || size < 1 || size > MAX_SIZE) {
+        if (page < 0 || size < 1 || size > MAX_SIZE
+                || (long) page * size > Integer.MAX_VALUE) {
             throw badRequest();
         }
     }

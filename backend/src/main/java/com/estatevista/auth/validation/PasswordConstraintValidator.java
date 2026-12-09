@@ -18,7 +18,7 @@ import jakarta.validation.ConstraintValidatorContext;
  *   <li>no Unicode normalization is applied.</li>
  * </ul>
  *
- * <p>A {@code null} value is considered valid so {@code @NotEmpty} owns the
+ * <p>A {@code null} value is considered valid so {@code @NotBlank} owns the
  * required-field message when the constraint is composed.</p>
  */
 public class PasswordConstraintValidator implements ConstraintValidator<ValidPassword, String> {

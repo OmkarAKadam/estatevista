@@ -14,6 +14,7 @@ import com.estatevista.chat.dto.ChatSendRequest;
 import com.estatevista.chat.service.ChatMessageService;
 import com.estatevista.common.exception.ApiException;
 import com.estatevista.common.exception.ErrorCode;
+import com.estatevista.common.validation.CanonicalUuid;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -193,6 +194,9 @@ public class ChatSendController {
         if (content == null || content.isBlank()) {
             throw invalid("CONTENT_REQUIRED");
         }
+        if (content.indexOf('\0') >= 0) {
+            throw invalid("INVALID_PAYLOAD");
+        }
         if (content.length() > MAX_CONTENT_LENGTH) {
             throw invalid("CONTENT_TOO_LONG");
         }
@@ -217,7 +221,7 @@ public class ChatSendController {
             return null;
         }
         try {
-            return UUID.fromString(text);
+            return CanonicalUuid.parse(text);
         } catch (IllegalArgumentException exception) {
             return null;
         }

@@ -313,6 +313,7 @@ public class ChatMessageService {
                 || request.getIdempotencyKey() == null
                 || request.getContent() == null
                 || request.getContent().isBlank()
+                || request.getContent().indexOf('\0') >= 0
                 || request.getContent().length() > MAX_CONTENT_LENGTH) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Invalid chat message payload");
         }
