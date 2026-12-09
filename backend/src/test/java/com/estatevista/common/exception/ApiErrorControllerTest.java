@@ -67,4 +67,51 @@ class ApiErrorControllerTest {
                 .andExpect(content().string(not(containsString("SQLState"))))
                 .andExpect(content().string(not(containsString("connection refused"))));
     }
+
+    // FA-002: unknown public document routes render the branded page, while
+    // API, Actuator, WebSocket and static-asset failures keep the JSON contract.
+
+    @Test
+    void unknownPublicDocumentRendersBrandedHtmlNotFound() throws Exception {
+        mockMvc.perform(get("/error")
+                        .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404)
+                        .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/this-page-does-not-exist"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+                .andExpect(content().string(containsString("Page not found")))
+                .andExpect(content().string(containsString("/assets/css/theme.css")));
+    }
+
+    @Test
+    void actuatorAndWebSocketPathsKeepTheJsonEnvelope() throws Exception {
+        for (String path : new String[] {"/actuator/beans", "/ws"}) {
+            mockMvc.perform(get("/error")
+                            .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404)
+                            .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, path))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                    .andExpect(jsonPath("$.error.code").value("NOT_FOUND"))
+                    .andExpect(jsonPath("$.path").value(path));
+        }
+    }
+
+    @Test
+    void missingStaticAssetKeepsTheJsonEnvelope() throws Exception {
+        mockMvc.perform(get("/error")
+                        .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404)
+                        .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/assets/images/missing.png"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void nonNotFoundStatusForDocumentPathKeepsTheJsonEnvelope() throws Exception {
+        mockMvc.perform(get("/error")
+                        .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 500)
+                        .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/this-page-does-not-exist"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.error.code").value("INTERNAL_ERROR"));
+    }
 }

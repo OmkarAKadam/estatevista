@@ -36,6 +36,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.estatevista.audit.AuditEventService;
 import com.estatevista.common.response.ApiErrorResponse;
 import com.estatevista.common.response.ApiErrorResponse.FieldErrorDetail;
+import com.estatevista.config.PublicRequestPaths;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -196,8 +197,17 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
-    public ResponseEntity<ApiErrorResponse> handleNotFound(
+    public ResponseEntity<?> handleNotFound(
             Exception exception, HttpServletRequest request) {
+        // FA-002: an unknown public document route renders the branded page with
+        // HTTP 404. API, Actuator, WebSocket and static-asset requests keep the
+        // JSON error envelope.
+        if (PublicRequestPaths.isPublicDocumentGet(request)) {
+            return ResponseEntity.status(ErrorCode.NOT_FOUND.status())
+                    .contentType(MediaType.TEXT_HTML)
+                    .cacheControl(CacheControl.noStore())
+                    .body(BrandedNotFoundPage.html());
+        }
         return respond(ErrorCode.NOT_FOUND, null, List.of(), request);
     }
 

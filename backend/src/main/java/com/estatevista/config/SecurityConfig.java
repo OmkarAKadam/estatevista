@@ -118,6 +118,10 @@ public class SecurityConfig {
             String path = uri.startsWith(contextPath) ? uri.substring(contextPath.length()) : uri;
             return path.startsWith("/api/");
         };
+        // Only unknown public HTML documents fall through to the branded 404
+        // page. API, Actuator, WebSocket, error and static-asset paths keep the
+        // explicit matchers declared below.
+        RequestMatcher publicDocumentGet = PublicRequestPaths::isPublicDocumentGet;
         AuthOriginValidationFilter originFilter = new AuthOriginValidationFilter(
                 allowedOrigins, objectMapper, stateChangingApiRequest, auditEventService);
 
@@ -131,8 +135,13 @@ public class SecurityConfig {
                         .csrfTokenRequestHandler(csrfRequestHandler)
                         .ignoringRequestMatchers(registrationPost))
                 .headers(headers -> headers
+                        // FA-001: the approved media topology delivers property
+                        // photographs from Cloudinary. Only that exact HTTPS host
+                        // is added as an image source; no wildcard or unrelated
+                        // directive is relaxed.
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; base-uri 'self'; object-src 'none'; "
+                                        + "img-src 'self' https://res.cloudinary.com; "
                                         + "frame-ancestors 'none'; form-action 'self'"))
                         .httpStrictTransportSecurity(hsts -> hsts
                                 .includeSubDomains(true)
@@ -299,6 +308,11 @@ public class SecurityConfig {
                                 "/images/**",
                                 "/vendor/**").permitAll()
                         .requestMatchers("/error").permitAll()
+                        // FA-002: an unknown public document route is allowed
+                        // to reach MVC so the branded 404 page is rendered with
+                        // HTTP 404. The classifier never matches /api, /actuator,
+                        // /ws or /error, and every non-GET request stays denied.
+                        .requestMatchers(publicDocumentGet).permitAll()
                         .anyRequest().denyAll())
                 .securityContext(context -> context.securityContextRepository(securityContextRepository));
 

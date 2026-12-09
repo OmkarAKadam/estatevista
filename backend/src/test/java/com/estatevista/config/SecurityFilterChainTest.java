@@ -1,5 +1,6 @@
 package com.estatevista.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
@@ -32,6 +33,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -311,6 +313,42 @@ class SecurityFilterChainTest {
                 .andExpect(header().string("Permissions-Policy", containsString("camera=()")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("X-Frame-Options", "DENY"));
+    }
+
+    @Test
+    void contentSecurityPolicyAllowsOnlyTheApprovedCloudinaryImageHost() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v1/health"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String policy = result.getResponse().getHeader("Content-Security-Policy");
+        assertThat(policy).contains("img-src 'self' https://res.cloudinary.com");
+        assertThat(policy).contains("default-src 'self'");
+        assertThat(policy).doesNotContain("img-src *");
+        assertThat(policy).doesNotContain("https://*");
+        assertThat(policy).doesNotContain("http://res.cloudinary.com");
+    }
+
+    @Test
+    void unknownPublicDocumentRouteIsNotRejectedByTheSecurityChain() throws Exception {
+        // FA-002: the document classifier permits an unknown HTML route so MVC
+        // can return the branded 404. Reaching MVC proves the security chain did
+        // not substitute a 401.
+        mockMvc.perform(get("/this-page-does-not-exist"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void publicDocumentRouteExceptionDoesNotOpenReservedOrNonGetPaths() throws Exception {
+        mockMvc.perform(post("/this-page-does-not-exist"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/not-implemented"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+        mockMvc.perform(get("/actuator/beans"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/ws"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
