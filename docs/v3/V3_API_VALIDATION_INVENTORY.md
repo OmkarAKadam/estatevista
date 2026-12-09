@@ -13,8 +13,9 @@ Inventory every application API surface (REST controllers, WebSocket messaging,
 health) and evaluate validation at three layers: request/DTO validation,
 service-level business validation, and database-level integrity enforcement.
 
-This is a Stage 1 assessment. No Stage 2 remediation or exhaustive Postman
-validation campaign was executed.
+This records the Stage 1 assessment. The Stage 2.1 endpoint matrix, corrections,
+and direct HTTP results are recorded locally in
+`docs/validation/v3/stage-2/stage-2.1-report.md`.
 
 ## 2. Endpoint inventory summary
 

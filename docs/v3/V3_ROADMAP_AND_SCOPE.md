@@ -81,7 +81,8 @@ No excluded item may be implemented without owner approval and evidence of a mat
 ## 5. Stage sequencing rules
 - Stages execute in order unless the owner approves a documented dependency-driven reorder.
 - A stage is only "started" after owner review/approval of the previous stage's completion report (or explicit owner instruction).
-- Stage 1 is approved and closed. Stage 2 and all subsequent stages are **not started**.
+- Stage 1 is approved and closed. The owner assigned Stage 2.1. Stage 2.2 and
+  subsequent stages await owner instruction.
 - Findings may be recorded for later stages, but fixes belong to the stage where they are approved.
 
 ## 6. V3 definition of done (release-level)
@@ -97,7 +98,7 @@ No excluded item may be implemented without owner approval and evidence of a mat
 | Stage | Status | Notes |
 |---:|---|---|
 | 1. Project initialization and backend audit | **Approved and closed** | Baseline verified, consolidated V3 docs/audits produced; only a test-environment correction permitted by Stage 1 remediation; no app behavior changes |
-| 2. Backend validation and quality improvements | Not started | Proposed corrective scope in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md) |
+| 2. Backend validation and quality improvements | Stage 2.1 submitted for owner review | Scope and dispositions in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md). Stage 2.2 remains pending. |
 | 3. Authentication and email integration | Not started |  |
 | 4. Map and location infrastructure | Not started |  |
 | 5. New feature development | Not started |  |
@@ -109,7 +110,7 @@ No excluded item may be implemented without owner approval and evidence of a mat
 
 ### Stage 1 disposition
 
-The owner approved and closed Stage 1 on 9 December 2026. The original PostgreSQL verification completed with 732 passes and one seeder assertion failure. The later clean-cluster verification completed with 733 passes, Flyway V1–V20 validated, and Hibernate validation enabled. Frontend verification passed all 80 tests. The final report and raw verification are local under `docs/validation/`. The initial failure remains part of the verification record. Stage 2 remains at proposal status.
+The owner approved and closed Stage 1 on 9 December 2026. The original PostgreSQL verification completed with 732 passes and one seeder assertion failure. The later clean-cluster verification completed with 733 passes, Flyway V1–V20 validated, and Hibernate validation enabled. Frontend verification passed all 80 tests. The final report and raw verification are local under `docs/validation/`. The initial failure remains part of the verification record.
 
 ## 8. Deferred V2 items and V3 verification obligations
 

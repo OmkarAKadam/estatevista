@@ -151,7 +151,18 @@ Success: `201 Created`
 }
 ```
 
-Password values must never be returned in API responses.
+Password values must never be returned in API responses. Registration and
+activation reject whitespace-only passwords, and spaces within an otherwise
+valid password remain significant.
+
+Optional phone fields in registration, self-service profiles and managed accounts
+accept up to 20 characters. A number contains ASCII digits and may include a
+single leading `+`, spaces, hyphens and balanced parentheses around digit
+groups. The server trims outer whitespace and stores local or international
+formatting as supplied. Missing phone fields are optional and blank or null
+values store SQL NULL when written. On a profile PATCH, omission preserves the
+current phone and explicit null clears it. Invalid phone strings return
+`400 VALIDATION_ERROR` with a `phone` field error.
 
 ### 3.3.2 Login
 
@@ -368,7 +379,13 @@ The active property DTOs apply these rules.
 | Commercial details | Parking spaces, floor number, total floors, washrooms, power backup and suitable-for text. Counts are nonnegative. |
 | Amenities | The optional array contains amenity UUIDs. Property-specific checks and the database enforce category, subtype and amenity eligibility. |
 
-PATCH updates supplied mutable fields. PUT uses the same field allowlist with replacement validation. Both reject client-controlled identity, ownership, category/subtype reassignment, audit, status and image fields. Use the dedicated assignment, status and image routes for those operations. The [property lifecycle](PROPERTY_DOMAIN_DESIGN.md#43-authoritative-transition-matrix-d-06) defines legal status transitions and archive behavior.
+PATCH updates supplied mutable fields. Price, listing type and location cannot be
+cleared. Supplied city, state and country values must be nonblank. PUT uses the
+same field allowlist with replacement validation. Both reject client-controlled
+identity, ownership, category/subtype reassignment, audit, status and image
+fields. Use the dedicated assignment, status and image routes for those
+operations. The [property lifecycle](PROPERTY_DOMAIN_DESIGN.md#43-authoritative-transition-matrix-d-06)
+defines legal status transitions and archive behavior.
 
 # 7. Property Discovery APIs
 
@@ -426,7 +443,19 @@ Supported sorting:
 
 The backend must validate query parameters and enforce reasonable page-size limits.
 
-**Stage 5.2 verified implementation notes.** Public search enforces the approved `SECURITY_ARCHITECTURE.md` §11.10 keyword and `amenityIds` caps and returns `VALIDATION_ERROR` for violations. Invalid pages, sizes, sort values, ranges, bedroom filters, enum values, UUIDs, and numeric values use the standard error envelope. Blank string parameters are ignored, while blank numeric parameters fail Spring type conversion with `BAD_REQUEST`. Blank `sort` selects `newest`; sort names are case-sensitive; `keyword` values remain parameterized SQL `LIKE` patterns, so wildcard characters retain their existing behavior. Unknown query parameters are ignored. Public search, detail, related, recent, and reference endpoints are subject to `SECURITY_ARCHITECTURE.md` §11.9 HTTP rate limits and return `429 TOO_MANY_REQUESTS` with `Retry-After`.
+Public search enforces the approved `SECURITY_ARCHITECTURE.md` §11.10 keyword and
+`amenityIds` caps and returns `VALIDATION_ERROR` for violations. Invalid pages,
+sizes, sorts, ranges, values and identifiers use the standard error envelope.
+Blank optional filter text is ignored. Blank price and bedroom parameters
+return `BAD_REQUEST`, and blank page or size parameters use their documented
+defaults. Blank `sort` selects `newest` and sort names are case-sensitive.
+`keyword` uses a parameterized SQL `LIKE` pattern with wildcard semantics.
+Unknown query parameters are ignored. Public search, detail, related, recent
+and reference routes retain their HTTP rate limits and `Retry-After` behavior.
+
+Price filters are nonnegative decimals. If both bounds are supplied, the
+minimum must be at most the maximum. Pagination rejects offsets beyond the
+integer range supported by the persistence layer.
 
 ## 7.2 Property List Response
 
@@ -480,11 +509,8 @@ Public responses must not expose private agent information, internal notes, or a
 
 ## 8.1 Upload Contract
 
-Uploads use `multipart/form-data`.
-
-Field:
-
-`file`
+Uploads use `multipart/form-data` with one `file` part. The optional
+`altText`, `isPrimary` and `sortOrder` fields each accept one value.
 
 The backend validates:
 

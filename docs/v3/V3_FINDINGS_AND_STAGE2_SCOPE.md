@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | V3 Consolidated Findings Register and Stage 2 Corrective Scope |
-| Status | **Audit output (Stage 1)** — findings are proposals pending owner review; no corrective work executed |
+| Status | Stage 1 audit register with Stage 2.1 implementation dispositions pending owner review |
 | Date | 2026-12-09 |
 | Baseline | `v2.0.0-s7` (`0b0a914540974f60ccbbc9b9608794768af1b515`) |
 | Revision note | F-01 classification corrected; F-02–F-10 reviewed for severity, evidence, verification status, stage assignment, duplicates, corrective recommendation and acceptance criteria; complete proposed Stage 2 corrective scope added. F-01 is an approved future Stage 3 requirement, not inherently a V2 defect. |
@@ -12,8 +12,18 @@
 
 This consolidated register converts verified, probable and unverified audit
 observations from Stage 1 into actionable findings with stable identifiers, then
-derives a complete, prioritized Stage 2 corrective scope. No Stage 2 finding is
-implemented; Stage 1 made no application changes and opened no Stage 2.
+derives a prioritized Stage 2 corrective scope. Stage 1 made no application
+changes. Stage 2.1 dispositions appear below. The original findings retain their
+Stage 1 evidence and classification.
+
+| Stage 2.1 item | Implementation disposition |
+|---|---|
+| S2-01 | Shared phone format and normalization policy covers registration, self-service profiles, and managed account creation and edits. |
+| S2-02 | Runtime request validation covers strict JSON types, explicit nulls, property updates and discovery filters, pagination, and multipart fields. The endpoint inventory and verification are in `docs/validation/v3/stage-2/stage-2.1-report.md`. |
+| S2-04 | New conversations check distinct active participants and current property eligibility under lock. The original participants can retrieve permanent history through its authorized routes, and REST and STOMP share the participant role guard. Existing Flyway constraints continue to enforce relationships and uniqueness. |
+| S2-05 | Public property discovery specifications moved to a package-private class. Transaction orchestration stays in `PropertyService`. |
+| S2-06 | The installed Spring Security version's `permissionsPolicyHeader` API configures the existing header. |
+| S2-07 | `GlobalExceptionHandler` has one Spring-injected audit provider. Malformed-request and validation errors retain the shared API envelope. |
 
 ## 2. Findings summary
 
