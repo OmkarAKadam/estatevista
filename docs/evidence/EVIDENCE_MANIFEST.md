@@ -83,6 +83,8 @@ written:
 - Path: `docs/validation/V2_2_CURATED_EVIDENCE.zip` (Git-ignored, local)
 - Contents: this manifest, `docs/evidence/README.md` and the 14 preserved
   reports.
+- Produced size: 87,466 bytes; SHA-256
+  `DBB896EBFA9318C0660C7C6889953F3A971CBE78BD30CDF8313EBA8193E0C7FF`.
 - The archive is a convenience bundle for submission or review. The tracked
   copies in `docs/evidence/reports/` are the Git-preserved record.
 
