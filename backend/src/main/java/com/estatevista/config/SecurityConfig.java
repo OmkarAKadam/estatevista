@@ -281,7 +281,11 @@ public class SecurityConfig {
                                 "/api/v1/property-categories",
                                 "/api/v1/property-subtypes",
                                 "/api/v1/amenities").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/health", "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/health",
+                                "/actuator/health",
+                                "/actuator/health/readiness",
+                                "/actuator/health/liveness").permitAll()
                         // Stage 9.3 single-origin deployment: the approved topology
                         // serves the packaged static frontend from this same origin.
                         // Public page routes and static assets are reachable without

@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,9 @@ import org.springframework.stereotype.Service;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Service
 public final class WebSocketSessionRevalidator {
+
+    private static final Logger log = LoggerFactory.getLogger(WebSocketSessionRevalidator.class);
+    private static final String OPERATION = "websocket_session_revalidation";
 
     private final WebSocketConnectionRegistry registry;
     private final AuthoritativeSessionValidator validator;
@@ -40,7 +45,15 @@ public final class WebSocketSessionRevalidator {
             fixedDelayString = "${app.websocket-security.revalidation-interval-ms:10000}",
             initialDelayString = "${app.websocket-security.revalidation-interval-ms:10000}")
     public void scheduledRevalidation() {
-        revalidateAll();
+        try {
+            int closed = revalidateAll();
+            if (closed > 0) {
+                log.info("event={} outcome=success closedConnections={}", OPERATION, closed);
+            }
+        } catch (RuntimeException exception) {
+            log.warn("event={} outcome=failed error={}",
+                    OPERATION, exception.getClass().getSimpleName());
+        }
     }
 
     /** Rechecks every live record once and closes those that fail. */

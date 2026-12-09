@@ -2,6 +2,11 @@
 <configuration>
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 
+    <conversionRule conversionWord="safeMsg"
+                    converterClass="com.estatevista.common.logging.SafeMessageConverter"/>
+    <conversionRule conversionWord="safeEx"
+                    converterClass="com.estatevista.common.logging.SafeThrowableProxyConverter"/>
+
     <springProperty scope="context" name="APPLICATION_NAME"
                     source="spring.application.name"
                     defaultValue="estatevista-api"/>
@@ -15,7 +20,7 @@
     -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [${APPLICATION_NAME}] [%thread] requestId=%X{requestId:-} %logger{36} - %replace(%replace(%msg){'(?i)(password|passwd|pwd|token|secret|authorization|cookie|sessionid|jsessionid|ev_session)\s*[=:]\s*[^,\s]+', '$1=[REDACTED]'}){'(?i)(\bsession\s+)[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b', '$1[REDACTED]'}%n</pattern>
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [${APPLICATION_NAME}] [%thread] requestId=%X{requestId:-} %logger{36} - %replace(%replace(%safeMsg){'(?i)(password|passwd|pwd|token|secret|authorization|cookie|sessionid|jsessionid|ev_session)\s*[=:]\s*[^,\s]+', '$1=[REDACTED]'}){'(?i)(\bsession\s+)[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b', '$1[REDACTED]'}%safeEx%n</pattern>
             <charset>UTF-8</charset>
         </encoder>
     </appender>
