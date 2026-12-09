@@ -31,7 +31,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/estatevista}
     username: ${DB_USERNAME:estatevista}
-    password: ${DB_PASSWORD:kai_vista}
+    password: ${DB_PASSWORD:}
     hikari:
       pool-name: EstateVistaPool
       maximum-pool-size: ${DB_POOL_SIZE:10}

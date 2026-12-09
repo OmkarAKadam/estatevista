@@ -12,7 +12,7 @@ spring:
   datasource:
     url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/estatevista_test}
     username: ${TEST_DB_USERNAME:estatevista}
-    password: ${TEST_DB_PASSWORD:kai_vista}
+    password: ${TEST_DB_PASSWORD:}
     hikari:
       # The disposable cluster allows 50 connections and the suite caches
       # several Spring contexts. Five connections per context leave headroom

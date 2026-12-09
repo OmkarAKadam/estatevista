@@ -1,0 +1,37 @@
+name: Frontend verification
+
+on:
+  push:
+    branches:
+      - main
+      - stage-9-testing-deployment
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-verify.yml'
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-verify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run frontend Node regression suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: node --test tests/*.test.mjs
