@@ -3,14 +3,7 @@
 Spring Boot modular monolith that serves the EstateVista V2 REST API, the
 WebSocket/STOMP endpoint and the packaged static frontend from a single origin.
 
-**Current status (V2.2 remediation, 9 December 2026):** local demonstration
-release candidate. The backend foundation, authentication, authorization,
-property, favorite, inquiry, chat, notification, dashboard and administrative
-modules are implemented. The on-disk verification baseline is **733 tests, 0
-failures, 0 errors, 0 skipped**, with JaCoCo line coverage **87.57%** and branch
-coverage **69.39%**. Public hosting, Docker runtime verification and Linux
-behaviour remain unverified and are V3 obligations. This is not a
-production-readiness claim.
+The V2 local academic deliverable is released. Final V3 Stage 1 PostgreSQL verification passed all 733 tests. See the [testing strategy](../docs/TESTING_STRATEGY.md) and the [Stage 1 disposition](../docs/v3/V3_ROADMAP_AND_SCOPE.md#stage-1-disposition).
 
 ## Quick start
 
@@ -36,7 +29,7 @@ The same origin serves the frontend once packaged:
 - `http://localhost:8080/actuator/health` — database-aware health
 
 For a clean-machine demonstration, follow
-[`../docs/DEMO_RUNBOOK.md`](../docs/DEMO_RUNBOOK.md).
+[Development setup](../docs/DEVELOPMENT_SETUP.md).
 
 ## Profiles and configuration
 
@@ -76,7 +69,7 @@ docker build -f backend/Dockerfile -t estatevista-backend .
 ```
 
 The production runtime requires explicit database and origin environment
-variables; see `backend/.env.example` and `../frontend/DEPLOYMENT.md`. Docker was
+variables; see [`.env.example`](.env.example) and the [deployment guide](../docs/DEPLOYMENT_GUIDE.md). Docker was
 not executed in the V2.2 cycle and no hosted deployment is claimed.
 
 ## Database schema
@@ -147,8 +140,7 @@ suite.
 `seed-demo` and `seed-full` are non-web commands that require an explicitly
 confirmed disposable catalog, all three account passwords and, for image mode,
 `CLOUDINARY_ENABLED=true` with credentials. They refuse the `prod` profile and
-production-looking catalogs. See [`../docs/DEMO_DATA_SEEDER.md`](../docs/DEMO_DATA_SEEDER.md)
-and [`../docs/FULL_DATA_SEEDER.md`](../docs/FULL_DATA_SEEDER.md).
+production-looking catalogs. See the [data-seeding guide](../docs/DATA_SEEDING_GUIDE.md).
 
 ## Known limitations
 
@@ -164,4 +156,4 @@ and [`../docs/FULL_DATA_SEEDER.md`](../docs/FULL_DATA_SEEDER.md).
   Chromium topology.
 - Multi-instance/rolling-update coordination is not supported.
 
-See [`../docs/V3_BACKLOG.md`](../docs/V3_BACKLOG.md) for the consolidated backlog.
+See the [V3 roadmap](../docs/v3/V3_ROADMAP_AND_SCOPE.md) for remaining obligations.

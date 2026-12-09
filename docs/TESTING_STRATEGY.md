@@ -1,30 +1,6 @@
-# EstateVista V2 — Backend Testing Strategy
+# EstateVista Testing Strategy
 
-> **Current-status note (V2.2, 9 December 2026; test-count reconciliation
-> added in V3 Stage 1 remediation).** The Stage 2 baseline below (including the
-> 83-test result) is preserved as history. The current suite is
-> **733 backend tests** with JaCoCo **87.57% line / 69.39% branch** coverage on
-> a disposable PostgreSQL 18 cluster, plus **80 frontend Node tests**. Current
-> results, commands and limitations are recorded in
-> [`V2_2_COMPLETION_REPORT.md`](V2_2_COMPLETION_REPORT.md) and
-> [`DEMO_RUNBOOK.md`](DEMO_RUNBOOK.md); authoritative project status for V3 is
-> [`v3/V3_ROADMAP_AND_SCOPE.md`](v3/V3_ROADMAP_AND_SCOPE.md).
-
-| Field | Value |
-|---|---|
-| Status | Implemented for Stage 2; expands with later stages |
-| Last validated | 2026-11-15 |
-| Backend | Java 21 target, Spring Boot 4.1.2, Maven, PostgreSQL 18.3 |
-| Full-suite command | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\postgres-test-cluster.ps1 -Action verify` |
-| Result at last validation | 83 tests, 0 failures, 0 errors, 0 skipped |
-
-**Historical baseline note:** The Stage 2 status and 83-test result above are retained as history. The current cross-stage backend evidence is the Stage 5.8 closure report: `452/452` tests passed with V1–V17 migrations. That result is historical evidence only; the Stage 6.1 documentation reconciliation did not rerun the backend suite and does not claim Stage 6 tests were executed. Stage 7.1 likewise adds no execution evidence: all 55 Stage 7 acceptance scenarios remain `NOT EXECUTED` (§8 and §10).
-
-This document describes the automated tests that exist, how they are executed,
-and what they do not prove. It does not claim production readiness and does not
-invent a coverage gate that has not been approved.
-
----
+Use the disposable PostgreSQL cluster for full backend verification and Node for the frontend. The original V3 Stage 1 backend run had one failure. The clean-cluster rerun passed all 733, with 87.57% line and 69.39% branch coverage, and frontend regression passed all 80 tests. See the [Stage 1 disposition](v3/V3_ROADMAP_AND_SCOPE.md#stage-1-disposition) and [V2 release record](../ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) for the distinct verification records.
 
 ## 1. Principles
 
@@ -65,26 +41,7 @@ proves that the real stack works together.
 
 ## 3. Test inventory
 
-| Test class | Tests | Layer | Primary coverage |
-|---|---:|---|---|
-| `ApplicationIntegrationTest` | 7 | Full context | Migration state, schema validation, health, Actuator restriction, `/ws` denial, unknown route, CORS, CSRF |
-| `BusinessSchemaIntegrationTest` | 16 | Persistence | Entity metadata, repository beans, column types, full business graph, commercial details, enums, constraints |
-| `GlobalExceptionHandlerTest` | 16 | Web slice | Validation, status mapping, safe fallback, log redaction, container errors |
-| `SecurityFilterChainTest` | 8 | Web slice | Deny-by-default, 401/403 envelopes, CSRF, public health, `/ws`, CORS accept/reject, Actuator denial |
-| `AllowedOriginsTest` | 6 | Unit | Exact origins, wildcard/blank/placeholder/path/query/fragment/user-info/scheme rejection |
-| `ApplicationConfigurationTest` | 6 | Configuration | Flyway ownership, Hibernate validation, Actuator exposure, secure production cookies, required production properties, SQL-log suppression |
-| `ApiErrorControllerTest` | 4 | Web slice | Container `/error` envelope, safe fallback for unknown/missing status |
-| `ErrorCodeTest` | 4 | Unit | Status mapping, fallback to internal error, approved status contract |
-| `ApiErrorResponseTest` | 4 | Unit | Envelope construction, default messages, immutable defensive details |
-| `CorsConfigTest` | 3 | Unit/configuration | Credentialed exact-origin configuration, wildcard/empty rejection |
-| `ConversationReadStateIdTest` | 4 | Unit | Composite identifier equality, hash code, JPA no-argument contract |
-| `PropertyAmenityIdTest` | 4 | Unit | Composite identifier equality, hash code, JPA no-argument contract |
-| `HealthControllerTest` | 1 | Web slice | Health response shape |
-
-Total: **83 tests**. With `TEST_DB_URL` supplied: 60 unit/web-layer and 23
-PostgreSQL-backed. Without it: 60 run and 23 are skipped.
-
----
+Backend tests live under [backend/src/test](../backend/src/test). Coverage includes API errors and authorization, account and session lifecycle, property and image management, favorites, inquiries, conversation persistence and WebSocket security, dashboards, notifications, database migrations and seeding. The [frontend tests](../frontend/tests) cover feature and session lifecycle behavior.
 
 ## 4. Database strategy
 
@@ -105,7 +62,7 @@ the cluster even when the build fails. The installed PostgreSQL service on `5432
 is never touched.
 
 Manual execution is supported by exporting the same variables and running
-`mvn -B clean verify`. See `docs/DEVELOPMENT_SETUP.md` §5.
+`mvn -B clean verify`. See [development setup](DEVELOPMENT_SETUP.md).
 
 ### 4.2 Why not Testcontainers
 
@@ -135,7 +92,7 @@ cd backend
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\postgres-test-cluster.ps1 -Action verify
 ```
 
-Expected: `BUILD SUCCESS`; 83 tests, 0 failures, 0 errors, 0 skipped.
+Expect `BUILD SUCCESS` and no skipped database tests. Review the current Surefire totals.
 
 ### 5.2 Database-free run
 
@@ -144,8 +101,7 @@ cd backend
 mvn clean verify
 ```
 
-Expected: 60 tests executed, 23 skipped, no failures. This run does **not**
-verify persistence and must not be reported as a full suite.
+Without `TEST_DB_URL` this run skips the database-backed tests. Record it as a partial run.
 
 ### 5.3 Reports
 
@@ -195,23 +151,7 @@ behavior is unverified. Do not claim a green pipeline until it runs.
 
 ## 8. What the tests do not cover
 
-**Historical Stage 2 state:** The `(not implemented)` annotations below describe the validated Stage 2 baseline only; they are not the current Stage 7.1 status. **Current Stage 7.1 status:** Stage 7.1 is a documentation/contract-only stage. Chat contracts are approved, but no chat implementation, migration, dependency, deployment or executed acceptance scenario exists. All 55 scenarios in the Stage 7 acceptance ledger (`docs/STAGE_7_DECISION_REGISTER.md` §7) are `NOT EXECUTED` and none is claimed as passing here.
-
-- Authentication, registration, login, logout, and authorization workflows
-  (Stage 2 historical state: not implemented).
-- Business services, REST endpoints, property CRUD, favorites, inquiries, chat,
-  uploads, notifications, dashboards (Stage 2 historical state: not implemented).
-- WebSocket handshake authentication and STOMP authorization (Stage 2 historical state: not implemented).
-- SD-53 session-bound CSRF generation/rotation (Stage 2 historical state: framework defaults only; the F-7.1-08 STOMP `CONNECT` design is approved for Stage 7.2 implementation).
-- Structured logging, formal redaction policy, retention, and correlation IDs
-  (SD-44 deferred).
-- Browser end-to-end behavior and visual rendering.
-- Production deployment, TLS, proxy behavior, backups, and monitoring.
-- CI execution, because the branch has not been pushed.
-
-These gaps are explicit and are not represented as passing checks.
-
----
+The current regression covers Java unit tests, MVC security, live PostgreSQL and selected transport/browser flows. Hosted Linux/Docker and provider media, production proxy and TLS/WSS, broader browser and device coverage, assistive technology, persisted BFCache and representative load remain V3 verification obligations. See the [V3 roadmap](v3/V3_ROADMAP_AND_SCOPE.md#8-deferred-v2-items-and-v3-verification-obligations).
 
 ## 9. Maintenance rules
 
@@ -231,7 +171,7 @@ These gaps are explicit and are not represented as passing checks.
 
 ## 10. Stage 6 approved acceptance matrix
 
-The owner-approved architecture is recorded in `docs/STAGE_6_DECISION_REGISTER.md`.
+The owner-approved architecture is recorded in the historical Stage 6 decision record.
 The matrix below records the Stage 6 verification obligations and their scoped
 Stage 6.7 disposition. It does not extend Stage 7–9 scope or claim deferred work
 is complete.
@@ -253,6 +193,8 @@ is complete.
 
 Stage 6.7 closed rows 1–10 and the Stage 6.2 portion of row 11 within the approved boundary. F-3 is design-approved at Stage 7.1, but its implementation remains deferred to Stage 7.2; F-5, F-6, the F-8 remainder, and all other Stage 7–9 work in rows 11–12 remain deferred and are not claimed as verified here.
 
-**Stage 7.1 ledger note:** `docs/STAGE_7_DECISION_REGISTER.md` §7 records 55 acceptance scenarios (47 original plus 8 added for F-7.1-01–F-7.1-08). All 55 are `NOT EXECUTED`. Stage 7.1 approves only documentation and architecture contracts; this document does not report chat implementation, test execution or finding closure. The Stage 6 boundary in row 12 is unchanged: no Stage 7–9 work is tested as part of Stage 6 acceptance.
+## Frontend and release verification
 
-V1–V14 in §9 rule 3 remains the historical Stage 2 wording. The Stage 5.8 baseline is V1–V17, and the authorized V18 is Stage 6.4-only. The historical `452/452` result does not satisfy any new Stage 6 verification row above; Stage 6.7 evidence is recorded separately and is not added to that historical total.
+Run `node --test tests/*.test.mjs` from `frontend/`. The optional [Playwright workspace driver](../frontend/tests/workspace.browser.mjs) requires a local application with an isolated database, installed Playwright/Chromium, an assigned published fixture and authorized isolated buyer/agent/admin credentials. See its `EV_QA_*` inputs. Its scenario writes test data. Point optional screenshot output at an ignored subdirectory of `docs/validation/`. Keep automated checks for session invalidation, CSRF, protected route guards, passive polling and stale-response suppression. Browser acceptance covers role navigation, focus and keyboard operation, responsive overflow, real-time reconnection and private-state cleanup. The remaining browser/device/assistive-technology matrix and genuine persisted BFCache restoration are tracked in the [V3 roadmap](v3/V3_ROADMAP_AND_SCOPE.md#8-deferred-v2-items-and-v3-verification-obligations).
+
+Use the [V2 release record](../ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) for V2 results and the [V3 roadmap](v3/V3_ROADMAP_AND_SCOPE.md#stage-1-disposition) for Stage 1 results. Keep output under `docs/validation/`.

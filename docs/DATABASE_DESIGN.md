@@ -391,7 +391,7 @@ A partial unique index should enforce one primary image per property:
 
 ## 7.2 `property_image_deletion_outbox`
 
-Created by Flyway V17 under the project-owner-approved deletion-outbox ADR (`STAGE_4_IMAGE_DELETION_OUTBOX_ADR.md`, 22 November 2026). Stores durable provider-cleanup work for images whose active metadata has already been removed. The row is inserted in the same transaction that deletes the `property_images` row, so a rollback leaves both metadata and provider bytes intact.
+Created by Flyway V17 under the project-owner-approved deletion-outbox ADR (`SYSTEM_ARCHITECTURE.md`, 22 November 2026). Stores durable provider-cleanup work for images whose active metadata has already been removed. The row is inserted in the same transaction that deletes the `property_images` row, so a rollback leaves both metadata and provider bytes intact.
 
 | Column | Type | Constraints | Description |
 |---|---|---|---|
@@ -660,7 +660,7 @@ Rules:
 
 The `resource_type` and `resource_id` fields form a polymorphic reference. They intentionally do not have a conventional foreign key because they can reference different entity tables.
 
-Stage 8.3 uses V12 unchanged. The existing `idx_notifications_recipient_read_created` index from V14 supports recipient-scoped list/filter/count queries; deterministic ordering adds `id` as a stable tie-breaker. Collection pagination is zero-based with a maximum size of 50, finalized as a delegated technical decision in `STAGE_8_DECISION_REGISTER.md` §5.2. `NEW_MESSAGE` logical uniqueness is inherited from the approved V19 `(conversation_id, sender_id, idempotency_key)` message constraint: an exact retry does not create a second message or notification. `S8-D08` durable dedupe/V20 and `S8-D09` retention/pruning remain pending owner decisions; no dedupe column, V20 migration, deletion, or automatic pruning is introduced.
+Stage 8.3 uses V12 unchanged. The existing `idx_notifications_recipient_read_created` index from V14 supports recipient-scoped list/filter/count queries; deterministic ordering adds `id` as a stable tie-breaker. Collection pagination is zero-based with a maximum size of 50, finalized as a delegated technical decision in `API_SPECIFICATION.md` §13.1. `NEW_MESSAGE` logical uniqueness is inherited from the approved V19 `(conversation_id, sender_id, idempotency_key)` message constraint: an exact retry does not create a second message or notification. `S8-D08` durable dedupe/V20 and `S8-D09` retention/pruning remain pending owner decisions; no dedupe column, V20 migration, deletion, or automatic pruning is introduced.
 
 # 13. Audit Logs
 
@@ -1130,7 +1130,7 @@ No structural redesign is required before proceeding.
 # 24. Stage 6 Owner-Approved Schema Reconciliations
 
 **Approval date:** 24 November 2026.
-**Authority:** `docs/STAGE_6_DECISION_REGISTER.md` §§3, 8, and 10.
+**Authority:** the historical Stage 6 decision record §§3, 8, and 10.
 **Status:** Approved design only. No schema file, data change, migration application, implementation, deployment, or finding closure is claimed by this section. Section 23 remains the Stage 1.4 approved baseline.
 
 ## 24.1 Favorites
@@ -1175,13 +1175,13 @@ Before applying V18, inspect for unsupported statuses, duplicate active buyer/pr
 
 ## 24.4 Boundaries
 
-No chat table, conversation status enum, inquiry↔conversation FK, account-management schema, retained-data deletion policy, or retention-duration decision is approved here. Stage 7, Stage 8, and Stage 9 boundaries remain as recorded in `docs/STAGE_6_DECISION_REGISTER.md` §12. This Stage 6-only statement is not reopened by the Stage 7.1 decisions below.
+No chat table, conversation status enum, inquiry↔conversation FK, account-management schema, retained-data deletion policy, or retention-duration decision is approved here. Stage 7, Stage 8, and Stage 9 boundaries remain as recorded in the historical Stage 6 decision record §12. This Stage 6-only statement is not reopened by the Stage 7.1 decisions below.
 
 ---
 
 # 25. Stage 7.1 Owner-Approved Schema Reconciliations
 
-**Authority:** `docs/STAGE_7_DECISION_REGISTER.md` §4 (P-01–P-13) and §10 (F-7.1-01–F-7.1-08).
+**Authority:** the historical Stage 7 decision record §4 (P-01–P-13) and §10 (F-7.1-01–F-7.1-08).
 **Status:** Approved design only. Stage 7.1 creates no migration, applies no schema change, and claims no chat implementation or acceptance evidence.
 
 ## 25.1 V19 authorized scope

@@ -6,10 +6,7 @@ frontend. Buyers discover properties, save favorites, submit inquiries and chat
 with assigned agents; agents manage listings and respond to inquiries;
 administrators manage accounts, properties, assignments and platform activity.
 
-**Deliverable status:** V2 local demonstration release candidate for Semester 7.
-The application is runnable and tested locally. Public hosting, Docker runtime
-verification and production cutover are deferred to V3; no hosted deployment is
-claimed. See [`docs/V2_2_COMPLETION_REPORT.md`](docs/V2_2_COMPLETION_REPORT.md).
+V2 is the released Semester 7 local academic deliverable. V3 Stage 1 is approved and closed. Stage 2 is not started. Hosted verification remains open. See the [V2 release record](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) and [V3 roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md).
 
 ---
 
@@ -31,8 +28,8 @@ claimed. See [`docs/V2_2_COMPLETION_REPORT.md`](docs/V2_2_COMPLETION_REPORT.md).
 ```text
 EstateVista/
 ├── backend/            Spring Boot application, migrations, tests, Dockerfile
-├── frontend/           Static pages, assets, browser tests, deployment guide
-├── docs/               Product, architecture, security, stage and V3 documents
+├── frontend/           Static pages, assets, browser tests
+├── docs/               Product, architecture, security, operations and V3 programme
 ├── .github/workflows/  Backend and frontend verification
 ├── render.yaml         Render Blueprint for the approved single-origin topology
 └── README.md
@@ -40,24 +37,7 @@ EstateVista/
 
 ## Quick start
 
-A complete clean-machine procedure is in
-[`docs/DEMO_RUNBOOK.md`](docs/DEMO_RUNBOOK.md). The short version:
-
-1. Install JDK 21+, Maven 3.9+, PostgreSQL 18 and Node.js 22+.
-2. Create a local database and export `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
-   and `SPRING_PROFILES_ACTIVE=dev`. There is no repository password default.
-3. Build and run the backend; Flyway creates the schema:
-
-   ```powershell
-   cd backend
-   mvn clean verify
-   mvn spring-boot:run
-   ```
-
-4. Open `http://localhost:8080/`. The same origin serves the packaged frontend,
-   the REST API and the WebSocket endpoint.
-5. Optionally seed demonstration data with `seed-demo`; see the runbook and
-   [`docs/DEMO_DATA_SEEDER.md`](docs/DEMO_DATA_SEEDER.md).
+Follow [Development setup](docs/DEVELOPMENT_SETUP.md) to migrate a dedicated PostgreSQL catalog and start the packaged application at `http://localhost:8080/`. Use the [data-seeding guide](docs/DATA_SEEDING_GUIDE.md) to add demonstration data.
 
 ## Verification
 
@@ -71,9 +51,7 @@ cd ..\frontend
 node --test tests/*.test.mjs
 ```
 
-Current on-disk baseline: **733 backend tests** and **80 frontend tests**, all
-passing. JaCoCo reports **87.57% line / 69.39% branch** coverage. Exact results
-and limitations are recorded in the V2.2 completion report.
+Final V3 Stage 1 verification passed 733 backend tests and 80 frontend tests. The initial backend run and later clean-cluster run are recorded separately in the [Stage 1 disposition](docs/v3/V3_ROADMAP_AND_SCOPE.md#stage-1-disposition).
 
 ## Demonstration accounts
 
@@ -90,14 +68,14 @@ Passwords are supplied only through `SEED_ADMIN_PASSWORD`,
 
 ## Documentation
 
-- Product and requirements: [`docs/PRD.md`](docs/PRD.md), [`docs/FRD.md`](docs/FRD.md)
-- Architecture: [`docs/SYSTEM_ARCHITECTURE.md`](docs/SYSTEM_ARCHITECTURE.md)
-- Security: [`docs/SECURITY_ARCHITECTURE.md`](docs/SECURITY_ARCHITECTURE.md)
-- API: [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md)
-- Setup: [`docs/DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md)
-- Demo runbook: [`docs/DEMO_RUNBOOK.md`](docs/DEMO_RUNBOOK.md)
-- Evidence manifest: [`docs/evidence/EVIDENCE_MANIFEST.md`](docs/evidence/EVIDENCE_MANIFEST.md)
-- V3 backlog: [`docs/V3_BACKLOG.md`](docs/V3_BACKLOG.md)
+| Topic | Documents |
+|---|---|
+| Product and UX | [PRD](docs/PRD.md), [FRD](docs/FRD.md), [UI/UX](docs/UI_UX_SPECIFICATION.md) |
+| Implementation | [System architecture](docs/SYSTEM_ARCHITECTURE.md), [database](docs/DATABASE_DESIGN.md), [API](docs/API_SPECIFICATION.md), [security](docs/SECURITY_ARCHITECTURE.md), [property lifecycle](docs/PROPERTY_DOMAIN_DESIGN.md) |
+| Local work | [Development setup](docs/DEVELOPMENT_SETUP.md), [seeding](docs/DATA_SEEDING_GUIDE.md), [testing](docs/TESTING_STRATEGY.md), [backend README](backend/README.md), [frontend README](frontend/README.md) |
+| Release and operations | [Deployment](docs/DEPLOYMENT_GUIDE.md), [V2 release record](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) |
+| V3 | [Roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md), [decisions](docs/v3/V3_DECISION_RECORD.md), [codebase audit](docs/v3/V3_CODEBASE_AUDIT.md), [API validation inventory](docs/v3/V3_API_VALIDATION_INVENTORY.md), [findings and Stage 2 proposal](docs/v3/V3_FINDINGS_AND_STAGE2_SCOPE.md) |
+| Academic materials | [Report sourcebook](docs/academic/ESTATEVISTA_REPORT_SOURCEBOOK.md), [diagrams](docs/academic/DIAGRAM_SOURCEBOOK.md), [figure checklist](docs/academic/SCREENSHOT_CHECKLIST.md) |
 
 ## Known limitations
 

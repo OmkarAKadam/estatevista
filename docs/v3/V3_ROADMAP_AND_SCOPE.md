@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | V3 Roadmap and Scope |
-| Status | **Approved and closed for planning** (Stage 1 executed; awaiting owner review) |
+| Status | **Stage 1 approved and closed by the owner** |
 | Baseline | `v2.0.0-s7` (`0b0a914540974f60ccbbc9b9608794768af1b515`) |
 | Target release | `v3.0.0` |
 | Stage 1 branch | `v3-stage-1-initialization-audit` |
@@ -81,7 +81,7 @@ No excluded item may be implemented without owner approval and evidence of a mat
 ## 5. Stage sequencing rules
 - Stages execute in order unless the owner approves a documented dependency-driven reorder.
 - A stage is only "started" after owner review/approval of the previous stage's completion report (or explicit owner instruction).
-- Stage 1 is executed and awaiting owner review; Stage 2+ are **not started**.
+- Stage 1 is approved and closed. Stage 2 and all subsequent stages are **not started**.
 - Findings may be recorded for later stages, but fixes belong to the stage where they are approved.
 
 ## 6. V3 definition of done (release-level)
@@ -92,12 +92,12 @@ No excluded item may be implemented without owner approval and evidence of a mat
 - Documentation, runbook, and evidence complete.
 - Single-origin deployment verified with zero-recurring-cost constraints confirmed or documented.
 
-## 7. Progress (merged from former V3_PROGRESS_TRACKER.md)
+## 7. Progress
 
 | Stage | Status | Notes |
 |---:|---|---|
-| 1. Project initialization and backend audit | **Executed — remediation/verification run; awaiting owner review** | Baseline verified, consolidated V3 docs/audits produced; only a test-environment correction permitted by Stage 1 remediation; no app behavior changes |
-| 2. Backend validation and quality improvements | Not started | Blocked on owner review/approval of Stage 1; proposed scope in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md) |
+| 1. Project initialization and backend audit | **Approved and closed** | Baseline verified, consolidated V3 docs/audits produced; only a test-environment correction permitted by Stage 1 remediation; no app behavior changes |
+| 2. Backend validation and quality improvements | Not started | Proposed corrective scope in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md) |
 | 3. Authentication and email integration | Not started |  |
 | 4. Map and location infrastructure | Not started |  |
 | 5. New feature development | Not started |  |
@@ -107,20 +107,34 @@ No excluded item may be implemented without owner approval and evidence of a mat
 | 9. Consolidated testing and optimization | Not started |  |
 | 10. Production deployment and closure | Not started |  |
 
-### Stage 1 checklist
-- [x] Verified V2 baseline tag/commit/branch state
-- [x] Created/reused safe V3 Stage 1 branch
-- [x] Ran existing frontend regression suite
-- [x] Ran existing backend regression suite (PostgreSQL-backed); baseline failure recorded; re-verification after remediation
-- [x] Reviewed backend architecture/code quality
-- [x] Reviewed DB schema/migrations/entities
-- [x] Inventoried APIs and validation gaps
-- [x] Reviewed security architecture
-- [x] Reviewed frontend structure/maintainability
-- [x] Produced findings register and Stage 2 corrective scope
-- [x] Recorded limitations and evidence
-- [x] Stage 1 documentation consolidated; execution-report policy recorded; findings classification corrected (F-01)
-
 ### Stage 1 disposition
-- **Executed, awaiting owner review.** Formal approval/closure is owner action.
-- Stage 1 remediation + verification results are recorded in the consolidated final completion report for owner review (delivered as a local execution report under `docs/validation/`, not committed); authoritative facts are reflected in tracked docs.
+
+The owner approved and closed Stage 1 on 9 December 2026. The original PostgreSQL verification completed with 732 passes and one seeder assertion failure. The later clean-cluster verification completed with 733 passes, Flyway V1–V20 validated, and Hibernate validation enabled. Frontend verification passed all 80 tests. The final report and raw verification are local under `docs/validation/`. The initial failure remains part of the verification record. Stage 2 remains at proposal status.
+
+## 8. Deferred V2 items and V3 verification obligations
+
+These backlog IDs preserve V2 carryovers and acceptance obligations. Sections 2–5 govern what is approved and when it may begin.
+
+| ID | Disposition and acceptance obligation |
+|---|---|
+| V3-01 | Stage 10 hosted release. Verify the production profile on Render/Neon/Cloudinary, Linux Docker and WebP, TLS/WSS, secure cookies and forwarded headers, health, restart/rollback, and a hosted smoke run. |
+| V3-02 | Multi-instance and rolling-update coordination are excluded. Prove that only one JVM serves protected traffic during deployment, restart and rollback. |
+| V3-03 | Stage 3 activation, recovery and transactional delivery via Brevo. Verify secret handling, failure behavior and fallback operator procedures. |
+| V3-04 | Provider-independent image storage remains excluded. Verify Cloudinary upload, delivery and deletion on the approved topology. |
+| V3-05 | Notification deduplication (S8-D08) and retention/pruning (S8-D09) remain pending detailed design and acceptance. Verify durable deduplication and scheduled retention when authorized. |
+| V3-06 | Deferred read-only admin audit history, filters, paging, access control, redaction and retention. Preserve append-only audit events. |
+| V3-07 | Rehearse owner-operator recovery, token issuance, credential rotation and secret injection for hosted deployment. |
+| V3-08 | Faculty requirement. Stage 3 Google sign-in and account linking preserve role, status, session and revocation semantics. |
+| V3-09 | Faculty requirement. Stage 2 server-side validation, including direct API rejection of alphabetic phone values and consistent field errors. |
+| V3-10 | Stage 2 quality review. Use evidence for module boundaries, transactions, queries, N+1 risks, logging and dependency changes. |
+| V3-11 | Stages 6–8 Verdant Atelier design foundation and redesign. Verify responsiveness, accessibility, CSP and API compatibility. Preserve the owner’s external design references until adoption is approved. |
+| V3-12 | Stage 9 verify Firefox, WebKit/Safari, physical mobile devices, keyboard use, screen readers, reduced motion and genuine persisted BFCache. Confirm chat private-state cleanup, off-viewport read behavior and historical-agent reactivation where earlier evidence was incomplete. |
+| V3-13 | Stage 9 establish and measure discovery, inquiry, chat and dashboard performance under representative catalogue size, concurrency and real-time fan-out. |
+| V3-14 | WebSocket idle policy modification remains excluded. STOMP is passive for session idle expiry. |
+| V3-15 | Define lightweight observability, log/metric alerts and retention for operational and audit data (SD-44). |
+| V3-16 | Contact email is conditional on approved stage scope. V2 keeps the form local-only and property inquiries remain the persisted channel. |
+| V3-17 | Review preserved brand and reference assets at design approval. Adopt or retire assets deliberately after assessing their use. |
+| V3-18 | Release branch and tag housekeeping requires owner authorization. |
+| V3-19 | Maintain authoritative documentation and preserve historical test results as recorded. |
+
+Previously deferred chat items remain subject to separate owner approval: typing indicators, message editing/deletion, attachments, delivery/read receipts, conversation search, conversation status mutation and a new ordering-sequence column. Preserve existing cursor ordering, original-participant authority and message history.

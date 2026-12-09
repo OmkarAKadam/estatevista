@@ -93,11 +93,7 @@ the verified artifact.
 
 ## 5. Local deployment and demo reproducibility
 
-`docs/DEMO_RUNBOOK.md` is the clean-machine procedure: prerequisites, disposable
-PostgreSQL setup, explicit environment configuration without secrets, Flyway
-startup, backend/frontend development startup, packaged single-origin startup,
-`seed-demo`/`seed-full`, Cloudinary configuration and limitations, demo accounts
-and post-start verification.
+Use the current [development setup](docs/DEVELOPMENT_SETUP.md) and [data-seeding guide](docs/DATA_SEEDING_GUIDE.md) to reproduce the local demonstration.
 
 The presentation database, its credentials and Cloudinary media references were
 not modified, reset or destroyed. Destructive and seeder testing used disposable
@@ -109,17 +105,7 @@ catalogs on an isolated PostgreSQL cluster.
 
 ### 6.1 Evidence
 
-- Ignored validation evidence remains in place at `docs/validation/`
-  (about 1,011 files, ~157 MB, Git-ignored).
-- Curated, tracked evidence is in `docs/evidence/` (manifest, index and 14
-  preserved reports).
-- The local convenience archive remains at
-  `docs/validation/V2_2_CURATED_EVIDENCE.zip`, 87,498 bytes, SHA-256
-  `C6BD3CBEE7F2433E042382D321ADF5FBF6C0D6ACD6168BCFB2019B72A4CC99F7`.
-- Academic report source files are preserved in `docs/evidence/reports/`
-  (`ESTATEVISTA_REPORT_SOURCEBOOK.md`, `ACADEMIC_EVIDENCE_INDEX.md`,
-  `DIAGRAM_SOURCEBOOK.md` and related references) and in the ignored validation
-  workspace.
+At V2 closure, the local validation workspace held approximately 1,011 files and the curated Git evidence was under `docs/evidence/` in tag `v2.0.0-s7`. The regression and smoke results are recorded in §4. The V3 cleanup backed up the historical local artifacts outside the repository.
 
 ### 6.2 Owner design assets (outside the V2 working tree)
 
@@ -180,19 +166,9 @@ complete**. They are carried into V3 and are not claimed by this release.
 
 ## 9. Deferred V3 requirements
 
-`docs/V3_BACKLOG.md` is preserved as preliminary planning input; its priority
-ordering is **not** an approved V3 roadmap. It retains:
+The [V3 roadmap and scope](docs/v3/V3_ROADMAP_AND_SCOPE.md#8-deferred-v2-items-and-v3-verification-obligations) now records the V2 carryovers, faculty requirements and later verification obligations. Section 6.2 identifies the preserved owner design assets.
 
-- The two faculty-requested requirements: **Google Sign-In** and **comprehensive
-  server-side validation**, including rejecting alphabetic characters in mobile
-  number fields submitted through direct API calls and Postman.
-- The approved **Verdant Atelier** design foundation and associated preserved
-  assets.
-- All hosted/deployment, multi-instance, email, image-storage, notification,
-  audit-history, operator, architecture, browser-matrix, performance, WebSocket
-  and observability obligations.
-
-No V3 branch was created and no V3 functionality was implemented.
+V2 closure created no V3 branch or functionality.
 
 ---
 

@@ -1,77 +1,45 @@
-# Full Data Seeder
+# EstateVista Data Seeding Guide
 
-`seed-full` populates a fully migrated, disposable EstateVista V2 database with
-the larger deterministic data set used for full-flow and performance testing.
-It is independent of `seed-demo`, but deliberately reuses the same three
-accounts and the same deterministic property prefix so that a demo run can be
-expanded into a full run without duplication.
+Both seed commands populate a migrated, disposable catalog. Flyway owns the schema. The seeder refuses the production profile and production-looking catalogs. Use a verified disposable target and review the dry-run counts before applying a real run. Follow [development setup](DEVELOPMENT_SETUP.md) to create the catalog and apply V1–V20 before seeding.
 
-Flyway remains the only schema owner. The seeder never creates, drops,
-truncates, or repairs schema objects or migration history.
+| Target | `seed-demo` | `seed-full` |
+|---|---:|---:|
+| Shared seed accounts | 3 | 3 |
+| Properties (residential / commercial) | 40 (25 / 15) | 100 (65 / 35) |
+| Published / draft in image mode | 35 / 5 | 90 / 10 |
+| Favorites | 8 | 20 |
+| Inquiries | 6 | 15 |
+| Conversations | 3 | 8 |
+| Messages | 25 | 80 |
+| Notifications | 15 | 30 |
 
-## What it creates
+Demo residential targets are 10 apartments, 6 villas, 5 independent houses and 4 penthouses. Demo commercial targets are 6 offices, 5 retail shops, 2 showrooms, 1 warehouse and 1 plot. Full targets are 25 apartments, 15 villas, 15 independent houses, 10 penthouses, 15 offices, 10 shops, 5 showrooms, 3 warehouses and 2 plots. Requested row-house volume uses the existing independent-house subtype.
 
-| Item | Default full target |
-| --- | --- |
-| Seeded accounts | 3 (`ADMIN`, `AGENT`, `BUYER`) |
-| Properties | 100 (65 residential, 35 commercial) |
-| Published / draft | 90 / 10 (requires images; see below) |
-| Favorites | 20 |
-| Inquiries | 15 |
-| Conversations | 8 |
-| Messages | 80 |
-| Notifications | 30 |
+Full reuses Demo property indexes 0–39 and adds 40–99. Both reuse the same accounts and preserve existing message IDs. Rerunning Demo leaves additional Full records in place. PostgreSQL enforces one conversation per buyer and property.
 
-Residential distribution: 25 Apartments, 15 Villas, 15 Independent Houses,
-10 Penthouses. Commercial distribution: 15 Office Spaces, 10 Retail Shops,
-5 Showrooms, 3 Warehouses, 2 Commercial Plots.
+## Accounts
 
-The approved subtype catalogue has no **Row house** subtype. The requested
-row-house volume is mapped to **Independent House**. No schema or business rule
-is changed for this adjustment.
+The seeder creates or reuses these deterministic accounts:
 
-The Full Seeder targets eight distinct published properties for the same buyer.
-PostgreSQL enforces one conversation per buyer and property. The first 25 message
-IDs remain available when a Demo dataset expands to Full.
+| Role | Fictional name | Email |
+| --- | --- | --- |
+| Admin / platform owner | Vikram Desai | `seed.admin@estatevista.local` |
+| Agent (with profile) | Rohan Shah | `seed.agent@estatevista.local` |
+| Buyer | Aarav Mehta | `seed.buyer@estatevista.local` |
 
-For an existing seeded catalogue, follow the
-[Demo refresh workflow](DEMO_DATA_SEEDER.md#refresh-the-existing-demonstration-database)
-with `seed-full` and the appropriate catalog confirmation to cover the Full scope.
+Passwords are read only from environment variables and hashed with the
+application's existing `PasswordEncoder` (BCrypt). Plaintext passwords are
+never logged, stored, or written to the console. The admin owner capability is
+granted through the existing owner authorization mechanism.
 
-## Relationship to the demo seeder
+If a seeded admin already exists **without** an active owner grant, the seeder
+stops instead of silently granting owner. Use the existing `owner-operator`
+command for an explicit grant:
 
-`seed-full` builds on the exact demo property prefix:
+```powershell
+java -jar target/estatevista-backend-0.1.0-SNAPSHOT.jar owner-operator recover
+```
 
-- `seed-demo` creates property indexes `0..39`.
-- `seed-full` reuses `0..39` and adds `40..99`.
-- Accounts are the same in both modes.
-- Rerunning either command never duplicates a seed-owned row.
-- Running `seed-demo` after `seed-full` is non-destructive: the extra full rows
-  remain. It is not a reset or a downgrade command.
-
-The full plan still satisfies its own subtype totals because the additional
-rows are distributed to reach the approved 65/35 split.
-
-## Prerequisites
-
-1. PostgreSQL is running and the target catalog is disposable.
-2. The catalog has been migrated to **V20** (Stage 9). Required tables include
-   `owner_authorizations` and `account_action_tokens`.
-3. The backend artifact is built:
-
-   ```powershell
-   cd backend
-   mvn -q -DskipTests package
-   ```
-
-4. The target catalog is **not** production. The command rejects the `prod`
-   Spring profile and catalog names containing `prod`.
-
-### Databases that need schema review
-
-The command requires the V20 schema and successful Flyway validation. If a
-catalog has pending migrations or checksum mismatches, resolve the history with
-the database owner using the approved migration process before seeding.
 
 ## Environment variables
 
@@ -89,7 +57,10 @@ the database owner using the approved migration process before seeding.
 | `CLOUDINARY_API_KEY` | Image mode | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Image mode | Cloudinary API secret |
 
+
 ## Commands
+
+Run the commands from `backend/` after building the JAR with `mvn -q -DskipTests package`. Replace `seed-full` with `seed-demo` for the smaller dataset and use the exact name of your catalog.
 
 ### Dry run
 
@@ -237,3 +208,40 @@ Without images, expect 100 draft properties and zero interactions.
   by its owner first.
 - It does not delete data on downgrade or rerun.
 - It does not seed audit logs, sessions, rate-limit events, or Flyway history.
+
+## Refresh the existing demonstration database
+
+Run this explicitly scoped refresh only on an approved seeded demonstration catalog. Start from the repository root and use the existing database settings for that catalog. Choose `seed-demo` or `seed-full` to match the intended scope.
+
+```powershell
+Set-Location ./backend
+mvn -B -DskipTests package
+$env:DB_URL = 'jdbc:postgresql://localhost:5432/estatevista_demo'
+java -jar ./target/estatevista-backend-0.1.0-SNAPSHOT.jar seed-demo --refresh --dry-run --confirm-database=estatevista_demo
+```
+
+After reviewing the preview and approving the changes, apply the same scope.
+
+```powershell
+java -jar ./target/estatevista-backend-0.1.0-SNAPSHOT.jar seed-demo --refresh --confirm-database=estatevista_demo
+```
+
+The preview reports changes by table and shows sample title replacements. The
+refresh uses deterministic IDs and checks the property creator and subtype,
+account role and email, message idempotency keys, and relevant relationships.
+It updates listing content and seeded image captions in one transaction. It
+preserves property and interaction IDs, image URLs and public IDs, account
+credentials, publication status, and read state. Messages added through the app
+and seeded messages explicitly edited or deleted through the app are preserved.
+The original three amenity assignments are recognized by the legacy property
+slug and the deterministic property and amenity keys. A manually recreated amenity with the same property and amenity keys has
+the same database identity as the original assignment. Review the amenity
+changes in the preview if those assignments were edited manually.
+
+For a dataset seeded with custom counts, supply the original
+`--count`, `--inquiries`, `--messages`, and `--notifications` where they exceed
+the selected mode's defaults. Use the same scope for preview and apply. A
+refresh only changes existing records. A normal Full run can add conversation
+rows to a legacy Full dataset. To give those additional threads messages, set
+`--messages` above the previous count, since the original messages stay in
+their original threads.

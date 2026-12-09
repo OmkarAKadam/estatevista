@@ -5,7 +5,7 @@
 **Project:** EstateVista V2  
 **Project Type:** Full-Stack Real Estate Platform
 
-> **Topology amendment (Stage 9.3, 9 December 2026).** The approved deployment is a **single origin**: the Spring Boot artifact serves the packaged static frontend, the REST API and the WebSocket endpoint. PostgreSQL is hosted on Neon, property media on Cloudinary, and the container on Render. References elsewhere in this document to a separate Vercel frontend are historical and superseded by `frontend/DEPLOYMENT.md`.
+> **Topology amendment (Stage 9.3, 9 December 2026).** The approved deployment is a **single origin**: the Spring Boot artifact serves the packaged static frontend, the REST API and the WebSocket endpoint. PostgreSQL is hosted on Neon, property media on Cloudinary, and the container on Render. References elsewhere in this document to a separate Vercel frontend are historical and superseded by `docs/DEPLOYMENT_GUIDE.md`.
 
 ---
 
@@ -162,7 +162,7 @@ Authenticated buyers can:
 
 Favorites must be associated with the buyer's account and persist across sessions.
 
-**Stage 6 scope note:** Owner-approved favorite behavior is recorded in `docs/STAGE_6_DECISION_REGISTER.md` §3 Decisions 3–5 and §5.1. New favorites require a `PUBLISHED` property; existing favorites are retained through non-public property states with a generic unavailable presentation, remain removable, and are listed with approved pagination and batched card-state requests.
+**Stage 6 scope note:** Owner-approved favorite behavior is recorded in the historical Stage 6 decision record §3 Decisions 3–5 and §5.1. New favorites require a `PUBLISHED` property; existing favorites are retained through non-public property states with a generic unavailable presentation, remain removable, and are listed with approved pagination and batched card-state requests.
 
 ### 6.5 Inquiry Management
 
@@ -177,7 +177,7 @@ The platform will:
 
 The exact inquiry status workflow will be defined in the functional requirements document.
 
-**Stage 6 scope note:** The inquiry workflow is now approved for Stage 6 architecture in `docs/STAGE_6_DECISION_REGISTER.md` §3 Decisions 1, 2, and 6–9. Stage 6 provides buyer submission and read-only status history, historically assigned AGENT and ADMIN status management, one active inquiry per buyer/property, immutable assignment history, and no chat surface or inquiry↔conversation FK. This scoped approval does not approve the whole draft UI/UX specification.
+**Stage 6 scope note:** The inquiry workflow is now approved for Stage 6 architecture in the historical Stage 6 decision record §3 Decisions 1, 2, and 6–9. Stage 6 provides buyer submission and read-only status history, historically assigned AGENT and ADMIN status management, one active inquiry per buyer/property, immutable assignment history, and no chat surface or inquiry↔conversation FK. This scoped approval does not approve the whole draft UI/UX specification.
 
 ### 6.6 Property-Specific Chat
 
@@ -421,9 +421,9 @@ The frontend will remain based on Vanilla JavaScript. React will not be introduc
 | PD-10 | Support both residential and commercial properties. | Approved |
 | PD-11 | Keep the frontend based on Vanilla JavaScript. | Approved |
 
-Stage 6 decisions D1–D12 are approved only in `docs/STAGE_6_DECISION_REGISTER.md`. They are Stage 6 architecture decisions, are not additional `PD-…` items, and do not change PD-01–PD-11 or this document's Draft status.
+Stage 6 decisions D1–D12 are approved only in the historical Stage 6 decision record. They are Stage 6 architecture decisions, are not additional `PD-…` items, and do not change PD-01–PD-11 or this document's Draft status.
 
-**Stage 7.1 resolution note:** Owner-approved chat decisions P-01–P-13 and findings F-7.1-01–F-7.1-08 are recorded in `docs/STAGE_7_DECISION_REGISTER.md`. They refine the chat interpretation of this PRD without adding `PD-…` items or changing this document's Draft status. Approval is documentation and contract only: Stage 7.1 implements no chat code, migration, dependency or deployment change and executes no acceptance scenario. The three formerly open chat questions in §15 are resolved below by P-01, P-03 and A-06.
+**Stage 7.1 resolution note:** Owner-approved chat decisions P-01–P-13 and findings F-7.1-01–F-7.1-08 are recorded in the historical Stage 7 decision record. They refine the chat interpretation of this PRD without adding `PD-…` items or changing this document's Draft status. Approval is documentation and contract only: Stage 7.1 implements no chat code, migration, dependency or deployment change and executes no acceptance scenario. The three formerly open chat questions in §15 are resolved below by P-01, P-03 and A-06.
 
 ## 15. Assumptions and Pending Decisions
 
@@ -442,7 +442,7 @@ The following details require further specification in subsequent Stage 1 activi
 
 Authentication session and token strategy is no longer a pending product decision. It is settled as a technical design by `SECURITY_ARCHITECTURE.md` SD-01 (server-side session with an opaque host-only `HttpOnly` cookie; no JWT) and is recorded in `SYSTEM_ARCHITECTURE.md` §9.3 and `API_SPECIFICATION.md` §3. Implementation and deployment prerequisites remain outstanding and are not claimed here.
 
-The Stage 6 inquiry workflow item above is resolved for Stage 6 architecture by `docs/STAGE_6_DECISION_REGISTER.md`; no other pending item in this section is changed by that approval.
+The Stage 6 inquiry workflow item above is resolved for Stage 6 architecture by the historical Stage 6 decision record; no other pending item in this section is changed by that approval.
 
 These items are not considered approved merely because they appear in this document.
 

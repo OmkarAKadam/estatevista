@@ -1,4 +1,4 @@
-# Deployment Guide — Approved Stage 9.3 Single-Origin Topology
+# EstateVista Deployment and Operations Guide
 
 > **Status: revised architecture approved for local preparation (Stage 9.3).**
 > EstateVista has not been publicly deployed from this repository yet. This
@@ -30,9 +30,6 @@ portfolio and internship demonstration:
 | Account activation | Secure operator-based workflow |
 | Data | Synthetic demonstration data |
 
-Vercel is no longer the preferred deployment provider under this revised
-topology.
-
 This approval authorizes feasibility assessment and reversible local
 preparation. It does not authorize paid services, external account creation,
 public deployment or security compromises.
@@ -59,24 +56,11 @@ Frontend runtime configuration (`frontend/assets/js/core/config.js`) resolves:
   `window.ESTATEVISTA_CONFIG.apiBaseUrl` is blank, or to an explicit absolute
   API origin otherwise.
 
-Deployment injects before module scripts load:
-
-```html
-<script>
-  window.ESTATEVISTA_CONFIG = {
-    apiBaseUrl: "",  // blank = same origin, relative REST endpoints
-    webSocketUrl: "wss://<render-subdomain>/ws"
-  };
-</script>
-```
-
-The injected value (or blank value) must never contain credentials, query
-strings or fragments, must end in `/api/v1` when absolute, and must use HTTPS
-outside localhost.
+The packaged site can use the default shared-origin paths. If explicit runtime values are required, load a same-origin script permitted by CSP before the modules and set `window.ESTATEVISTA_CONFIG`. Use HTTPS for an explicit hosted `apiBaseUrl` ending in `/api/v1` and WSS for the hosted `webSocketUrl` ending in `/ws`. Keep credentials, queries and fragments out of these public values.
 
 Security boundary:
 
-- Public GET page routes (`/`, `/index.html`, root-level pages, `/dashboard/**`)
+- Public GET page routes (`/`, `/index.html`, root-level pages and packaged role workspace documents)
   and static asset prefixes (`/assets/**`, `/css/**`, `/js/**`, `/images/**`,
   `/vendor/**`) are permitted without a session for the hosted same-origin
   frontend.
@@ -136,7 +120,7 @@ allowing development origins.
 
 - Target engine: PostgreSQL 18 (Neon Free).
 - Require encrypted connections and appropriate hostname verification
-  (`sslmode=require`; Neon requires TLS and validates the server certificate).
+  with the JDBC client configured for TLS and server identity verification using the approved connection parameters.
 - Evaluate direct versus pooled database connections; keep pool size within
   free-tier limits.
 - Preserve Spring Session JDBC and Flyway behavior.
@@ -157,11 +141,8 @@ allowing development origins.
   disabled (`autoDeployTrigger: off`).
 - Single serving instance: Render Free supports a single instance; the approved
   procedure keeps one serving JVM and does not configure additional replicas.
-- Render free services spin down after 15 minutes without inbound traffic and
-  cold start after a new request (~1 minute).
-- Render free services have no SSH/dashboard shell access; operator workflows use
-  the packaged owner-operator commands (`owner-operator bootstrap|recover|reissue`)
-  with an interactive, authorized console.
+- Measure free-tier cold start as part of hosted verification.
+- Rehearse the packaged `owner-operator bootstrap|recover|reissue` commands from a trusted interactive execution environment with approved database access. Use the [owner controls](SECURITY_ARCHITECTURE.md#stage-84-privileged-account-controls) and record the authorized recovery procedure.
 - Graceful shutdown: Render sends SIGTERM and waits (`maxShutdownDelaySeconds`);
   Spring Boot performs graceful shutdown.
 
@@ -200,7 +181,7 @@ new topology is pending.
 
 ### Visual and runtime checks
 - [ ] Pages checked at mobile/tablet/desktop widths; no horizontal overflow.
-- [ ] Bootstrap/Google Fonts CDN checks.
+- [ ] Locally vendored Bootstrap and fonts load under CSP.
 
 ### Platform checks
 - [ ] HTTPS active; site does not redirect to insecure URL.
@@ -219,26 +200,15 @@ new topology is pending.
 
 ## 11. Rollback
 
-1. Manual deploy a previous known-good commit via Render dashboard/CLI/deploy hook.
+1. Confirm the rollback artifact is compatible with the applied schema. Stop the current JVM from serving protected traffic before bringing the previous artifact online. Recheck health, session boundaries, REST and WebSocket routing.
 2. Database: Flyway migrations are forward-only; downgrade is not provided.
 3. Media: deletion outbox handles provider-side cleanup.
 
 ---
 
-## 12. Free-tier limitations
+## 12. Free-tier constraints
 
-- Render Free web service: 0.1 CPU / 512 MB RAM; spins down after 15 minutes
-  without inbound traffic; cold start ~1 minute; no SSH/shell; no scaling beyond
-  a single instance; no persistent disk; no edge caching; no one-off jobs; cannot
-  bind reserved ports; no outbound SMTP (25/465/587).
-- Neon Free PostgreSQL 18 (external managed; not provisioned by
-  `render.yaml`): serverless free tier; TLS-required connections; scale-to-zero;
-  free-tier storage limits apply.
-- Cloudinary Free: $0/month; 25 monthly credits (1,000 transformations or 1 GB
-  storage or 1 GB image bandwidth per month).
-- GitHub Actions: free minutes for public repositories.
-
----
+Verify current provider limits and platform capabilities before approval. Rehearse cold start, memory use, database pool limits, media usage and the operator workflow on an equivalent environment. Keep PostgreSQL and uploaded media on external providers because the application container is disposable.
 
 ## 13. Owner actions required before any public deployment
 
@@ -256,3 +226,19 @@ new topology is pending.
 
 - Paid services, external account creation, public deployment, automatic
   production promotion, frontend redesign, optional feature development.
+
+## Hosted production security acceptance
+
+P-12 remains open. Run these checks on isolated hosted staging after owner authorization. Record the exact hostname, proxy configuration, responsible operators and residual decisions. Public promotion requires separate authorization. Exercise allowed-origin CORS header exposure in a separately configured browser test when the split development origin is in use.
+
+| Gate | Hosted verification and release evidence |
+|---|---|
+| Hostnames and TLS | Record the shared HTTPS site and API origin and the direct `wss://<api-host>/ws` endpoint. Verify browser trust, hostname, chain, expiry, redirect and renewal behavior. Rehearse reverting invalid proxy or certificate configuration. |
+| Runtime frontend | Pin the final Verdant Atelier revision. Verify the frontend resolves the shared origin and `/api/v1` before modules load. Verify WSS derivation or its explicitly configured equivalent. Exercise credentialed requests on all protected pages. |
+| Session and CSRF | Verify the API sets a host-only, Secure, HttpOnly cookie with approved SameSite and path attributes. Check credentialed same-origin requests, session-bound CSRF exchange and rotation, exact Origin/Referer validation, rejection of stale credentials and logout expiration matching issuance. The same-name cookie on other scopes and unrelated sessions must survive logout. |
+| CORS response headers | From the application origin, verify JavaScript can read `X-CSRF-TOKEN` and the live limiter's `Retry-After`. Verify the recovery window and a subsequent successful call. Verify the unapproved origin does not receive credentialed access. |
+| Trusted proxy and rate limits | Define the authorized proxy hops and prevent direct bypass of their forwarding policy. Verify effective remote address, scheme and address isolation from approved ingress. Confirm rate buckets and `Retry-After` behind the actual proxy without exposing forwarded headers or security credentials in evidence. |
+| WebSocket | Verify direct WSS upgrade, exact origin and session-bound CSRF on CONNECT, denied role/origin cases, reconnect and idle timeouts with the deployed proxy. Verify final dispatch, logout/expiry/revocation closure and preservation of unrelated connections. |
+| Single serving JVM | Disable scaling and automatic promotion. Prove the old JVM has stopped serving and releasing protected socket traffic before its replacement accepts requests, during deploy, maintenance and rollback. Record timestamps/process evidence and plan a maintenance window. Never infer non-overlap from replica count alone. |
+| Health and metrics | Use authorized probes. Verify minimal public health responses, no public operational details or metrics and restricted diagnostic access. Check service health, database use, timeouts and abnormal revocation/denial rates after release or rollback. |
+| Audit and recovery | Record credential-safe evidence for successful login, role and owner changes, expiry, rate limits, and rollback. Protect historic lifecycle revision events. Confirm the selected restore procedure and production owner rehearsal under the separately approved runbooks. |

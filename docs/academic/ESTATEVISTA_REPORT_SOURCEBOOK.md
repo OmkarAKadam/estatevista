@@ -6,12 +6,12 @@
 
 | Companion | Report use |
 |---|---|
-| [Database schema](DATABASE_SCHEMA_REFERENCE.md) | Physical definition, relationships, indexes and migrations |
-| [API reference](API_REFERENCE.md) | 60 controller REST operations, DTOs and STOMP contracts |
+| [Database schema](../DATABASE_DESIGN.md) | Physical definition, relationships, indexes and migrations |
+| [API reference](../API_SPECIFICATION.md) | 60 controller REST operations, DTOs and STOMP contracts |
 | [Diagram sourcebook](DIAGRAM_SOURCEBOOK.md) | 18 diagram specifications including split physical ER |
 | [Screenshot checklist](SCREENSHOT_CHECKLIST.md) | 32 HTML page inventory and figure slots |
-| [Testing evidence](TESTING_EVIDENCE_REFERENCE.md) | Historical checks and pending academic acceptance cases |
-| [Evidence index](EVIDENCE_INDEX.md) | Claim traceability and document discrepancies |
+| [Testing evidence](../TESTING_STRATEGY.md) | Historical checks and pending academic acceptance cases |
+| [V2 release record](../../ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) | Final acceptance, evidence and limitations |
 
 ## Chapter 1 — Introduction
 A real-estate listing system brings structured information about residential and commercial properties together with the interactions that follow discovery. The design addresses fragmented catalog information and follow-up by connecting public discovery with account-scoped favorites, property inquiries and participant messaging. These are design problems identified from the project requirements, without making claims about market share or actual adoption.
@@ -51,7 +51,7 @@ Non-functional goals include reproducible migrations, private payloads and serve
 
 **Documented software baseline:** Java 21 target, Maven 3.9+, PostgreSQL 18.x in the quick start, modern browser with JavaScript and WebSocket support. Optional split-origin development uses the dependency-free Node static server. Exact historical environment in Chapter 10. Build tooling, local PostgreSQL and browser may run on one workstation. No measured CPU/RAM/disk minimum or verified capacity is documented. A development recommendation is enough memory to run JVM, PostgreSQL and browser together and enough disk for Maven cache, database, media fixtures and evidence. Docker is optional for the prepared container path. Cloudinary is needed to demonstrate real provider upload/deletion, Google Fonts and jsDelivr are frontend dependencies, and Maven/plugin artifacts must be cached for offline builds.
 
-Excluded or unverified scope: financial transactions, contract handling, automated privileged email delivery, contact-form backend integration, distributed deployment, completed visual redesign and production operations. See docs/FRD.md, docs/STAGE_9_HANDOFF.md, frontend/assets/js/contact.js and the testing evidence.
+Excluded or unverified scope: financial transactions, contract handling, automated privileged email delivery, contact-form backend integration, distributed deployment, completed visual redesign and production operations. See docs/FRD.md, docs/DEPLOYMENT_GUIDE.md, frontend/assets/js/contact.js and the testing evidence.
 
 ## Chapter 4 — Technology stack
 
@@ -74,7 +74,7 @@ Excluded or unverified scope: financial transactions, contract handling, automat
 | JUnit Jupiter 6.0.3, Mockito 5.23.0, Spring Test 7.0.10, Spring Security Test 7.1.2; JaCoCo 0.8.13 | Unit, MVC, security and database-backed evidence plus coverage report. | backend/pom.xml, backend/src/test |
 | Node built-in test runner | JavaScript tests with low setup overhead. Static dev server runs on Node. | frontend/tests, frontend/dev-server.mjs |
 | Git, GitHub, Actions | Incremental branch and commit history, hosted repository and CI pipeline. Git tool version is environment-specific. | Git log, .github/workflows/backend-verify.yml |
-| Docker, Java 21 build/runtime images | Prepared multi-stage Dockerfile with Java 21 runtime, Maven 3.9 build image and packaged static frontend; deployment evidence pending. | backend/Dockerfile, render.yaml, docs/STAGE_9_HANDOFF.md |
+| Docker, Java 21 build/runtime images | Prepared multi-stage Dockerfile with Java 21 runtime, Maven 3.9 build image and packaged static frontend; deployment evidence pending. | backend/Dockerfile, render.yaml, docs/DEPLOYMENT_GUIDE.md |
 | Actuator, HikariCP 7.0.2 and Logback | Dependency health, pooled DB connections, and operational logs/correlation. | application.yml, logback-spring.xml, common/logging |
 
 Boot-managed runtime versions above were read from the archived Stage 9.2 JAR at backend/target/stage92-closure/target/estatevista-backend-0.1.0-SNAPSHOT.jar. Its SHA-256 matched the recorded 0c0bca2188ebf7f2b3715632d3c5ea7a05bb4d8d075de5057abd9f3a6805f. That package also contains Tomcat 11.0.27 and Jackson Databind 3.1.7. Test dependency versions appear in the Stage 9.2 Surefire XML classpath. The versions shown on current public documentation landing pages are independent of the inspected runtime.
@@ -89,17 +89,17 @@ A REST request flows from page to endpoint with cookies when applicable. Securit
 
 A STOMP client upgrades at /ws, authenticates via server session, supplies CSRF on CONNECT and subscribes to approved user queues. Controllers validate send payload and derive sender from server authority. Database history is recoverable via REST after an interrupted connection; recipient dispatch requires a still-valid transport/session. PostgreSQL stores sessions, while the JVM owns connection registry and broker routing. See WebSocketConfig, WebSocketSecurityInterceptor and the REST/STOMP reference.
 
-Media flow: accept multipart data at PropertyImageController, validate content and limits, decode and process to WebP, upload to provider and persist media metadata under property rules. Deletion atomically records provider cleanup work alongside metadata changes. The durable retry outbox survives restart. Coordinate SQL writes with transaction-scoped service rules and defer realtime/provider follow-up appropriately. See PropertyImageService, V17 and docs/STAGE_4_IMAGE_DELETION_OUTBOX_ADR.md.
+Media flow: accept multipart data at PropertyImageController, validate content and limits, decode and process to WebP, upload to provider and persist media metadata under property rules. Deletion atomically records provider cleanup work alongside metadata changes. The durable retry outbox survives restart. Coordinate SQL writes with transaction-scoped service rules and defer realtime/provider follow-up appropriately. See PropertyImageService, V17 and the system architecture.
 
 Configuration: shared application.yml plus dev/test/prod overlays, environment-injected credentials, datasource and pool configuration, migration and Hibernate validation, session cookie and allowed-origin settings, media provider settings and Logback. Local split origin uses the Node frontend and JVM API with explicit origins. The working tree prepares bundled frontend and API/STOMP on one Render HTTPS origin, Neon and Cloudinary external, single Java process, manual promotion. Stage 9.1 evaluated static hosting and API separately. Stage 9.3 working-tree handoff describes the changed direction. Exact hosted configuration remains unverified.
 
 ### 5.1 Database design
 
-24 migration-owned tables through V20 include two framework session tables. Users have one platform role and optional agent profile, property subtype membership is enforced by a composite FK, property details use keyed one-to-one extensions, and properties and amenities are joined through a separate relation. Favorites and active inquiries enforce their respective uniqueness rules; chat stores messages and read pointers, and notifications store per-recipient records. V20 separates owner grants and token digests from identity. [Physical schema and migration chronology](DATABASE_SCHEMA_REFERENCE.md).
+24 migration-owned tables through V20 include two framework session tables. Users have one platform role and optional agent profile, property subtype membership is enforced by a composite FK, property details use keyed one-to-one extensions, and properties and amenities are joined through a separate relation. Favorites and active inquiries enforce their respective uniqueness rules; chat stores messages and read pointers, and notifications store per-recipient records. V20 separates owner grants and token digests from identity. [Schema design and migration strategy](../DATABASE_DESIGN.md).
 
 ### 5.2 REST and WebSocket documentation
 
-The [API reference](API_REFERENCE.md) includes 60 explicit application REST operations, additional framework/error routes, controller signatures and payloads, and four logical STOMP destinations. Grouped routes cover authentication, user profile, property catalog and images, favorites, inquiries, chat, notifications, dashboards, administration and health.
+The [API specification](../API_SPECIFICATION.md) describes REST operations, payloads and STOMP destinations. Grouped routes cover authentication, user profile, property catalog and images, favorites, inquiries, chat, notifications, dashboards, administration and health.
 
 ### 5.3 Diagram material
 
@@ -114,12 +114,12 @@ Stage labels below use the project branch/merge subjects where available and the
 | 1 — Requirements, architecture and setup | PRD, FRD and architecture/specification decisions followed by environment and session-schema baseline. Setup checks and audit validated the foundation. | docs/PRD.md, docs/FRD.md, stage-1.9-audit-report.md; baseline with inherited conditional/formal approvals. |
 | 2 — Backend foundation | Maven/Spring profiles, PostgreSQL, Flyway baseline business structures, entity/repository layers, validation and backend workflow. | stage-2-backend-foundation, stage-2.7-2.8-completion-report.md; internally verified foundation. |
 | 3 — Authentication | Buyer signup, password policy, login/logout, session, backend RBAC and browser auth integration, with corrective review. | stage-3-authentication and STAGE_3_8_TESTING_AND_CLOSURE_REPORT.md; implemented and historically verified. |
-| 4 — Property management | Administrative and assigned-agent listings, property state, specs, amenities and managed images; durability via deletion outbox. | 1dc2e24, STAGE_4_FINAL_COMPLETION_REPORT.md; implemented with closure evidence. |
+| 4 — Property management | Administrative and assigned-agent listings, property state, specs, amenities and managed images; durability via deletion outbox. | 1dc2e24, implemented with closure evidence. |
 | 5 — Property discovery and frontend integration | Public queries, filters, sorting, pagination and same-page interactions; resilience and responsive corrections. | b853989, STAGE_5_FINAL_COMPLETION_REPORT.md; implemented with scoped browser/API evidence. |
-| 6 — Favorites and inquiries | Buyer bookmarks with uniqueness; inquiry workflow with assignment and one active record; role-specific UI and concurrency checks. | f894488, STAGE_6_FINAL_COMPLETION_REPORT.md; implemented with documented remediation. |
-| 7 — Real-time property-specific chat | Persistent conversations and read state, private STOMP routing, client reconnect and transport/session security. | a8ab0af, STAGE_7_COMPLETION_REPORT.md; implemented with local closure evidence. |
-| 8 — Dashboards, notifications and account security | Dashboard aggregates, durable/realtime notifications, owner capability, activation and session enforcement. | 59abffc, STAGE_8_FINAL_COMPLETION_REPORT.md; merged and scoped local acceptance recorded. |
-| 9 — Testing and deployment preparation | Integration/CI reconciliation in 9.1, configuration-aware logout and local security closure in 9.2. Local single-origin packaging and Docker/Render preparation present in worktree. | 59abffc, 92b541e, docs/STAGE_9_HANDOFF.md. Production gates remain open. |
+| 6 — Favorites and inquiries | Buyer bookmarks with uniqueness; inquiry workflow with assignment and one active record; role-specific UI and concurrency checks. | f894488, implemented with documented remediation. |
+| 7 — Real-time property-specific chat | Persistent conversations and read state, private STOMP routing, client reconnect and transport/session security. | a8ab0af, implemented with local closure evidence. |
+| 8 — Dashboards, notifications and account security | Dashboard aggregates, durable/realtime notifications, owner capability, activation and session enforcement. | 59abffc, merged and scoped local acceptance recorded. |
+| 9 — Testing and deployment preparation | Integration/CI reconciliation in 9.1, configuration-aware logout and local security closure in 9.2. Local single-origin packaging and Docker/Render preparation present in worktree. | 59abffc, 92b541e and the deployment guide. Production gates remain open. |
 
 History shows feature branches, merge commits, numbered decision records, remediation commits and retests. Backend contracts preceded or were integrated alongside corresponding browser modules; automated backend and module tests were supplemented by live integration checks and acceptance ledgers. AI assistance is evidenced by the Stage 9.1 execution prompt and checkpoint-shaped refs in Git history. Exact tool contribution and authorship proportions require owner confirmation.
 
@@ -173,7 +173,7 @@ The [screenshot checklist](SCREENSHOT_CHECKLIST.md) enumerates public and role p
 
 ## Chapter 10 — Testing, results and findings
 
-The [testing reference](TESTING_EVIDENCE_REFERENCE.md) includes exact historical Stage 9 evidence, representative test areas, CI source and an academic acceptance table. Existing evidence supports isolated unit/web layers, real PostgreSQL schema and concurrency, REST boundary checks, private socket checks and selected browser behavior. The Stage 9.2 closure is local security verification of its exact historical artifact. The dirty workspace has different packaging and deployment settings. Record final totals, current exact SHA/artifact, browsers/devices, manual observations, performance and release results separately.
+The [testing strategy](../TESTING_STRATEGY.md) describes test coverage and CI. The [V2 release record](../../ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) contains the final release results; consult the tagged tree for intermediate evidence. Existing evidence supports isolated unit/web layers, real PostgreSQL schema and concurrency, REST boundary checks, private socket checks and selected browser behavior. The Stage 9.2 closure is local security verification of its exact historical artifact. Different historical artifacts used different packaging and deployment settings. Record final totals, current exact SHA/artifact, browsers/devices, manual observations, performance and release results separately.
 
 ## Chapter 11 — Discussion and challenges
 
@@ -182,13 +182,13 @@ The [testing reference](TESTING_EVIDENCE_REFERENCE.md) includes exact historical
 | Logout cookie name could diverge from configured Spring Session cookie | Delegate configured expiry to the serializer on invalidation; local alternate-name retest recorded. | AuthController.logout, 92b541e, Stage 9.2 report |
 | Existing sockets could outlive an invalidated HTTP session | Bind transport to authoritative session, revalidate and close revoked connections, and guard outbound dispatch. | WebSocketSessionRevocationService, AuthoritativeSessionValidator, Stage 7 and Stage 8 reports |
 | Concurrent/repeated chat sends may duplicate persistence | Idempotency key mandatory after migration/backfill, unique conversation/sender/key and deterministic ordering index. | ChatMessageService, V19, Stage 7 report |
-| External media deletion and database commits have different failure boundaries | Persist a durable deletion work item alongside row removal, then retry provider cleanup. | V17, PropertyImageService, STAGE_4_IMAGE_DELETION_OUTBOX_ADR.md |
+| External media deletion and database commits have different failure boundaries | Persist a durable deletion work item alongside row removal, then retry provider cleanup. | V17, PropertyImageService, SYSTEM_ARCHITECTURE.md |
 | Duplicate saved state and parallel active inquiries | Unique bookmark key; partial uniqueness for active statuses plus explicit lifecycle enforcement. | V8, V18, FavoriteService, InquiryService, Stage 6 report |
 | Session cap races and stale passive activity | Account-row serialization for issuance/eviction and role-based qualifying activity policy with absolute lifetime. | AuthenticatedSessionIssuer and Stage 8.6 contract |
-| Privileged lifecycle needs safe bootstrap, issuance and revocation | Owner authority separated from role; token digest and single-use transaction; audited operator paths. | V20 and STAGE_8_DECISION_REGISTER.md |
+| Privileged lifecycle needs safe bootstrap, issuance and revocation | Owner authority separated from role; token digest and single-use transaction; audited operator paths. | V20 and the privileged account section of the API specification |
 | Browser reconnect needs consistent local and durable state | Reload history/read state from REST and use private events for live updates. | chat-connection.js, chat-thread-page.js and Stage 7 browser evidence |
 | Real-time inbox must reconcile after interruptions | Persist notifications and read status, with user-scoped delivery and REST catch-up. | NotificationService, NotificationRealtimePublisher, Stage 8.3 report |
-| External releases must avoid overlap | Single-instance constraint, proposed manual promotion and hosted verification obligations. | docs/STAGE_9_HANDOFF.md and production security checklist |
+| External releases must avoid overlap | Single-instance constraint, proposed manual promotion and hosted verification obligations. | docs/DEPLOYMENT_GUIDE.md |
 
 ## Chapter 12 — Limitations and future enhancements
 

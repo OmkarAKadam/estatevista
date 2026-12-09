@@ -8,7 +8,7 @@
 **Backend:** Java + Spring Boot  
 **Database:** PostgreSQL
 
-> **Topology amendment (Stage 9.3, 9 December 2026).** The approved deployment is a **single origin**: the Spring Boot artifact serves the packaged static frontend, the REST API and the WebSocket endpoint from one Render service. PostgreSQL is hosted on Neon and property media on Cloudinary. Where this document still names Vercel or independent frontend/backend deployments, that wording is historical; see `frontend/DEPLOYMENT.md` and `docs/SECURITY_ARCHITECTURE.md` §1 for the current architecture.
+> **Topology amendment (Stage 9.3, 9 December 2026).** The approved deployment is a **single origin**: the Spring Boot artifact serves the packaged static frontend, the REST API and the WebSocket endpoint from one Render service. PostgreSQL is hosted on Neon and property media on Cloudinary. Where this document still names Vercel or independent frontend/backend deployments, that wording is historical; see `docs/DEPLOYMENT_GUIDE.md` and `docs/SECURITY_ARCHITECTURE.md` §1 for the current architecture.
 
 ---
 
@@ -1034,11 +1034,11 @@ The following constraints are mandatory unless formally revised:
 
 ### 16.1 Stage 6 architecture cross-reference
 
-Owner-approved Stage 6 favorites/inquiries architecture is recorded in `docs/STAGE_6_DECISION_REGISTER.md`. It controls Stage 6 interpretation of REST contracts, favorite retention and batched state synchronization, the inquiry status matrix and duplicate policy, immutable historical assignment, exact rate-limit overlap, generic `404` IDOR behavior, no chat surface or inquiry↔conversation FK, and the Stage 6.4-only V18 authorization. This cross-reference does not modify ARC-001–ARC-015, ARC-016, the document's Draft for Review status, or any Stage 7–9 boundary. V18 is authorized only in Stage 6.4 and must not be created during Stage 6.1.
+Owner-approved Stage 6 favorites/inquiries architecture is recorded in the historical Stage 6 decision record. It controls Stage 6 interpretation of REST contracts, favorite retention and batched state synchronization, the inquiry status matrix and duplicate policy, immutable historical assignment, exact rate-limit overlap, generic `404` IDOR behavior, no chat surface or inquiry↔conversation FK, and the Stage 6.4-only V18 authorization. This cross-reference does not modify ARC-001–ARC-015, ARC-016, the document's Draft for Review status, or any Stage 7–9 boundary. V18 is authorized only in Stage 6.4 and must not be created during Stage 6.1.
 
 ### 16.2 Stage 7.1 architecture contract cross-reference
 
-Owner-approved Stage 7.1 chat decisions P-01–P-13 and findings F-7.1-01–F-7.1-08 are recorded in `docs/STAGE_7_DECISION_REGISTER.md`. They control §8 interpretation of conversation identity, creation eligibility, idempotency, cursor history, read state, acknowledgement, reconnection and WebSocket security. This is a documentation and architecture-contract approval only: Stage 7.1 does not modify ARC-001–ARC-016, implement chat, create migrations, introduce dependencies, execute acceptance scenarios or change any Stage 7–9 boundary.
+Owner-approved Stage 7.1 chat decisions P-01–P-13 and findings F-7.1-01–F-7.1-08 are recorded in the historical Stage 7 decision record. They control §8 interpretation of conversation identity, creation eligibility, idempotency, cursor history, read state, acknowledgement, reconnection and WebSocket security. This is a documentation and architecture-contract approval only: Stage 7.1 does not modify ARC-001–ARC-016, implement chat, create migrations, introduce dependencies, execute acceptance scenarios or change any Stage 7–9 boundary.
 
 ---
 
@@ -1051,3 +1051,56 @@ PostgreSQL will provide persistent relational storage, while WebSocket and STOMP
 The architecture prioritizes maintainability, security, data integrity, and practical deployment.
 
 It provides a foundation for implementing the approved EstateVista V2 product requirements without introducing unnecessary architectural complexity.
+
+## Durable property image deletion
+
+The owner approved database-first deletion with a durable outbox on 22 November 2026. The property lock protects authorization, lifecycle and image membership checks. The metadata delete, cleanup task and audit record commit together. A rollback leaves both the metadata and provider asset intact. The HTTP 204 signals a committed metadata deletion with eventual provider cleanup. The worker runs provider I/O outside the metadata transaction and relies on task leases, retries and idempotent provider responses.
+
+### Retry and idempotency semantics
+
+- Bounded exponential backoff: `initial × 2^(attempt-1)`, capped by `max-backoff-ms`. Both delays are configurable.
+- `max-attempts` bounds automatic retries. Exhausted tasks move to `DEAD_LETTER` with a safe failure class and are audited; nothing is silently discarded.
+- Provider `not found`/`not_found` is recorded as `COMPLETED / ALREADY_MISSING`.
+- Duplicate deletion requests and duplicate claims are harmless: a second API request sees `404`, and a repeated provider delete sees an absent asset.
+- A unique key on `(storage_provider, storage_public_id)` prevents duplicate cleanup tasks at the database level.
+- Deterministically permanent adapter errors (unsupported provider, unmanaged/malformed public ID, explicit provider rejection such as `invalid public id` or `unauthorized`) are classified as `PermanentProviderException` and dead-lettered immediately — never retried indefinitely. Unknown provider outcomes remain retryable up to the attempt limit.
+
+### Worker recovery
+
+- Claim leases (`locked_until`) expire, so a task claimed by a crashed worker becomes claimable again. A `PROCESSING` row with an expired lease is selected by the same query.
+- Tasks are ordinary Flyway-managed PostgreSQL rows: they survive application restart; there is no in-memory queue.
+- `FOR UPDATE SKIP LOCKED` prevents multiple worker instances from processing the same task concurrently.
+- All state changes are transactional; provider calls are never long-running database transactions.
+- Configuration (prefix `app.image-cleanup`, env override in parentheses): `enabled` (`APP_IMAGE_CLEANUP_ENABLED`), `poll-ms` (`…_POLL_MS`), `batch-size` (`…_BATCH_SIZE`), `max-attempts` (`…_MAX_ATTEMPTS`), `backoff-ms` (`…_BACKOFF_MS`), `max-backoff-ms` (`…_MAX_BACKOFF_MS`), `lease-seconds` (`…_LEASE_SECONDS`).
+
+### Cloudinary deletion behavior
+
+- The backend adapter continues to own all provider credentials; the browser never receives them and never calls Cloudinary directly.
+- Storage public-ID validation and secure delivery-URL host/path validation remain intact; no upload or stored-URL validation was weakened.
+- Successful `ok` is success; confirmed absence is success; transport/timeouts and unknown outcomes remain retryable; deterministic permanent errors are classified as permanent.
+- No provider response body, credential, signature, or token is placed in an API response, outbox row, audit row, or log. Only exception class names are stored as diagnostics.
+- Real-provider smoke testing is a production prerequisite only; deterministic adapter tests cover the classification logic locally.
+
+### Database migration impact
+
+- Flyway V17 adds the outbox; Flyway remains authoritative and `ddl-auto: validate` remains enabled.
+- The table carries a UUID task ID, provider, storage public ID, property ID, image ID, actor ID, status CHECK, nonnegative attempt CHECK, next-attempt/last-attempt/completion/creation/update timestamps, lease, and safe diagnostic metadata.
+- Indexes support due-task selection and lease recovery. A `RESTRICT` FK to `properties` prevents physical property deletion from erasing pending work; there is no FK to `property_images` or `users`, so deleting active metadata or an actor cannot cascade into the outbox. No image bytes, secrets, access tokens, signatures, or credentials are stored.
+
+### Operational responsibilities
+
+Visibility is through the database and existing audit/log conventions; no new ADMIN-facing cleanup API is introduced.
+
+1. **Pending tasks:** `SELECT id, property_id, image_id, attempts, next_attempt_at FROM property_image_deletion_outbox WHERE status IN ('PENDING','FAILED') ORDER BY next_attempt_at;`
+2. **Stale claims:** `SELECT id, attempts, locked_until FROM property_image_deletion_outbox WHERE status = 'PROCESSING' AND locked_until < now();`
+3. **Exhausted tasks:** `SELECT * FROM property_image_deletion_outbox WHERE status IN ('DEAD_LETTER','FAILED') ORDER BY updated_at;`
+4. **Authorized manual requeue:** record the actor and reason in the change ticket. In one transaction, requeue only the identified failed or dead-letter task and append an audit record for the row actually updated. Review current schema and operator approval before applying any change. The worker picks up eligible pending tasks on its next pass.
+5. **Confirm provider cleanup:** query the provider by the stored public ID with a backend-side tool only; a missing asset confirms cleanup. Do not expose provider tooling to the browser.
+6. **Investigate persistent failures:** inspect `last_error` (class name only), audit `PROPERTY_IMAGE_CLEANUP` outcomes, worker WARN logs, and cluster/database state. Requeue only after the underlying cause is fixed.
+7. Completed rows may be pruned only under an approved retention policy; no automatic pruning is performed by this decision.
+
+Safe outcomes recorded in audit/logging: `TASK_CREATED`, `SUCCESS`, `ALREADY_MISSING`, `RETRY_SCHEDULED`, `DEAD_LETTER`, `PERMANENT_FAILURE`, and manual `MANUAL_REQUEUE`.
+
+## Design provenance
+
+The active interfaces are in the [API specification](API_SPECIFICATION.md), authorization rules in [security architecture](SECURITY_ARCHITECTURE.md), and implementation verification in the [testing strategy](TESTING_STRATEGY.md). Numbered citations to historical decision records in these documents and in released migration comments refer to the pre-consolidation tree. Retrieve them with `git show 57d97c5:docs/STAGE_4_DECISION_REGISTER.md`, `git show 57d97c5:docs/STAGE_6_DECISION_REGISTER.md`, `git show 57d97c5:docs/STAGE_7_DECISION_REGISTER.md` or `git show 57d97c5:docs/STAGE_8_DECISION_REGISTER.md`. The release tag retains the original V2 evidence and stage reports.

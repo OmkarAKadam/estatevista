@@ -4,7 +4,7 @@
 **Status:** Draft — functional baseline reviewed; document approval metadata not recorded  
 **Parent Document:** PRD.md
 
-**Stage 6 scope note:** Favorites and inquiry architecture decisions approved by the project owner on 24 November 2026 are recorded in `docs/STAGE_6_DECISION_REGISTER.md`. This document remains Draft; the Stage 6 register adds scoped cross-references only and does not approve this document or change existing FR IDs.
+**Stage 6 scope note:** Favorites and inquiry architecture decisions approved by the project owner on 24 November 2026 are recorded in the historical Stage 6 decision record. This document remains Draft; the Stage 6 register adds scoped cross-references only and does not approve this document or change existing FR IDs.
 
 ## 1. Purpose
 
@@ -286,7 +286,7 @@ Agents shall be able to view inquiries associated with their assigned properties
 ### FR-INQ-005 — Inquiry Management
 Authorized agents shall be able to update inquiry statuses.
 
-**Stage 6 clarification:** Status authority belongs to historically assigned active AGENT accounts and authorized ADMIN accounts; buyers have read-only status access. The approved statuses are `NEW`, `IN_PROGRESS`, `RESOLVED`, and `CLOSED`, with the transition matrix, same-status idempotence, `resolved_at` rules, audit behavior, and `409` conflict handling in `docs/STAGE_6_DECISION_REGISTER.md` §3 Decision 1. At most one active inquiry (`NEW` or `IN_PROGRESS`) may exist per buyer/property; history is never merged, overwritten, or deleted.
+**Stage 6 clarification:** Status authority belongs to historically assigned active AGENT accounts and authorized ADMIN accounts; buyers have read-only status access. The approved statuses are `NEW`, `IN_PROGRESS`, `RESOLVED`, and `CLOSED`, with the transition matrix, same-status idempotence, `resolved_at` rules, audit behavior, and `409` conflict handling in the historical Stage 6 decision record §3 Decision 1. At most one active inquiry (`NEW` or `IN_PROGRESS`) may exist per buyer/property; history is never merged, overwritten, or deleted.
 
 ### FR-INQ-006 — Inquiry Access Control
 Users shall not be able to access unauthorized inquiry records.
@@ -335,7 +335,7 @@ Messages shall be retrievable in a consistent chronological order. Cursor retrie
 ### FR-CHAT-014 — Connection Recovery
 Users reconnecting after temporary disconnection shall refresh conversation list and history through the approved participant-scoped REST endpoints using the latest-first cursor and deduplicate messages by server message ID. No separate sync endpoint, automatic replay or conversation status mutation is introduced in Stage 7 (P-04, P-09).
 
-**Stage 7.1 contract note:** P-01–P-13 and F-7.1-01–F-7.1-08 are approved in `docs/STAGE_7_DECISION_REGISTER.md`. These refinements are documentation only; no requirement above is claimed implemented or tested by Stage 7.1. The sender receives a `PERSISTENCE_ACK` after commit correlated by the idempotency key, native STOMP `RECEIPT` is non-authoritative, and failed sends require explicit user retry rather than automatic replay (P-05, P-08).
+**Stage 7.1 contract note:** P-01–P-13 and F-7.1-01–F-7.1-08 are approved in the historical Stage 7 decision record. These refinements are documentation only; no requirement above is claimed implemented or tested by Stage 7.1. The sender receives a `PERSISTENCE_ACK` after commit correlated by the idempotency key, native STOMP `RECEIPT` is non-authoritative, and failed sends require explicit user retry rather than automatic replay (P-05, P-08).
 
 ## 10. Notifications
 

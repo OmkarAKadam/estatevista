@@ -22,7 +22,6 @@
 | [`DATABASE_DESIGN.md`](DATABASE_DESIGN.md) | Stage 1.4 | Proposed baseline — §23 records APPROVED clarifications | Entity fields, statuses, constraints, retention rules |
 | [`API_SPECIFICATION.md`](API_SPECIFICATION.md) | Stage 1.5 | Proposed baseline — §25 records APPROVED clarifications | Endpoint groups, payload fields, pagination, WebSocket destinations, error format |
 | [`../frontend/README.md`](../frontend/README.md) | Stage 6 in progress | Current V1 record | V1 design tokens, component foundations, known limitations |
-| [`../frontend/docs/QA.md`](../frontend/docs/QA.md) | Stage 5 | Completed record | Existing accessibility and responsive baseline |
 
 > **Status note.** This UI/UX specification is a draft pending review and approval. The upstream header metadata was reconciled during the Stage 1.6 correction passes. The clarification sections in `DATABASE_DESIGN.md` §23 and `API_SPECIFICATION.md` §25 record **Review Status: APPROVED**; the surrounding bodies remain proposed baselines. `PRD.md` and `FRD.md` record their approved product and functional decisions but do not carry a document-level approval record. `SYSTEM_ARCHITECTURE.md` now records ARC-010–ARC-013 as approved. Stale-metadata inconsistency **D-01 is settled** and is recorded in §20.6. The four former Blocking decisions **D-08, D-14, D-20, and D-21 are settled** by the Security Architecture v0.5 approval and the `PUBLISHED`-only visibility rule; they are recorded in §20.6.
 
@@ -210,8 +209,6 @@ This section records what exists in the repository. The V1 site is under `fronte
 | Styles | `frontend/assets/css/theme.css`, `components.css`, `home.css`, `property-details.css`, `about.css`, `contact.css` |
 | Scripts | `frontend/assets/js/main.js`, `home.js`, `properties.js`, `property-card.js`, `property-details.js`, `contact.js`, `data.js` |
 | Assets | Brand favicon, property placeholder, hero image, category images, property photographs, studio interior |
-| Project records | `frontend/README.md`, `frontend/docs/QA.md`, `frontend/DEPLOYMENT.md` |
-| Visual evidence | `frontend/docs/screenshots/homepage.png`, `property-listings.png`, `property-details.png` |
 
 ### 3.2 Current color palette
 
@@ -1422,11 +1419,11 @@ The approved API exposes two separate actions:
 
 **Chat flow (settled).** “Message agent” calls `POST /properties/{propertyId}/conversations` **without** `initialMessage` to create or retrieve the buyer-property conversation, then opens the chat page. Message content is sent only from the chat composer through `/app/chat.send`, exactly like every later message (API §25.1.A). `initialMessage` is not used by the UI. Under P-13 a new conversation is created only for a `PUBLISHED` property with an active buyer and active current agent; if the permanent buyer–property conversation already exists, an authorized participant retrieves its history regardless of later property status (P-02). Non-eligible properties hide or disable new-chat creation but never remove access to an existing authorized thread.
 
-**Stage 6 scope note.** For Stage 6, the functional inquiry CTA (“Enquire about this home”) is the only buyer mutation on the property page. No chat UI, STOMP handler, conversation-creation action, or inquiry↔conversation FK is introduced in Stage 6, and an inquiry is not a prerequisite for chat. The owner-approved decision is recorded in `docs/STAGE_6_DECISION_REGISTER.md` §3 Decision 9. The Stage 7.1 chat CTA above is approved at contract level only (P-01); its implementation is a later sub-stage, and no acceptance scenario is executed here. Approval of either scope does not approve this draft document as a whole.
+**Stage 6 scope note.** For Stage 6, the functional inquiry CTA (“Enquire about this home”) is the only buyer mutation on the property page. No chat UI, STOMP handler, conversation-creation action, or inquiry↔conversation FK is introduced in Stage 6, and an inquiry is not a prerequisite for chat. The owner-approved decision is recorded in the historical Stage 6 decision record §3 Decision 9. The Stage 7.1 chat CTA above is approved at contract level only (P-01); its implementation is a later sub-stage, and no acceptance scenario is executed here. Approval of either scope does not approve this draft document as a whole.
 
 **Visitor behaviour.** Clicking “Message agent”, “Enquire about this home”, or “Save” while signed out opens an auth prompt: “Sign in to contact the agent” with Log in and Register actions carrying `returnUrl` back to the property. Do not collect message text before authentication and then discard it; the auth prompt collects no message content, and no message draft is preserved in `sessionStorage` unless explicitly approved.
 
-**Stage 7.1 resolution note.** Owner-approved decisions P-01–P-13 and resolved findings F-7.1-01–F-7.1-08 (recorded in `docs/STAGE_7_DECISION_REGISTER.md`) settle the chat contract used above. This note records documentation and contract approval only: it does not implement the CTA, execute any acceptance scenario, or change this document’s review status.
+**Stage 7.1 resolution note.** Owner-approved decisions P-01–P-13 and resolved findings F-7.1-01–F-7.1-08 (recorded in the historical Stage 7 decision record) settle the chat contract used above. This note records documentation and contract approval only: it does not implement the CTA, execute any acceptance scenario, or change this document’s review status.
 
 **Traceability.** FR-DISC-002, FR-DISC-003, FR-PROP-002, FR-FAV-001, FR-INQ-001, FR-CHAT-001.
 
@@ -1680,7 +1677,7 @@ two-column content at ≥992px:
 
 **Accessibility.** The favorite button has an accessible name that includes the property title and state (“Remove {title} from favorites”). The card grid is a labelled list.
 
-**Stage 6 scope note.** The favorites page uses `GET /favorites?page=0&size=12&sort=newest` with only `newest` and `oldest` sorting, maximum size `100`. Existing favorites for non-public properties are retained and shown with the generic unavailable placeholder; no automatic API removal is assumed. Collection card state comes from one batched `GET /favorites/status?propertyIds=...` request per displayed collection, and stale responses must not overwrite newer state. See `docs/STAGE_6_DECISION_REGISTER.md` §3 Decisions 3–5.
+**Stage 6 scope note.** The favorites page uses `GET /favorites?page=0&size=12&sort=newest` with only `newest` and `oldest` sorting, maximum size `100`. Existing favorites for non-public properties are retained and shown with the generic unavailable placeholder; no automatic API removal is assumed. Collection card state comes from one batched `GET /favorites/status?propertyIds=...` request per displayed collection, and stale responses must not overwrite newer state. See the historical Stage 6 decision record §3 Decisions 3–5.
 
 **Traceability.** FR-FAV-001 … FR-FAV-005.
 
@@ -2688,7 +2685,7 @@ Message states for own messages:
 - Duplicate inquiry handling: `FR-VAL-005` applies to unique records; the API may allow multiple inquiries for one property. Do not block a second inquiry unless the backend rejects it; if rejected with `409`, explain the existing inquiry and link to it.
 - If the buyer is not signed in, the dialog is not shown; the auth prompt is shown instead.
 
-**Stage 6 scope note.** The approved Stage 6 contract controls over this draft: `subject` is optional, may be omitted or `null`, and is at most 200 characters when supplied; `message` is required, nonblank after trimming, and at most 5,000 characters. At most one active inquiry (`NEW` or `IN_PROGRESS`) may exist per buyer/property, and a duplicate active submission returns `409`. See `docs/STAGE_6_DECISION_REGISTER.md` §3 Decisions 1–2 and §5.2.
+**Stage 6 scope note.** The approved Stage 6 contract controls over this draft: `subject` is optional, may be omitted or `null`, and is at most 200 characters when supplied; `message` is required, nonblank after trimming, and at most 5,000 characters. At most one active inquiry (`NEW` or `IN_PROGRESS`) may exist per buyer/property, and a duplicate active submission returns `409`. See the historical Stage 6 decision record §3 Decisions 1–2 and §5.2.
 
 ### 12.11 Validation copy standards
 
@@ -3379,7 +3376,7 @@ Rules:
 - For duplicate conversations, the API returns the existing conversation; route to it instead of creating a second.
 - For duplicate inquiries, follow the server response and explain the existing inquiry if rejected.
 
-**Stage 6 scope note.** An existing favorite on a `PUBLISHED` property returns `200` and is rendered as saved; an add for a nonexistent or non-public property returns generic `404`. Favorite removal returns `204` whether or not a row existed. Optimistic UI must not overwrite authoritative status from stale in-flight reads, and Stage 6 mutations must not set `retryOnCsrfFailure`. See `docs/STAGE_6_DECISION_REGISTER.md` §3 Decisions 3, 5, and 9.
+**Stage 6 scope note.** An existing favorite on a `PUBLISHED` property returns `200` and is rendered as saved; an add for a nonexistent or non-public property returns generic `404`. Favorite removal returns `204` whether or not a row existed. Optimistic UI must not overwrite authoritative status from stale in-flight reads, and Stage 6 mutations must not set `retryOnCsrfFailure`. See the historical Stage 6 decision record §3 Decisions 3, 5, and 9.
 
 ### 16.9 Offline and degraded behaviour
 
@@ -3951,7 +3948,7 @@ The following are explicitly **not** part of this specification and must not be 
 | D-03 Conversation creation and first message | API §25.1.A | Conversation creation and message sending are separate operations. `POST /properties/{propertyId}/conversations` creates or returns the existing conversation and never carries message content. The first message is sent through `/app/chat.send`. `initialMessage` is not used, and the stale API §11.1 field was removed in the Stage 1.6 correction pass. |
 | D-04 Read state | API §25.1.B | REST `PATCH /conversations/{conversationId}/read-state` is authoritative for the initial implementation. `/app/chat.read` is not required, was removed from API §20, and is not used. |
 | D-33 Conversation access after property reassignment | `DATABASE_DESIGN.md` critical conversation rules 2–7 and “Agent Reassignment Scenario”; API §25.1.F; PRD PD-09; FR-CHAT-012; P-02/P-03 | Every conversation stores the original `assigned_agent_id` as a historical snapshot. Reassigning a property does not transfer existing conversations. The original agent remains associated with them and retains authorized access to the history; the newly assigned agent does not automatically gain access to historical conversations. The UI must never swap the participant identity in the header or assume a transfer. Buyer–property uniqueness is permanent: no new conversation or fallback agent is created after reassignment, and an inactive original agent preserves history while disabling messaging. |
-| D-11 Property-detail chat action | `docs/STAGE_7_DECISION_REGISTER.md` P-01; FR-CHAT-001 | Separate “Enquire about this home” and “Message agent” actions are approved. “Message agent” has no inquiry or favorite prerequisite; there is no combined dialog and no message collection before authentication. The former “Contact agent” combined-dialog proposal is superseded. |
+| D-11 Property-detail chat action | the historical Stage 7 decision record P-01; FR-CHAT-001 | Separate “Enquire about this home” and “Message agent” actions are approved. “Message agent” has no inquiry or favorite prerequisite; there is no combined dialog and no message collection before authentication. The former “Contact agent” combined-dialog proposal is superseded. |
 | D-22 Message pagination direction and ordering | P-06; F-7.1-04; FR-CHAT-013 | History is cursor-based, latest-first by `(sent_at DESC, id DESC)`, rendered chronologically, with `nextCursor`, `hasMore`, and `limit`. |
 | D-23 Message idempotency key support | P-05; F-7.1-05 | A mandatory client-generated UUID `idempotencyKey` is sent on every `/app/chat.send`; the same key with the same content returns the existing message, the same key with different content is a safe conflict, and recovery is by explicit retry only with no automatic replay. |
 | D-30 Conversation unread surface | P-10 | Own `unreadCount` is carried in `GET /conversations` and `GET /conversations/{id}`; there is no standalone chat unread endpoint and no other participant position is exposed. |
@@ -3986,7 +3983,7 @@ The unresolved items change interface behaviour, implementation detail, or docum
 
 ### 20.7 Stage 6 owner-approved UI scope
 
-`docs/STAGE_6_DECISION_REGISTER.md` records owner approval on 24 November 2026 for Stage 6 UI scope only. Its scoped rules control over historical draft text where they conflict: the functional inquiry CTA replaces the illustrative contact CTA; only authenticated BUYER accounts submit inquiries; anonymous users receive an auth prompt; AGENT/ADMIN accounts receive no buyer mutation controls; buyer inquiry status is read-only; loading, empty, error, validation, and success states are accessible. The shared Vanilla JavaScript client is reused, untrusted content is rendered with safe DOM APIs, and inquiry content is never stored in browser storage or exposed in URLs/logs/error toasts. Stage 6 has no chat UI, STOMP handler, conversation-creation UI, or inquiry↔conversation FK.
+The historical Stage 6 decision record records owner approval on 24 November 2026 for Stage 6 UI scope only. Its scoped rules control over historical draft text where they conflict: the functional inquiry CTA replaces the illustrative contact CTA; only authenticated BUYER accounts submit inquiries; anonymous users receive an auth prompt; AGENT/ADMIN accounts receive no buyer mutation controls; buyer inquiry status is read-only; loading, empty, error, validation, and success states are accessible. The shared Vanilla JavaScript client is reused, untrusted content is rendered with safe DOM APIs, and inquiry content is never stored in browser storage or exposed in URLs/logs/error toasts. Stage 6 has no chat UI, STOMP handler, conversation-creation UI, or inquiry↔conversation FK.
 
 This cross-reference resolves D-09, D-10, and D-29 for Stage 6 only and adds no new UI/UX `D-01…D-47` item. D-11 is settled globally by P-01 in §20.8 rather than only for Stage 6. It does not approve this draft document, change its review status, alter approval counts or sign-off fields, or reopen any Stage 1–5 decision.
 
@@ -3994,7 +3991,7 @@ This cross-reference resolves D-09, D-10, and D-29 for Stage 6 only and adds no 
 
 ### 20.8 Stage 7.1 chat contract resolution note
 
-`docs/STAGE_7_DECISION_REGISTER.md` records owner approval of P-01–P-13 and the resolution of F-7.1-01–F-7.1-08. This section records their effect on the UI contract only:
+The historical Stage 7 decision record records owner approval of P-01–P-13 and the resolution of F-7.1-01–F-7.1-08. This section records their effect on the UI contract only:
 
 | Decision | UI contract effect |
 |---|---|
@@ -4094,7 +4091,7 @@ This cross-reference resolves D-09, D-10, and D-29 for Stage 6 only and adds no 
 | Settled items removed from unresolved tables | D-01, D-02, D-03, D-04, D-08, D-11, D-14, D-17, D-20, D-21, D-22, D-23, D-30, D-33, D-37, D-47 checked |
 | Role permissions match API §25.1.G and PRD PD-03–PD-05 | Cross-checked |
 | Conversation flow matches API §25.1.A | Checked against §7.3.1 and §11.8 |
-| Stage 7.1 P-01–P-13 / F-7.1-01–F-7.1-08 reconciled | Cross-checked against `docs/STAGE_7_DECISION_REGISTER.md`; contract-level only, no scenario executed |
+| Stage 7.1 P-01–P-13 / F-7.1-01–F-7.1-08 reconciled | Cross-checked against the historical Stage 7 decision record; contract-level only, no scenario executed |
 | Markdown links resolve to existing files | Verified relative paths |
 | No application code modified | This task changed only this document; pre-existing working-tree changes are unrelated |
 
@@ -4130,7 +4127,7 @@ These gaps are documented and classified in §20. No Blocking item remains; the 
 | Approved | **No** (this document); the former Blocking decisions D-08, D-14, D-20, and D-21 are settled by Security Architecture v0.5; Stage 7.1 P-01–P-13/F-7.1-01..08 are approved at contract level only |
 | Next action | User review and approval of this specification; the remaining items are Non-blocking or Out of Scope |
 
-This document has not been approved. It must not be cited as an approved baseline until the review below is complete. Owner approval recorded in `docs/STAGE_6_DECISION_REGISTER.md` applies only to the Stage 6 favorites/inquiries scope in §20.7. Stage 7.1 approval recorded in `docs/STAGE_7_DECISION_REGISTER.md` approves P-01–P-13 and the F-7.1-01–F-7.1-08 resolutions at documentation and architecture-contract level only (§20.8); it adds no UI implementation claim, executes no acceptance scenario, and does not approve this document, add a sign-off, or change the review record below.
+This document has not been approved. It must not be cited as an approved baseline until the review below is complete. Owner approval recorded in the historical Stage 6 decision record applies only to the Stage 6 favorites/inquiries scope in §20.7. Stage 7.1 approval recorded in the historical Stage 7 decision record approves P-01–P-13 and the F-7.1-01–F-7.1-08 resolutions at documentation and architecture-contract level only (§20.8); it adds no UI implementation claim, executes no acceptance scenario, and does not approve this document, add a sign-off, or change the review record below.
 
 ### 22.2 Review record
 
@@ -4182,3 +4179,9 @@ This document has not been approved. It must not be cited as an approved baselin
 - Screenshots or prototypes added later must be dated and linked from the relevant section.
 
 ---
+
+## Current workspace navigation and inquiry response
+
+The shared authentication-aware header serves public and workspace pages. Signed-in links include Home, Browse Properties, Dashboard, Notifications, Profile and Log out. Buyers and agents also have Messages. The desktop workspace rail provides role-specific destinations. On mobile, those links move into the Workspace area of the primary menu. Escape dismisses the menu and returns focus to its trigger. Account management uses the existing owner authorization guard. Workspace links use canonical `index.html` paths.
+
+An authorized agent can use **Reply to inquiry** to open the matching conversation or create one and go straight to its composer. List and detail views display the buyer and agent names where available, with stable IDs retained for internal actions. The reply leaves inquiry status independent. Explain retryable and eligibility errors without revealing another agent’s thread. See the [conversation API](API_SPECIFICATION.md#11-conversation-apis) for the contract.

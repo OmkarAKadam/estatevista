@@ -6,7 +6,7 @@
 **API Version:** v1  
 **Backend:** Java + Spring Boot  
 **Database:** PostgreSQL  
-**Status:** Proposed baseline — §25 records APPROVED clarifications; headers reconciled during Stage 1.6; Stage 1.9 audit corrections applied; Stage 6 Favorites and Inquiry decisions are recorded in `docs/STAGE_6_DECISION_REGISTER.md` and surfaced in §§9–10, §17, §19, §23, and §25.4 without changing this document's overall status
+**Status:** Proposed baseline — §25 records APPROVED clarifications; headers reconciled during Stage 1.6; Stage 1.9 audit corrections applied; Stage 6 Favorites and Inquiry decisions are recorded in the historical Stage 6 decision record and surfaced in §§9–10, §17, §19, §23, and §25.4 without changing this document's overall status
 
 ---
 
@@ -358,7 +358,17 @@ Success: `201 Created`
 
 The backend generates the property identifier and records the authenticated administrator as the creator. `primaryAgentId` is required, must reference an active `AGENT`, and is the property's primary assignment from creation onward.
 
-The exact category-specific fields will be finalized during property management implementation.
+The active property DTOs apply these rules.
+
+| Field group | Contract |
+|---|---|
+| Basics | Create requires title (200 characters), description (10,000), category, subtype, listing type, primary agent, price, currency and location. Currency uses three uppercase letters. Price is positive with up to 12 integer and 2 fractional digits. Optional area is positive with up to 10 integer and 2 fractional digits, and area unit is limited to 20 characters. |
+| Location | Requires city, state and country on create and PUT. Address line, locality, postal code and latitude/longitude are optional. Coordinates must be within their geographic ranges. V3 tracks paired-coordinate validation separately. |
+| Residential details | Bedrooms, bathrooms, balconies, floor number, total floors, parking spaces and furnishing status. Counts are nonnegative. |
+| Commercial details | Parking spaces, floor number, total floors, washrooms, power backup and suitable-for text. Counts are nonnegative. |
+| Amenities | The optional array contains amenity UUIDs. Property-specific checks and the database enforce category, subtype and amenity eligibility. |
+
+PATCH updates supplied mutable fields. PUT uses the same field allowlist with replacement validation. Both reject client-controlled identity, ownership, category/subtype reassignment, audit, status and image fields. Use the dedicated assignment, status and image routes for those operations. The [property lifecycle](PROPERTY_DOMAIN_DESIGN.md#43-authoritative-transition-matrix-d-06) defines legal status transitions and archive behavior.
 
 # 7. Property Discovery APIs
 
@@ -568,8 +578,6 @@ The default size is 12, the maximum is 100, and `sort` accepts only `newest` (de
 
 The route reports only the authenticated buyer's state. Nonexistent and non-public identifiers produce `isFavorite: false`; no property existence or unpublished information is disclosed. Private favorite responses set `Cache-Control: no-store`. Homepage and listing cards use one batched request per displayed collection; the favorites page remains paginated, and no personalized favorite flag is added to public property responses. Bounded `buyer_id`/`property_id IN (...)` queries are required, with no per-card N+1 behavior. Stale in-flight responses are ignored; in-memory state is reset on logout, account change, and expired-session detection.
 
-Stage 6 contract authority: `docs/STAGE_6_DECISION_REGISTER.md` §5.1.
-
 # 10. Inquiry APIs
 
 | Method | Endpoint | Access | Description |
@@ -639,8 +647,6 @@ Inquiry detail `data` contains `id`, `propertyId`, `propertyTitle` or generic un
 **Duplicate policy.** At most one active inquiry may exist per buyer/property pair. `NEW` and `IN_PROGRESS` are active; `RESOLVED` and `CLOSED` are inactive and permit a new inquiry. Duplicate active submissions return `409`. A PostgreSQL partial unique index is mandatory; service checks alone are insufficient. Existing inquiries are never silently merged, overwritten, or deleted.
 
 **Pagination, sorting, and errors.** Inquiry lists use `page=0`, `size=20` default, maximum `100`, `sort=newest` default, and `sort=oldest`; `status` accepts `NEW`, `IN_PROGRESS`, `RESOLVED`, or `CLOSED`. Ordering uses `createdAt` with a deterministic UUID tiebreak. Unsupported sort fields, invalid statuses, and invalid pagination return `400`. Unauthorized and nonexistent records both return the same generic `404` standard envelope. No private-existence hint, SQL detail, stack trace, inquiry content in URLs/logs/toasts, or other user's private data is exposed.
-
-Stage 6 contract authority: `docs/STAGE_6_DECISION_REGISTER.md` §5.2.
 
 # 11. Conversation APIs
 
@@ -922,7 +928,7 @@ Administrative operations must be explicitly authorized.
 
 Administrative access to private conversation content is not assumed by this specification. Any such access must be separately approved and audited.
 
-**Audit-history scope disposition (V2.2, 9 December 2026).** Audit records are written by the application, and the administrator dashboard exposes a bounded `recentActivity` summary through `GET /api/v1/dashboard/admin`. The standalone `GET /admin/audit-logs` read-only history endpoint documented above is **not implemented in V2** and is explicitly deferred to V3. It has no controller mapping and remains behind the deny-by-default policy. The row and requirement are retained here to preserve the historical contract rather than silently deleting it. The deferred endpoint and its pagination, filtering and retention decisions are tracked in `docs/V3_BACKLOG.md`.
+**Audit-history scope disposition (V2.2, 9 December 2026).** Audit records are written by the application, and the administrator dashboard exposes a bounded `recentActivity` summary through `GET /api/v1/dashboard/admin`. The standalone `GET /admin/audit-logs` read-only history endpoint documented above is **not implemented in V2** and is explicitly deferred to V3. It has no controller mapping and remains behind the deny-by-default policy. The row and requirement are retained here to preserve the historical contract rather than silently deleting it. The deferred endpoint and its pagination, filtering and retention decisions are tracked in `docs/v3/V3_ROADMAP_AND_SCOPE.md`.
 
 # 16. Standard Response Structure
 
@@ -998,7 +1004,7 @@ All API errors must follow a consistent structure.
 
 The API must not expose internal stack traces, SQL errors, database credentials, or sensitive implementation details.
 
-Stage 6 Favorites and Inquiries use this standard envelope with `400` for invalid requests, `401` for unauthenticated requests, `403` for role-level denial, `404` for both missing and unauthorized resources, `409` for business-state conflicts, and `429` for rate-limit exceeded. Unauthorized and nonexistent resources are indistinguishable to callers. `429` responses include `Retry-After` reflecting every blocking limit, and that header is exposed to approved browser origins through the implemented CORS configuration. Private error/denial responses use `Cache-Control: no-store` under the Stage 6.2 security prerequisites recorded in `docs/STAGE_6_DECISION_REGISTER.md` §9.
+Stage 6 Favorites and Inquiries use this standard envelope with `400` for invalid requests, `401` for unauthenticated requests, `403` for role-level denial, `404` for both missing and unauthorized resources, `409` for business-state conflicts, and `429` for rate-limit exceeded. Unauthorized and nonexistent resources are indistinguishable to callers. `429` responses include `Retry-After` reflecting every blocking limit, and that header is exposed to approved browser origins through the implemented CORS configuration. Private error/denial responses use `Cache-Control: no-store` under the Stage 6.2 security prerequisites recorded in the historical Stage 6 decision record §9.
 
 # 18. Validation Requirements
 
@@ -1055,7 +1061,7 @@ Owner-approved Stage 6 values refine the generic framework for favorites and inq
 | `/favorites` | 0 | 12 | 100 | `newest` | `newest`, `oldest` | none |
 | Inquiry lists | 0 | 20 | 100 | `newest` | `newest`, `oldest` | `status` |
 
-Every list uses `createdAt` with a deterministic UUID secondary ordering. Invalid page, size, sort, or status values return `400`. Exact route coverage and response DTOs are in §§9–10 and `docs/STAGE_6_DECISION_REGISTER.md` §5.
+Every list uses `createdAt` with a deterministic UUID secondary ordering. Invalid page, size, sort, or status values return `400`. Exact route coverage and response DTOs are in §§9–10 and the historical Stage 6 decision record §5.
 
 # 20. WebSocket and STOMP Architecture
 
@@ -1209,24 +1215,24 @@ The following details require final decisions during their corresponding impleme
 
 | Area | Deferred Decision |
 |---|---|
-| Authentication | Server-side session with an opaque host-only `HttpOnly` cookie and a session-bound CSRF token in the `X-CSRF-TOKEN` header (SD-01, SD-05, SD-48, SD-53; approved as designs). The SD-53 recheck against Spring Security 7.1.2 is recorded in `DEVELOPMENT_SETUP.md` §12; implementation and deployment hostnames remain prerequisites. |
+| Authentication | Server-side session with an opaque host-only `HttpOnly` cookie and a session-bound CSRF token in the `X-CSRF-TOKEN` header (SD-01, SD-05, SD-48, SD-53; approved as designs). The SD-53 implementation and deployed-origin controls are described in [Security Architecture](SECURITY_ARCHITECTURE.md). Hosted verification remains open. |
 | Registration | Email verification is deferred (SD-16); public buyer registration returns `ACTIVE`. Agent creation returns `INACTIVE` and uses a purpose-scoped `ACCOUNT_ACTIVATION` token through `POST /auth/reset-password` (SD-12; approved as a design; email delivery prerequisite) |
 | Password Reset | 256-bit single-use token, SHA-256 hash at rest, 30-minute expiry, all sessions revoked (SD-11; approved as a design). The email provider, sender domain, and token-table migration remain implementation/deployment prerequisites |
 | Authorization | Detailed role and resource permission matrix is defined in `SECURITY_ARCHITECTURE.md` §10 |
 | Property Lifecycle | Final status transitions |
 | Property Updates | Which property fields agents may edit |
 | Property Assignment | Every property is created with one primary agent; there is no unassigned state |
-| Property Images | Upload limits and supported formats. Image deletion uses the approved durable outbox: metadata and cleanup task commit together; provider cleanup is eventual and retried by a backend worker (project-owner-approved ADR: `STAGE_4_IMAGE_DELETION_OUTBOX_ADR.md`; register index in `STAGE_4_DECISION_REGISTER.md` §10). |
+| Property Images | Upload limits and supported formats. Image deletion uses the approved durable outbox: metadata and cleanup task commit together; provider cleanup is eventual and retried by a backend worker ([outbox decision](SYSTEM_ARCHITECTURE.md#durable-property-image-deletion)). |
 | Search | Full-text search and geographic search implementation |
-| Favorites | Stage 6 mutation, retention, pagination, and batch-status decisions are approved in §9 and `docs/STAGE_6_DECISION_REGISTER.md` §5.1; they were implemented and verified in Stage 6.7. |
-| Inquiries | Stage 6 status transitions, duplicate policy, actor authority, pagination, and DTO rules are approved in §10.2 and `docs/STAGE_6_DECISION_REGISTER.md` §5.2; they were implemented and verified in Stage 6.7. Retention duration remains deferred. |
+| Favorites | Stage 6 mutation, retention, pagination, and batch-status decisions are approved in §9 and the historical Stage 6 decision record §5.1; they were implemented and verified in Stage 6.7. |
+| Inquiries | Stage 6 status transitions, duplicate policy, actor authority, pagination, and DTO rules are approved in §10.2 and the historical Stage 6 decision record §5.2; they were implemented and verified in Stage 6.7. Retention duration remains deferred. |
 | Conversations | Resolved by P-02/P-03: permanent uniqueness and immutable original agent are retained; deactivation preserves history, disables protected messaging and introduces no fallback or transfer |
-| Chat | Resolved as designs in `docs/STAGE_7_DECISION_REGISTER.md`: mandatory idempotency key, V19 constraint/index scope, cursor history, monotonic own read state and `unreadCount`, sender-only persistence acknowledgement, REST reconnection, STOMP `CONNECT` CSRF, publication eligibility, and Stage 7 status deferral. Editing, deletion, attachments, receipts, status mutation, exact client-version values and exact hostnames remain deferred |
+| Chat | Resolved as designs in the historical Stage 7 decision record: mandatory idempotency key, V19 constraint/index scope, cursor history, monotonic own read state and `unreadCount`, sender-only persistence acknowledgement, REST reconnection, STOMP `CONNECT` CSRF, publication eligibility, and Stage 7 status deferral. Editing, deletion, attachments, receipts, status mutation, exact hosted origins remain a release verification input |
 | Chat Pagination | Resolved by P-06/F-7.1-04: latest-first deterministic cursor retrieval with chronological rendering |
 | Notifications | Email delivery and notification preferences |
 | Dashboard | Final metrics and aggregation requirements |
 | Audit | Retention period and exact audited operations |
-| API Rate Limits | Stage 6 favorites/inquiry route limits are approved in `docs/SECURITY_ARCHITECTURE.md` §11.9 and `docs/STAGE_6_DECISION_REGISTER.md` §5.4; they were implemented and verified in Stage 6.7. Other endpoint-specific limits remain deferred. |
+| API Rate Limits | Stage 6 favorites/inquiry route limits are approved in `docs/SECURITY_ARCHITECTURE.md` §11.9 and the historical Stage 6 decision record §5.4; they were implemented and verified in Stage 6.7. Other endpoint-specific limits remain deferred. |
 | API Documentation | OpenAPI/Swagger configuration |
 
 Remaining decisions must be approved before implementing the corresponding functionality; the Stage 6 favorites, inquiry, and route-limit rows above are closed by the Stage 6.7 verification evidence.
@@ -1425,9 +1431,9 @@ Authorized participants may retrieve historical references through authenticated
 
 All decisions listed in Section 23 remain deferred unless explicitly resolved by this specification, the Stage 6 decision register, or the Stage 7 decision register.
 
-Session authentication, the CSRF header contract, the password-reset token mechanics, agent activation, and public property visibility are resolved as designs (Security Architecture SD-01, SD-05, SD-11, SD-12, SD-53, and C-10/D-08); their implementation, email-provider, token-migration, hostname, and test prerequisites remain. The Spring Session migration exists, and the SD-53 recheck against Spring Security 7.1.2 is recorded in `DEVELOPMENT_SETUP.md` §12. Stage 6 favorites and inquiry contracts are resolved by the owner decisions in `docs/STAGE_6_DECISION_REGISTER.md` and were implemented and verified in Stage 6.7; this specification is not itself the test evidence.
+Session authentication, session-bound CSRF, owner-issued privileged activation and public property visibility are implemented. The [security architecture](SECURITY_ARCHITECTURE.md) records the approved controls. Public self-service recovery and transactional email are V3 scope. Hosted session, proxy and origin checks remain in the [deployment guide](DEPLOYMENT_GUIDE.md). Favorites and inquiries follow §§9–10.
 
-Stage 7.1 chat contracts are resolved by `docs/STAGE_7_DECISION_REGISTER.md`: V19 idempotency/index scope, latest-first cursor history, monotonic own read state and participant `unreadCount`, sender-only persistence acknowledgement, REST reconnection, STOMP `CONNECT` CSRF, creation eligibility versus historical retrieval, no status mutation in Stage 7, and the separate property `Message agent` action. Remaining deferred items are conversation status mutation (P-04/D-10), message editing/deletion/attachments/read and delivery receipts, a new V19 ordering-sequence column (D-11), exact STOMP-client version/license/integrity verification values (P-11), exact production hostnames (P-12), upload limits, notification delivery, and Stage 8/9 obligations. These remain future gates and are not Stage 7.1 implementation approvals.
+Stage 7.1 chat contracts are resolved by the historical Stage 7 decision record: V19 idempotency/index scope, latest-first cursor history, monotonic own read state and participant `unreadCount`, sender-only persistence acknowledgement, REST reconnection, STOMP `CONNECT` CSRF, creation eligibility versus historical retrieval, no status mutation in Stage 7, and the separate property `Message agent` action. Remaining deferred items are conversation status mutation (P-04/D-10), message editing/deletion/attachments/read and delivery receipts, a new V19 ordering-sequence column (D-11), and exact hosted origins (P-12). The vendored client provenance is in the [STOMP notice](../frontend/vendor/stompjs/7.5.0/NOTICE.md). Current upload limits and notification delivery are in §§8 and 13.
 
 ## 25.5 Final Approval
 

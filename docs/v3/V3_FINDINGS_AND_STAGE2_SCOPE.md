@@ -361,7 +361,7 @@ F-01 ⇄ DB-02 ⇄ SEC-02 ⇄ V3-08; F-10 ⇄ V3-06 ⇄ FR-AUDIT-004.
 
 *Consolidated codebase audit (evidence): [V3_CODEBASE_AUDIT.md](V3_CODEBASE_AUDIT.md).*
 *API inventory + validation: [V3_API_VALIDATION_INVENTORY.md](V3_API_VALIDATION_INVENTORY.md).*
-*Approved V3 requirements/roadmap: [V3_ROADMAP_AND_SCOPE.md](V3_ROADMAP_AND_SCOPE.md) + [V3_BACKLOG](../V3_BACKLOG.md).*
+*Approved V3 requirements/roadmap: [V3_ROADMAP_AND_SCOPE.md](V3_ROADMAP_AND_SCOPE.md) + [V2 carryovers and V3 obligations](V3_ROADMAP_AND_SCOPE.md#8-deferred-v2-items-and-v3-verification-obligations).*
 *Stage 1 completion and verification records are delivered for owner review
 under `docs/validation/` (execution-report policy; not committed); this
 register remains the authoritative findings and Stage 2 scope proposal.*
