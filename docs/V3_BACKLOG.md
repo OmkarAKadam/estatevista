@@ -14,6 +14,32 @@ curated evidence bundle is preserved.
 
 ---
 
+## V2.3 closure note (9 December 2026)
+
+EstateVista V2 has been released as the Semester 7 local academic deliverable.
+This backlog remains preliminary planning input for V3; **the priority ordering
+below is not an approved V3 roadmap** and authorises no implementation.
+
+**Mandatory faculty-requested inputs for V3 planning:**
+
+- **Google Sign-In** (see V3-08).
+- **Comprehensive server-side input validation**, including rejection of
+  alphabetic characters in mobile/phone number fields submitted through direct
+  API requests and Postman (see V3-09).
+
+**Approved design foundation:** the Verdant Atelier direction and the
+owner-created design assets are preserved outside the V2 release at
+`D:\Main\Main Projects\Internship Work\7th SEM\EstateVista_V3_Preservation\design-assets\`.
+They are inputs to V3-11 (frontend redesign completion), are not part of the V2
+release, and were not modified. Per-file hashes are recorded in that location and
+summarised in `ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md`.
+
+**Outstanding V3 obligations:** all hosted, production and operational items
+(V3-01 through V3-07), plus the quality and verification items V3-10 through
+V3-15, remain open. V2 made no production-readiness claim.
+
+---
+
 ## Priority 0 — Release and hosted readiness
 
 ### V3-01 — Hosted deployment and production verification
