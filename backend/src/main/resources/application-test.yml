@@ -28,7 +28,16 @@ spring:
     clean-disabled: true
 
 app:
+  notification-retention:
+    # Tests invoke retention workers deterministically; no background pruning.
+    enabled: false
+    poll-ms: 3600000
+    initial-delay-ms: 3600000
   rate-limit:
+    retention:
+      enabled: false
+      poll-ms: 3600000
+      initial-delay-ms: 3600000
     login:
       max-attempts: 1000
       window-seconds: 900
