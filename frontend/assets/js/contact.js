@@ -243,7 +243,8 @@
       if (status) {
         status.textContent =
           "Demonstration complete. Your form was validated locally, but no message was sent or stored. " +
-          "EstateVista has no backend, so no inquiry reached an agent.";
+          "This page does not submit to the EstateVista service, so no inquiry reached an agent. " +
+          "Sign in and use a property's inquiry action to contact an agent.";
       }
     }, 450);
   });

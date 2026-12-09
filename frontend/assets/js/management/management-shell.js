@@ -34,7 +34,7 @@ export function redirectToLogin({ expired = false } = {}) {
 /**
  * Guard a management page. Anonymous visitors follow the existing Stage 3
  * login flow; signed-in users without a management role see an access-denied
- * panel and no backend data is requested.
+ * panel and the page does not request management data.
  */
 export async function requireManagementRole(allowedRoles) {
   const user = await requireAuthentication({ redirectTo: "/login.html" });

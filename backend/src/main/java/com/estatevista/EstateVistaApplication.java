@@ -8,13 +8,16 @@ import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoCon
 /**
  * EstateVista V2 backend entry point.
  *
- * <p>This stage establishes the application shell only. Authentication,
- * authorization, business modules, and WebSocket message handling are
- * implemented in later stages.</p>
+ * <p>The application is a modular Spring Boot monolith that serves the packaged
+ * static frontend, the REST API and the WebSocket/STOMP endpoint from one
+ * origin. Authentication, authorization, property, inquiry, chat, dashboard,
+ * notification and administrative modules are implemented and covered by the
+ * automated suites.</p>
  *
- * <p>Boot's default in-memory user is excluded so the shell never starts with
- * generated credentials. The authentication stage will provide a real
- * {@code UserDetailsService}.</p>
+ * <p>The non-web command entry points ({@code seed-demo}, {@code seed-full} and
+ * {@code owner-operator}) run against an explicitly configured database and
+ * never start the HTTP server. Boot's default in-memory user is excluded so the
+ * application never starts with generated credentials.</p>
  */
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 @ConfigurationPropertiesScan
