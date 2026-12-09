@@ -2,6 +2,8 @@
 
 Implemented on `stage-9-testing-deployment` on 4 December 2026.
 
+The [inquiry response and unified navigation follow-up](ESTATEVISTA_INQUIRY_NAVIGATION_CORRECTIONS.md) describes the subsequent owner-approved changes to messaging and navigation.
+
 ## Summary
 
 The buyer, agent and administrator workspaces now share a role-aware Verdant Atelier layout. Overview pages show live counts and work queues, management pages prioritize records and forms, and the inquiry dialog exposes the authorized messaging path. The existing HTML, Bootstrap, ES modules, API contracts and session security remain the foundation.
