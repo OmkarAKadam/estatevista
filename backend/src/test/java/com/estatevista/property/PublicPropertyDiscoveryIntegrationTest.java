@@ -669,7 +669,7 @@ class PublicPropertyDiscoveryIntegrationTest {
         Integer flywayVersion = jdbcTemplate.queryForObject(
                 "SELECT max(cast(version AS integer)) FROM flyway_schema_history "
                         + "WHERE success = true", Integer.class);
-        assertThat(flywayVersion).isEqualTo(20);
+        assertThat(flywayVersion).isEqualTo(22);
     }
 
     @Test
