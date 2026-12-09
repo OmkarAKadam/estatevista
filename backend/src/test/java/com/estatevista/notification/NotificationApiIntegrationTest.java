@@ -405,11 +405,12 @@ class NotificationApiIntegrationTest {
         jdbcTemplate.update("""
                 INSERT INTO notifications (
                     id, recipient_id, type, title, body, resource_type, resource_id,
-                    is_read, read_at, created_at)
+                    is_read, read_at, created_at, event_key)
                 VALUES (?, ?, 'NEW_MESSAGE', 'New message',
-                        'You have a new conversation message.', 'CONVERSATION', ?, ?, ?, ?)
+                        'You have a new conversation message.', 'CONVERSATION', ?, ?, ?, ?, ?)
                 """, id, recipientId, UUID.randomUUID(), isRead,
-                isRead ? Timestamp.from(createdAt) : null, Timestamp.from(createdAt));
+                isRead ? Timestamp.from(createdAt) : null, Timestamp.from(createdAt),
+                "test:" + id);
     }
 
     private void setReadAt(UUID id, Instant readAt) {

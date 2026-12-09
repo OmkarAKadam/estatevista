@@ -1017,7 +1017,7 @@ public class DataSeedService {
         int notificationLimit = Math.min(options.notificationCount(), options.messageCount());
         for (int i = 0; i < notificationLimit; i++) {
             List<Map<String, Object>> matches = jdbc.queryForList("""
-                    select sender_id, conversation_id, sent_at from messages
+                    select id, sender_id, conversation_id, sent_at from messages
                     where id = :id and idempotency_key = :key and deleted_at is null
                     """, Map.of("id", SeedIds.message(i), "key", SeedIds.messageKey(i)));
             if (matches.isEmpty()) {
@@ -1036,9 +1036,9 @@ public class DataSeedService {
             state.notificationsCreated += jdbc.update("""
                     insert into notifications
                         (id, recipient_id, type, title, body, resource_type, resource_id,
-                         is_read, read_at, created_at)
+                         is_read, read_at, created_at, event_key)
                     values (:id, :recipient, :type, :title, :body, :resource, :conversation,
-                            :read, :readAt, :created)
+                            :read, :readAt, :created, :eventKey)
                     on conflict do nothing
                     """, new MapSqlParameterSource("id", SeedIds.notification(i))
                     .addValue("recipient", toBuyer ? accounts.buyerId() : accounts.agentId())
@@ -1046,7 +1046,9 @@ public class DataSeedService {
                     .addValue("title", notice.title()).addValue("body", notice.body())
                     .addValue("resource", NotificationContract.CONVERSATION_RESOURCE)
                     .addValue("conversation", conversation.id()).addValue("read", read)
-                    .addValue("readAt", read ? sent : null).addValue("created", sent));
+                    .addValue("readAt", read ? sent : null).addValue("created", sent)
+                    .addValue("eventKey", NotificationContract.newMessageEventKey(
+                            (UUID) message.get("id"))));
         }
     }
 

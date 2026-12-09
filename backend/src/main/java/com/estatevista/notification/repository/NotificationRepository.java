@@ -50,6 +50,56 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     /** Loads a notification only when it belongs to the supplied recipient. */
     Optional<Notification> findByIdAndRecipient_Id(UUID id, UUID recipientId);
 
+    /**
+     * Concurrency-safe creation for one logical event and recipient. Conflicts
+     * only inspect the unique key and never reveal or overwrite another event.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            insert into notifications (
+                id, recipient_id, type, title, body, resource_type, resource_id,
+                is_read, read_at, created_at, event_key)
+            values (
+                :id, :recipientId, :type, :title, :body, :resourceType, :resourceId,
+                false, null, current_timestamp, :eventKey)
+            on conflict (recipient_id, event_key) do nothing
+            """, nativeQuery = true)
+    int insertIfAbsent(
+            @Param("id") UUID id,
+            @Param("recipientId") UUID recipientId,
+            @Param("type") String type,
+            @Param("title") String title,
+            @Param("body") String body,
+            @Param("resourceType") String resourceType,
+            @Param("resourceId") UUID resourceId,
+            @Param("eventKey") String eventKey);
+
+    /**
+     * Deletes at most {@code batchSize} expired read notifications. Unread
+     * and protected rows are never eligible. FOR UPDATE SKIP LOCKED plus
+     * repeated selection keeps concurrent pruning and read operations safe;
+     * no other table is touched.
+     */
+    @Modifying
+    @Query(value = """
+            with doomed as (
+                select id
+                from notifications
+                where is_read = true
+                  and read_at is not null
+                  and read_at < :cutoff
+                order by read_at asc, id asc
+                limit :batchSize
+                for update skip locked
+            )
+            delete from notifications n
+            using doomed d
+            where n.id = d.id
+            """, nativeQuery = true)
+    int deleteExpiredReadBatch(
+            @Param("cutoff") Instant cutoff,
+            @Param("batchSize") int batchSize);
+
     boolean existsByIdAndRecipient_Id(UUID id, UUID recipientId);
 
     boolean existsByIdAndRecipient_IdAndResourceId(UUID id, UUID recipientId, UUID resourceId);

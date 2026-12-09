@@ -311,9 +311,9 @@ class DataSeederIntegrationTest {
                 values (?, ?, ?, 'TEXT', 'My private scheduling note', ?, now())
                 """, manualMessage, conversation, buyer, UUID.randomUUID());
         jdbc.update("""
-                insert into notifications (id, recipient_id, type, title, body, resource_type, resource_id, is_read, created_at)
-                values (?, ?, 'NEW_MESSAGE', 'Manual event', 'My private notification', 'CONVERSATION', ?, false, now())
-                """, manualNotification, buyer, conversation);
+                insert into notifications (id, recipient_id, type, title, body, resource_type, resource_id, is_read, created_at, event_key)
+                values (?, ?, 'NEW_MESSAGE', 'Manual event', 'My private notification', 'CONVERSATION', ?, false, now(), ?)
+                """, manualNotification, buyer, conversation, "test:manual:" + manualNotification);
         Map<String, Object> messageIdentity = jdbc.queryForMap("""
                 select conversation_id, sender_id, idempotency_key, sent_at from messages where id = ?
                 """, SeedIds.message(0));

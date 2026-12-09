@@ -1167,9 +1167,9 @@ class WebSocketSecurityIntegrationTest {
 
     private void insertNotificationFixture(UUID recipientId, UUID notificationId, UUID conversationId) {
         jdbcTemplate.update("""
-                insert into notifications(id, recipient_id, type, title, body, resource_type, resource_id, is_read)
-                values (?, ?, 'NEW_MESSAGE', 'New message', 'Test notification', 'CONVERSATION', ?, false)
-                """, notificationId, recipientId, conversationId);
+                insert into notifications(id, recipient_id, type, title, body, resource_type, resource_id, is_read, event_key)
+                values (?, ?, 'NEW_MESSAGE', 'New message', 'Test notification', 'CONVERSATION', ?, false, ?)
+                """, notificationId, recipientId, conversationId, "test:" + notificationId);
     }
 
     private static NotificationCreatedEvent createdEvent(UUID notificationId, UUID conversationId) {

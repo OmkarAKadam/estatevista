@@ -635,11 +635,12 @@ class DashboardApiIntegrationTest {
         jdbcTemplate.update("""
                 INSERT INTO notifications (
                     id, recipient_id, type, title, body, resource_type, resource_id,
-                    is_read, read_at, created_at)
+                    is_read, read_at, created_at, event_key)
                 VALUES (?, ?, 'PROPERTY_STATUS_CHANGED', 'Status changed',
-                        'Generic notification text', 'PROPERTY', ?, ?, ?, ?)
+                        'Generic notification text', 'PROPERTY', ?, ?, ?, ?, ?)
                 """, id, recipientId, UUID.randomUUID(), isRead,
-                isRead ? Timestamp.from(createdAt) : null, Timestamp.from(createdAt));
+                isRead ? Timestamp.from(createdAt) : null, Timestamp.from(createdAt),
+                "test:" + id);
     }
 
     private void insertAudit(

@@ -192,6 +192,7 @@ class ResourceAuthorizationIntegrationTest {
         notification.setResourceType("INQUIRY");
         notification.setResourceId(inquiry.getId());
         notification.setIsRead(false);
+        notification.setEventKey("test:" + UUID.randomUUID());
         notificationRepository.saveAndFlush(notification);
 
         buyerAccount = accountFor(buyer, PlatformRole.BUYER);

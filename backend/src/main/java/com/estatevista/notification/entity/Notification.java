@@ -58,6 +58,10 @@ public class Notification {
     @Column(name = "read_at")
     private Instant readAt;
 
+    /** Stable per-recipient logical event key used for durable deduplication. */
+    @Column(name = "event_key", nullable = false, length = 255)
+    private String eventKey;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -135,6 +139,14 @@ public class Notification {
 
     public void setReadAt(Instant readAt) {
         this.readAt = readAt;
+    }
+
+    public String getEventKey() {
+        return eventKey;
+    }
+
+    public void setEventKey(String eventKey) {
+        this.eventKey = eventKey;
     }
 
     public Instant getCreatedAt() {

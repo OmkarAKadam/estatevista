@@ -236,7 +236,7 @@ public class ChatMessageService {
         audit.recordMessageCreatedInTransaction(
                 message.getId(), account.id(), conversation.getId(), message.getIdempotencyKey(), sentAt);
         UUID recipientId = otherParticipant(conversation, account.id());
-        notifyOtherParticipant(conversation, recipientId);
+        notifyOtherParticipant(conversation, recipientId, message.getId());
         return new SendResult(
                 ChatMapper.toMessage(message), true, conversation.getId(), account.id(), recipientId);
     }
@@ -251,18 +251,24 @@ public class ChatMessageService {
                 .getResultList().isEmpty();
     }
 
-    private void notifyOtherParticipant(Conversation conversation, UUID recipientId) {
-        Notification notification = new Notification();
-        notification.setRecipient(entityManager.getReference(User.class, recipientId));
-        notification.setType(NotificationContract.NEW_MESSAGE);
-        notification.setTitle(NotificationContract.NEW_MESSAGE_TITLE);
-        notification.setBody("You have a new conversation message.");
-        notification.setResourceType(NotificationContract.CONVERSATION_RESOURCE);
-        notification.setResourceId(conversation.getId());
-        notification.setIsRead(false);
-        Notification persisted = notifications.saveAndFlush(notification);
+    private void notifyOtherParticipant(Conversation conversation, UUID recipientId, UUID messageId) {
+        UUID notificationId = UUID.randomUUID();
+        int inserted = notifications.insertIfAbsent(
+                notificationId,
+                recipientId,
+                NotificationContract.NEW_MESSAGE,
+                NotificationContract.NEW_MESSAGE_TITLE,
+                "You have a new conversation message.",
+                NotificationContract.CONVERSATION_RESOURCE,
+                conversation.getId(),
+                NotificationContract.newMessageEventKey(messageId));
+        if (inserted == 0) {
+            return;
+        }
+        Notification persisted = notifications.findById(notificationId).orElseThrow();
         // The publisher defers delivery until this transaction commits. A publish
         // failure is non-fatal and REST retrieval remains the authoritative source.
+        // Conflict retries cannot publish or persist a second logical event.
         notificationPublisher.publish(recipientId, NotificationEvent.created(persisted));
     }
 
