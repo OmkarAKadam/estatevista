@@ -400,6 +400,8 @@ Important account status and role changes shall be auditable.
 ### FR-AUDIT-004 — Audit Access
 Audit records shall be accessible only to authorized administrators.
 
+> **V2 scope disposition (9 December 2026):** V2 implements append-only audit writes and exposes only a bounded `recentActivity` summary to administrators through `GET /api/v1/dashboard/admin`. A standalone, paginated read-only audit-history endpoint is **deferred to V3** and is not implemented. This requirement is preserved for the V3 backlog rather than removed.
+
 ## 13. Global Validation and Error Handling
 
 ### FR-VAL-001 — Input Validation

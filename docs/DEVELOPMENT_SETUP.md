@@ -1,5 +1,14 @@
 # EstateVista V2 — Development & Environment Setup
 
+> **Current-status note (V2.2, 9 December 2026).** This document originated as the
+> Stage 2.8 setup record and its Stage-era evidence is retained below as
+> history. For the current clean-machine procedure use
+> [`DEMO_RUNBOOK.md`](DEMO_RUNBOOK.md); for the current test and release status
+> use [`V2_2_COMPLETION_REPORT.md`](V2_2_COMPLETION_REPORT.md) and the root
+> [`README.md`](../README.md). The schema is now Flyway **V1–V20**, the backend,
+> REST API and packaged frontend share a single origin, and `DB_PASSWORD` has no
+> repository default.
+
 **Stage:** 2.8 — Backend Integration Review & Stage 2 Closure
 **Status:** Repository, persistence, validation, configuration, logging, and
 automated test baseline complete and validated locally

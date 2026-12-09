@@ -1,5 +1,13 @@
 # EstateVista V2 — Backend Testing Strategy
 
+> **Current-status note (V2.2, 9 December 2026).** The Stage 2 baseline below
+> (including the 83-test result) is preserved as history. The current suite is
+> **721 backend tests** with JaCoCo **87.34% line / 69.06% branch** coverage on a
+> disposable PostgreSQL 18 cluster, plus **80 frontend Node tests**. Current
+> results, commands and limitations are recorded in
+> [`V2_2_COMPLETION_REPORT.md`](V2_2_COMPLETION_REPORT.md) and
+> [`DEMO_RUNBOOK.md`](DEMO_RUNBOOK.md).
+
 | Field | Value |
 |---|---|
 | Status | Implemented for Stage 2; expands with later stages |

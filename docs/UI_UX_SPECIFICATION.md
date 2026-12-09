@@ -975,7 +975,7 @@ flowchart TB
 | Property assignments | `/dashboard/admin/property-assignments.html` | `ADMIN` | Assign/reassign one primary agent |
 | Inquiry monitoring | `/dashboard/admin/inquiries.html` | `ADMIN` | All inquiries; no private conversation reader |
 | Platform activity | `/dashboard/admin/activity.html` | `ADMIN` | Recent platform events from overview/dashboard data |
-| Audit history | `/dashboard/admin/audit.html` | `ADMIN` | Read-only audit records |
+| Audit history | `/dashboard/admin/audit.html` | `ADMIN` | Read-only audit records — **deferred to V3; no route or endpoint in V2** |
 | Notifications | `/dashboard/admin/notifications.html` | `ADMIN` | Own notifications |
 
 ### 5.7 Protected-route rules

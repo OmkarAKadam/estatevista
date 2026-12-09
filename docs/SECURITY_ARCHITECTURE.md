@@ -18,6 +18,10 @@
 | Supersedes | Versions 0.1, 0.2, 0.3, and 0.4 (retained in Section 22.4) |
 | Change control | Section 22 |
 
+> **V2 topology and audit-scope amendment (9 December 2026).** The approved deployment topology is now a **single origin**: the Spring Boot artifact serves the packaged static frontend, REST API and WebSocket endpoint, with PostgreSQL on Neon and media on Cloudinary. Where this document still names Vercel or "independently deployed frontend and backend" components, that wording is historical; `frontend/DEPLOYMENT.md` and `docs/SYSTEM_ARCHITECTURE.md` record the current topology.
+>
+> **Audit scope:** V2 implements append-only audit writes and the bounded administrator `recentActivity` summary returned by `GET /api/v1/dashboard/admin`. The standalone, paginated `GET /admin/audit-logs` read-only history endpoint is **deferred to V3** and is not implemented. References to that endpoint in this document describe the approved control design held for V3, not a V2 capability. See `docs/V3_BACKLOG.md`.
+
 ### 1.1 Related documents
 
 | Document | Role in this architecture |

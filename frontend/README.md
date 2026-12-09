@@ -7,7 +7,10 @@ page, a Contact page with client-side validation, and a custom 404 page.
 
 There is no frontend framework and no build step. Public property listings and
 details, account registration, login, session detection, current-user retrieval,
-and logout are integrated with the separate Spring Boot API. The home-page
+and logout are integrated with the Spring Boot API. The approved deployment
+packages these sources into the Spring Boot artifact, so the frontend, REST API
+and WebSocket endpoint share one origin; the local `dev-server.mjs` runs the
+frontend on a separate port for UI work. The home-page
 featured rail remains a local showcase because the `featured` endpoint is
 deferred pending an approved contract. See
 [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md) for the authentication

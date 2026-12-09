@@ -916,11 +916,13 @@ D-32 is resolved in favor of `GET /api/v1/dashboard/admin`. The draft `/admin/ov
 | GET | `/admin/agents` | Admin | Agent management |
 | GET | `/admin/properties` | Admin | Property management |
 | GET | `/admin/inquiries` | Admin | Inquiry management |
-| GET | `/admin/audit-logs` | Admin | Audit history |
+| GET | `/admin/audit-logs` | Admin | Audit history — **deferred to V3; not implemented in V2** |
 
 Administrative operations must be explicitly authorized.
 
 Administrative access to private conversation content is not assumed by this specification. Any such access must be separately approved and audited.
+
+**Audit-history scope disposition (V2.2, 9 December 2026).** Audit records are written by the application, and the administrator dashboard exposes a bounded `recentActivity` summary through `GET /api/v1/dashboard/admin`. The standalone `GET /admin/audit-logs` read-only history endpoint documented above is **not implemented in V2** and is explicitly deferred to V3. It has no controller mapping and remains behind the deny-by-default policy. The row and requirement are retained here to preserve the historical contract rather than silently deleting it. The deferred endpoint and its pagination, filtering and retention decisions are tracked in `docs/V3_BACKLOG.md`.
 
 # 16. Standard Response Structure
 

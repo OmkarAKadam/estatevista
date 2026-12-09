@@ -5,6 +5,8 @@
 **Project:** EstateVista V2  
 **Project Type:** Full-Stack Real Estate Platform
 
+> **Topology amendment (Stage 9.3, 9 December 2026).** The approved deployment is a **single origin**: the Spring Boot artifact serves the packaged static frontend, the REST API and the WebSocket endpoint. PostgreSQL is hosted on Neon, property media on Cloudinary, and the container on Render. References elsewhere in this document to a separate Vercel frontend are historical and superseded by `frontend/DEPLOYMENT.md`.
+
 ---
 
 ## 1. Product Overview
@@ -393,11 +395,11 @@ The approved technology direction is:
 | Database | PostgreSQL |
 | ORM | Spring Data JPA / Hibernate |
 | Database Migrations | Flyway |
-| Frontend Hosting | Vercel |
+| Frontend Hosting | Served by the Spring Boot artifact (single origin; Vercel superseded by Stage 9.3) |
 | Backend Hosting | Render |
 | Database Hosting | Neon |
 | Image Storage | Cloudinary or compatible object storage |
-| Testing | JUnit, Spring Boot Test, Playwright |
+| Testing | JUnit, Spring Boot Test, Node.js test runner, Playwright |
 
 The backend will follow a modular monolithic architecture.
 

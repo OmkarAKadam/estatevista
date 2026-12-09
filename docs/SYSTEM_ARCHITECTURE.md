@@ -8,6 +8,8 @@
 **Backend:** Java + Spring Boot  
 **Database:** PostgreSQL
 
+> **Topology amendment (Stage 9.3, 9 December 2026).** The approved deployment is a **single origin**: the Spring Boot artifact serves the packaged static frontend, the REST API and the WebSocket endpoint from one Render service. PostgreSQL is hosted on Neon and property media on Cloudinary. Where this document still names Vercel or independent frontend/backend deployments, that wording is historical; see `frontend/DEPLOYMENT.md` and `docs/SECURITY_ARCHITECTURE.md` §1 for the current architecture.
+
 ---
 
 # 1. Introduction
@@ -109,10 +111,11 @@ PostgreSQL will store:
 | Service | Purpose |
 |---|---|
 | Cloudinary | Property image storage |
-| Vercel | Frontend deployment |
-| Render | Backend deployment |
+| Render | Single-origin Spring Boot deployment (frontend, REST and WebSocket) |
 | Neon | Production database hosting |
 | GitHub | Source code management |
+
+> Vercel is no longer part of the approved deployment. The frontend is packaged into the Spring Boot artifact and served from the Render origin.
 
 External service integrations will be isolated behind appropriate application services wherever practical.
 
@@ -132,7 +135,7 @@ The backend communicates with PostgreSQL for persistent storage and external ser
 flowchart TB
     U[Platform Users]
 
-    subgraph Frontend["Frontend - Vercel"]
+    subgraph Frontend["Static frontend packaged in Spring Boot"]
         UI[HTML / CSS / Bootstrap]
         JS[Vanilla JavaScript ES Modules]
         API[REST API Client]
@@ -857,11 +860,13 @@ Passwords, access tokens, secrets, and private message contents must not be writ
 
 ## 12.1 Deployment Overview
 
-EstateVista will use independently deployed frontend and backend applications.
+EstateVista uses a single-origin deployment. The static frontend, REST API and
+WebSocket endpoint are served by one Spring Boot container; PostgreSQL and media
+storage remain external managed services.
 
 | Component | Deployment |
 |---|---|
-| Frontend | Vercel |
+| Frontend | Packaged in the Spring Boot artifact (single origin) |
 | Backend | Render |
 | Database | Neon PostgreSQL |
 | Image Storage | Cloudinary |
@@ -873,11 +878,8 @@ EstateVista will use independently deployed frontend and backend applications.
 flowchart TB
     USER[Platform Users]
 
-    subgraph VERCEL["Vercel"]
+    subgraph RENDER["Render - single origin"]
         FRONTEND[EstateVista Frontend]
-    end
-
-    subgraph RENDER["Render"]
         BACKEND[Spring Boot Backend]
         WS[WebSocket Endpoint]
     end
@@ -1023,11 +1025,11 @@ The following constraints are mandatory unless formally revised:
 | ARC-008 | Use REST APIs for standard application operations. | Approved |
 | ARC-009 | Use WebSocket and STOMP for real-time messaging. | Approved |
 | ARC-010 | Use Cloudinary or compatible object storage for property images. | Approved |
-| ARC-011 | Deploy frontend on Vercel. | Approved |
-| ARC-012 | Deploy backend on Render. | Approved |
+| ARC-011 | Serve the frontend from the Spring Boot artifact (supersedes Vercel). | Approved — Stage 9.3 topology amendment |
+| ARC-012 | Deploy the single-origin backend on Render. | Approved |
 | ARC-013 | Host PostgreSQL on Neon. | Approved |
 | ARC-014 | Retain the existing GitHub repository. | Approved |
-| ARC-015 | Use independent frontend and backend deployments. | Approved |
+| ARC-015 | Use a single-origin deployment for frontend, REST and WebSocket (supersedes independent deployments). | Approved — Stage 9.3 topology amendment |
 | ARC-016 | Finalize authentication strategy during security design. | Resolved — SD-01 approved |
 
 ### 16.1 Stage 6 architecture cross-reference
