@@ -18,7 +18,7 @@ validation campaign was executed.
 
 ## 2. Endpoint inventory summary
 
-- REST controllers: 14 (see [V3_BACKEND_AUDIT.md](V3_BACKEND_AUDIT.md)).
+- REST controllers: 14 (see [V3_CODEBASE_AUDIT.md](V3_CODEBASE_AUDIT.md)).
 - Inventoried mapping annotations during audit: 67 across controllers.
 - Key route groups covered: auth (register/login/csrf/me/logout/reset-password),
   users, admin users, admin properties/assignments, properties (public,

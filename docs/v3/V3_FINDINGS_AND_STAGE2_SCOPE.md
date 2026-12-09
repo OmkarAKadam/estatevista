@@ -6,12 +6,14 @@
 | Status | **Audit output (Stage 1)** — findings are proposals pending owner review; no corrective work executed |
 | Date | 2026-12-09 |
 | Baseline | `v2.0.0-s7` (`0b0a914540974f60ccbbc9b9608794768af1b515`) |
+| Revision note | F-01 classification corrected; F-02–F-10 reviewed for severity, evidence, verification status, stage assignment, duplicates, corrective recommendation and acceptance criteria; complete proposed Stage 2 corrective scope added. F-01 is an approved future Stage 3 requirement, not inherently a V2 defect. |
 
 ## 1. Purpose
 
 This consolidated register converts verified, probable and unverified audit
 observations from Stage 1 into actionable findings with stable identifiers, then
-derives a prioritized Stage 2 corrective scope.
+derives a complete, prioritized Stage 2 corrective scope. No Stage 2 finding is
+implemented; Stage 1 made no application changes and opened no Stage 2.
 
 ## 2. Findings summary
 
@@ -20,69 +22,346 @@ derives a prioritized Stage 2 corrective scope.
 | Severity | Count | Status notes |
 |---|---:|---|
 | Critical | 0 | None confirmed |
-| High | 2 (1 product-blocking readiness: Google identity schema) + 1 validation gap (phone format) | See individual findings |
-| Medium | 5 | DB pair constraint, conversation status DB enforcement, retention, validation gaps, oversized class |
-| Low | 5 | Deprecated API, DI pattern, error handling nuance, performance notes, dependency drift |
-| Informational | 4 | Architectural observations/deferred items |
+| High | 1 confirmed in-scope validation gap (F-02); 1 approved future-stage requirement (F-01, not a V2 defect) | F-01 reclassified; F-02 confirmed source-level |
+| Medium | 5 | DB pair constraint, conversation status/participant enforcement, retention, oversized class + cohesion, validation breadth |
+| Low | 5 | Deprecated API, DI pattern, error handling nuance, performance note, query-parameter negative coverage |
+| Informational | 4 (see §2.4) | Architectural observations/deferred items recorded in the consolidated codebase audit |
 
 ### 2.2 All actionable findings (Stage 1 register)
 
-| ID | Category | Title | Severity | Verification | Status |
-|---|---|---|---:|---|---|
-| F-01 | Security | Google Sign-In identity-link storage missing in baseline | High (future readiness) | Confirmed (source-level) | Open → Stage 3 |
-| F-02 | Validation | Phone-number format validation missing at DTO layer | High | Confirmed (source-level) | Open → Stage 2 |
-| F-03 | Database | Property latitude/longitude pair constraint absent | Medium | Confirmed (source-level) | Open → Stage 4 |
-| F-04 | Database | Conversation status/participant enforcement application-only | Medium | Confirmed (source-level) | Open → Stage 2/5 |
-| F-05 | Data/ops | Retention policy missing for notifications/messages/audit/outbox | Medium | Confirmed (source-level) | Open → Stage 9/3 |
-| F-06 | Architecture | `PropertyService` oversized class | Medium | Confirmed (source-level) | Open → Stage 2 |
-| F-07 | Security/quality | Spring Security permissions policy deprecation warning | Low | Confirmed (build-level) | Open → Stage 9/2 |
-| F-08 | Quality | Mixed constructor/no-arg DI pattern in exception handler | Low | Confirmed (source-level) | Optional → Stage 2 |
-| F-09 | Performance | Notification read path double entity read | Low | Confirmed (source-level) | Open → Stage 2/9 |
-| F-10 | Requirements | Standalone admin audit-log endpoint deferred (V2.2 disposition retained) | Informational | Confirmed | Open → V3-06 |
+| ID | Category | Title | Severity | Verification | Dev-stage | Duplicates / cross-references |
+|---|---|---|---:|---|---|---|
+| F-01 | Security/Identity | Google Sign-In identity-link storage absent from V2 baseline | Not a V2 defect; **approved future Stage 3 requirement** (readiness gap, formerly High (future readiness)) | Confirmed (source-level): `users.password_hash` NOT NULL, no identity-link table; no OAuth2/OIDC relying party in baseline | **Stage 3** (approved Google authentication + account linking; Spring Security OAuth2/OIDC; session/CSRF/role semantics preserved) | `DB-02`, `SEC-02`, approved backlog `V3-08`, roadmap Stage 3, `V3_DECISION_RECORD` Google sign-in; scope §2.3/2.4 V3 roadmap |
+| F-02 | Validation | Phone-number format validation missing at DTO layer | **High** | Confirmed (source-level): `RegisterRequest.phone`, `CreateManagedAccountRequest`, `UpdateProfileRequest` use `@Size(max=20)`/service checks only; no format rejection of alphabetic input; `UserService` normalization only | **Stage 2** | `VAL-01`, `VAL-02`, approved backlog `V3-09`, `FR-VAL-001`, mandatory faculty-requested validation (Google Sign-In + phone digit validation in V3 backlog preamble) |
+| F-03 | Database | Property latitude/longitude pair constraint absent | **Medium** | Confirmed (source-level): `PropertyLocationRequest.latitude/longitude` independently nullable; `properties.latitude/longitude` nullable with range checks; no lat/long pair constraint in Flyway | **Stage 4** (location infrastructure + location validation; a Stage 2 DTO/service pair check is an optional precursor requiring owner-approved migration strategy for any DB check) | `DB-01`, `VAL-03`, roadmap Stage 4; Stage 2 corrective-scope §3.1 item 3; Stage 1 made no schema changes |
+| F-04 | Database/Architecture | Conversation status/participant enforcement application-only | **Medium** | Confirmed (source-level): schema enforces uniqueness + FKs only; status and participant-role invariants owned by domain service | **Stage 2** (persistence/service hardening where owner-approved) with **Stage 5** relevance (visit scheduling must reuse, not duplicate, invariants) | `DB-03`, `BE-06`, original register assignment Stage 2/5 |
+| F-05 | Data/Ops | Retention policy missing for notifications/messages/audit/outbox and other operational data | **Medium** | Confirmed (source-level): no explicit retention/purge for notifications, messages, read states, `audit_logs`, tokens, rate-limit events, outbox dead letters; Spring Session + per-key window deletes only | **Later owner-approved retention scope**: approved backlog `V3-05` (notification dedup + retention), `V3-15` (production observability + retention), `V3-06` (audit-history + retention); original register shorthand "Stage 9/3" is superseded by these approved backlog IDs; original register assignment requires owner confirmation | `DB-04`, `V3-05`, `V3-06`, `V3-15`, roadmap §2.4 notification retention/pruning + administrator audit history; **not** Stage 2 |
+| F-06 | Architecture | `PropertyService` oversized class | **Medium** | Confirmed (source-level): ~1,370 lines; combines create/update validation, lifecycle, authorization, audit, amenity handling, query specifications, mapping; compile-time observation, maintainability risk not a runtime defect | **Stage 2** (optional refactor; preparatory for Stage 5 features); assignment review: register said Stage 2, corrective scope lists it as optional | `BE-01`, corrective scope §3.1 item 2, roadmap Stage 2 |
+| F-07 | Security/Quality | Spring Security `permissionsPolicy` API deprecation warning | **Low** | Confirmed (build-level): compile-time deprecation warning at `SecurityConfig.java` `.permissionsPolicy(...)`; no security impact demonstrated | **Stage 2** optional backend-quality hygiene (original register shorthand "Stage 9/2"; corrective scope places it in backend quality stage; recommend Stage 2 hygiene within Stage 2, not feature scope; owner to confirm stage target) | `BE-03`, `SEC-01`, `V3-01`/`V3-09` only insofar as regression; **not** a confirmed security defect |
+| F-08 | Quality | Mixed constructor/no-arg DI pattern in exception handler | **Low** | Confirmed (source-level): `GlobalExceptionHandler` has no-arg constructor (for standalone tests) + `@Autowired` constructor; functionally acceptable; maintainability only | **Stage 2** (optional hygiene); original "Optional → Stage 2" | `BE-02`; no duplicate finding |
+| F-09 | Performance | Notification read path double entity read | **Low** | Confirmed (source-level): `markRead` performs a pre-check read, conditional `markOneReadIfUnread`, then re-read; extra read is not shown to affect correctness; no performance measurement | **Stage 2** (optional, only after profiling or a correctness conflict) + **Stage 9** verification relevance; original register assignment Stage 2/9 | `BE-09`, `V3-13`, roadmap Stage 9; preserve forbidden-vs-already-read-vs-read-own semantics documented in source comment |
+| F-10 | Requirements | Standalone admin audit-log endpoint deferred (V2.2 disposition retained) | **Informational** | Confirmed (documentation + source): standalone paginated read-only `GET /admin/audit-logs` deferred; existing `audit_logs` storage supports bounded admin summary; V2.2 disposition retained | **V3-06** (not Stage 2); owner-approved audit-history functionality + retention | approved backlog `V3-06`, `FRD` `FR-AUDIT-004`, `API_SPECIFICATION` §15, `DB-04`, `F-05`, roadmap §2.4 administrator audit history; **not** a Stage 2 defect |
 
 ### 2.3 Severity classification key
 
 - Critical: severe security compromise, data loss, or fundamental failure — **none confirmed**.
-- High: significant security/integrity/reliability/core-function defect — phone format gap (direct-API correctness) and V3 identity-readiness gap.
-- Medium: meaningful functional/maintainability/performance problem — DB pair constraint, conversation status enforcement, retention, oversized service.
-- Low: limited-impact defect or worthwhile improvement — deprecation, DI pattern, double read.
-- Informational: observation/architectural consideration — audit endpoint deferral, design-stage items.
+- High: significant security/integrity/reliability/core-function defect — phone format gap (direct-API correctness). F-01 is *not* counted here: it is approved future-stage capability, not a V2 defect.
+- Medium: meaningful functional/maintainability/performance problem.
+- Low: limited-impact defect or worthwhile improvement.
+- Informational: observation/architectural consideration, deferred item.
+- F-01 nuance: absence of Google identity-link storage in V2 is expected baseline state; it is **not inherently a V2 defect**. It is an approved future Stage 3 implementation requirement. No Stage 2 correction; no Stage 3 work started.
 
-### 2.4 Verification-status vocabulary used
+### 2.4 Informational observations (from consolidated codebase audit; not separate actionable F-IDs)
 
-Confirmed; Probable but not fully verified; Unverified; Future enhancement. Speculative concerns were not represented as confirmed defects.
+- `BE-04` no explicit internal layering contract (probable; informational).
+- `BE-05` DTO field-count duplication (probable; low/informational).
+- `BE-07` audit-log writes transactional with business writes; failures non-fatal (approved design; informational).
+- `BE-08` favorites duplicate retry path after conflict absorption (low; F-09's sibling cleanup not merged into F-09 because it concerns favorites insertion, not notification reads).
+- `BE-10` public detail/discovery performance evidence limited (unverified; F-09 covers confirmed notification read extra read only).
+- `BE-11` transitive dependency review pending (probable; low).
+- `SEC-03` email-recovery token security design present; delivery mechanism Stage 3 (future readiness; not F-01 duplicate; not Stage 2).
+- `SEC-04` error/diagnostic exposure partially design-scoped (probable; low).
+- Frontend maintainability observations (hybrid architecture, possible validator duplication, `window` bridges) recorded in consolidated audit §3; redesign deferred to Stages 6–8; not Stage 2 findings.
 
-## 3. Stage 2 corrective scope proposal
+### 2.5 Verification-status vocabulary used
 
-### 3.1 Priority order (recommended)
+Confirmed; Probable but not fully verified; Unverified; Future enhancement.
+Speculative concerns are not represented as confirmed defects. Source-level
+confirmation ≠ runtime verification; no exhaustive Postman/negative testing
+campaign was executed in Stage 1.
 
-1. **VAL remediation and direct-API negative validation matrix** (F-02, VAL-*).
-2. **Property lifecycle/service cohesion refactor** preparatory for comparison/recently-viewed/visits (F-06, F-04).
-3. **Database invariant hardening where justified** (F-03, F-04) — only with confirmed defects and owner-approved migration strategy; Stage 1 made no schema changes.
-4. **Notification read-path query cleanup** (F-09) and retention groundwork (F-05) only after Stage 5 feature scope approval.
-5. **Security deprecation remediation** (F-07) and hygiene (F-08) within backend quality stage.
+## 3. Finding detail and corrective recommendations
 
-### 3.2 Mandatory vs optional
+Each finding states current accuracy, recommendation and practical acceptance
+criteria. No corrective work is executed in Stage 1; owner approval and the
+appropriate later stage are required.
 
-- Mandatory for Stage 2 entry (faculty validation requirement): complete backend validation coverage (DTO → service → DB) and direct-API negative tests for in-scope endpoints.
-- Optional: refactoring and performance cleanups.
+### F-01 — Google Sign-In identity-link storage (approved future Stage 3 requirement; not a V2 defect)
 
-### 3.3 Explicitly deferred
+- **Current accuracy:** earlier wording "missing in baseline / High" is retained
+  as history only if quoted; corrected classification removes implication of a
+  V2 shipped-defect. V2 has no Google identity provider/subject storage;
+  `users.password_hash` is NOT NULL; no identity-link table; that is expected
+  for V2, and V3 Stage 3 approves Google Sign-In with account linking.
+- **Corrective recommendation (Stage 3, not Stage 2; not implemented):** add
+  OAuth2/OIDC Google relying party; persist provider + provider subject
+  (identity-link model/migration; decision `V3-08`); account linking by verified
+  email or explicit linking flow per owner decision; preserve role/status
+  checks, session creation/revocation, CSRF, secure cookies, origin checks,
+  admin/agent/buyer roles; never auto-create privileged roles; never bypass
+  existing `AccountStatus`. Secrets via environment only. Schema change only in
+  Stage 3 with migration + Flyway checks; released migrations untouched.
+- **Acceptance criteria:** Google login creates/links identity safely; unknown
+  user policy implemented per owner; role/status enforced; session/CSRF model
+  intact; CSRF + origin + session tests; account-linking negative tests;
+  no password-hash downgrade; security review; regression green.
 
-- Google Sign-In implementation (Stage 3).
-- Email delivery (Stage 3).
-- Map/location work (Stage 4).
-- New features (Stage 5).
-- Frontend redesign (Stages 6–8).
-- Production deployment (Stage 10).
+### F-02 — Phone-number format validation missing
 
-## 4. Acceptance criteria sketch for Stage 2
+- **Current accuracy:** High, Confirmed; in-scope Stage 2; duplicates merged
+  (`VAL-01`, `VAL-02`, `V3-09`, `FR-VAL-001`). Phone fields are optional where
+  blank/null permitted; when supplied, only length checks exist; alphabetic
+  content passes via direct API. Requirement in approved backlog `V3-09`:
+  reject alphabetic characters in mobile/phone fields via direct API; reject
+  alphabetic in phone number fields submitted through Postman; normalization;
+  consistent field-level errors; negative tests.
+- **Corrective recommendation:** add reusable phone-format validation applied
+  at DTO layer for `RegisterRequest`, `CreateManagedAccountRequest`,
+  `UpdateProfileRequest`, and any other in-scope phone-carrying DTOs; mirror
+  checks at service layer; reject (not silently strip) alphabetic content;
+  normalize only per approved rules (e.g. trim, single leading `+`, spaces/
+  hyphens policy per owner); consistent `VALIDATION_ERROR` field-level
+  messages; database constraints unchanged unless a confirmed defect requires
+  owner-approved change. Keep `@Size(max=20)` as well as format check.
+- **Acceptance criteria:** direct-API alphabetic phone submissions return
+  HTTP 400 `VALIDATION_ERROR` with `phone` field error; blank/null handling
+  preserved where optional; valid in-scope formats accepted; over-length
+  rejected; service-layer rejection for non-DTO callers; positive + negative
+  tests at DTO + service + direct-API; no regressions.
+
+### F-03 — Property latitude/longitude pair constraint absent
+
+- **Current accuracy:** Medium, Confirmed; Stage 4 target; duplicates merged
+  (`DB-01`, `VAL-03`, `Latitude/longitude` `@DecimalMin/@DecimalMax` range
+  checks; no pair check at DTO/service per Stage 1 subset; no DB pair check).
+  F-03 concerns half-set coordinates, not out-of-range values.
+- **Corrective recommendation:** require latitude+longitude together or neither
+  at DTO + service; reject `latitude`-only or `longitude`-only payloads;
+  preserve per-field range checks; optional `CHECK ((latitude IS NULL) =
+  (longitude IS NULL))` migration **only** with owner-approved migration
+  strategy and backfill check; map accurate field-level errors. Registered
+  Stage 4 location validation; Stage 2 may adopt the DTO/service portion only
+  if owner elects.
+- **Acceptance criteria:** payload with only latitude rejected; payload with
+  only longitude rejected; both present accepted within range; neither present
+  accepted (coordinates optional); both out-of-range rejected; no partial
+  coordinate persisted; create + update tested; migration (if any) validated
+  against existing rows; regression green.
+
+### F-04 — Conversation status/participant enforcement application-only
+
+- **Current accuracy:** Medium, Confirmed; Stage 2 + Stage 5 relevance;
+  duplicates merged (`DB-03`, `BE-06`). Schema has conversation uniqueness +
+  FKs; status values, participant membership, and role constraints are enforced
+  in the domain service; not DB-enforced. Not a demonstrated current defect;
+  hardening opportunity. Original assignment recorded Stage 2/5.
+- **Corrective recommendation:** enumerate invariants from source; add
+  service-layer enforcement where gaps exist; decide (owner-approved) DB
+  CHECK/FK/trigger/RLS vs application-only, preferring app + DB backstop
+  without breaking existing flows; keep authorization model; reuse invariants
+  for Stage 5 visit scheduling; no silent behavior change; test cross-participant
+  access, invalid status transitions, foreign IDs, buyer/agent/admin.
+- **Acceptance criteria:** invariant list documented; violating transitions
+  rejected with consistent errors; DB backstop added only if safe with migration
+  + existing-data check; conversation/message authorization regression; no
+  disclosure of existence; regression green.
+
+### F-05 — Retention policy missing for operational data
+
+- **Current accuracy:** Medium, Confirmed; **not** Stage 2; scope expanded
+  accurately: notifications, messages, read states, `audit_logs`, activation/
+  recovery tokens, rate-limit events, outbox dead letters, Spring Session
+  (handled for session expiry); no global purge jobs; retention decisions
+  deferred. Approved backlog: `V3-05`, `V3-06`, `V3-15`. Original register
+  shorthand "Stage 9/3" is likely inaccurate; recommend owner confirm mapping
+  to `V3-05` (notification retention/dedup) + `V3-15` (observability/retention)
+  + `V3-06` (audit retention) + roadmap Stage 9 verification; do not silently
+  reassign.
+- **Corrective recommendation:** owner-approved retention policy per data
+  type; scheduled pruning with bounds; archival vs delete; preserve legal /
+  academic requirements; test pruning; document operational runbook; no
+  indiscriminate deletion. Corrective rec for Stage 2 excludes this.
+- **Acceptance criteria:** policy decisions recorded per table; retention
+  durations + legal constraints; pruning job tested; no deletion of retained
+  business history; observability + audit retention decisions; runbook.
+
+### F-06 — `PropertyService` oversized class
+
+- **Current accuracy:** Medium, Confirmed (~1,370 lines; mixed
+  responsibilities); maintainability, not a runtime defect; optional Stage 2;
+  preparatory for approved Stage 5 features. No rewrite authorized; corrective
+  scope says "only with measurements rather than speculative rewrites" (that
+  phrase in backlog `V3-10`; corrective scope §3.1 lists refactor preparatory
+  for Stage 5; owner to approve).
+- **Corrective recommendation:** incremental extract (not rewrite):
+  request/service validation, lifecycle transitions, authorization calls,
+  audit writes, amenity handling, query specification construction, response
+  mapping; preserve transaction boundaries; run full regression per slice;
+  measure complexity before/after.
+- **Acceptance criteria:** smaller cohesive collaborators; no behavior change;
+  existing + added tests green; no authorization weakening; no unrelated
+  renames; diffs reviewable; regression evidence.
+
+### F-07 — Spring Security `permissionsPolicy` deprecation warning
+
+- **Current accuracy:** Low, Confirmed at build level; no runtime/security
+  failure shown; version-level API drift. Original register assignment says
+  Stage 9/2; corrective scope §3.1 puts security deprecation remediation in
+  backend quality stage; recommend Stage 2 optional hygiene (owner confirms
+  final stage); not a security defect.
+- **Corrective recommendation:** migrate `.permissionsPolicy(...)` to the
+  supported replacement API for the project Spring Security version; keep
+  policy content `camera=(), microphone=(), geolocation=()` (or owner-approved
+  equivalent); verify emitted `Permissions-Policy` header; no header weakening.
+- **Acceptance criteria:** deprecation warning removed; header present with
+  same or stricter policy; security-header regression test; full backend
+  regression; no unrelated security config change.
+
+### F-08 — Mixed constructor/no-arg DI pattern in exception handler
+
+- **Current accuracy:** Low, Confirmed; optional; no functional defect.
+  `GlobalExceptionHandler` no-arg constructor retained for standalone tests;
+  `@Autowired` constructor used by Spring.
+- **Corrective recommendation:** prefer single constructor with test fixtures
+  or field injection per project convention; keep standalone handler tests
+  working without weakening; verify audit provider optional handling.
+- **Acceptance criteria:** single idiomatic injection; standalone + Spring
+  tests pass; no change to error-envelope behavior; no hidden audit gaps.
+
+### F-09 — Notification read path double entity read
+
+- **Current accuracy:** Low, Confirmed; no measured user impact; optional.
+  `markRead` pre-checks ownership/existence to distinguish foreign/nonexistent
+  vs already-read vs read-own without disclosing existence; conditional
+  `markOneReadIfUnread`; re-reads entity for response + publish. The phrase
+  "double read" in register shorthand means extra read(s) around update, not
+  necessarily a correctness defect.
+- **Corrective recommendation:** only with profiling or a correctness conflict:
+  combine pre-check + update + return using `RETURNING`, or reduce re-read
+  when `updated == 0` by returning current read state safely; preserve
+  forbidden-vs-already-read-vs-read-own semantics; preserve publish only when
+  transitioned to read; transaction correctness first.
+- **Acceptance criteria:** no extra read on the unread-transition path (if
+  pursued); already-read returns current; foreign/nonexistent forbidden
+  without disclosure; realtime `read` event published only on transition;
+  tests + measurement; regression green.
+
+### F-10 — Standalone admin audit-log endpoint deferred
+
+- **Current accuracy:** Informational; correctly recorded as deferred, not a
+  Stage 2 defect; V2.2 disposition retained; approved backlog `V3-06`;
+  `FRD` `FR-AUDIT-004`; `API_SPECIFICATION` §15; existing `audit_logs`
+  bounded admin summary exists; standalone paginated read-only
+  `GET /admin/audit-logs` not implemented; retention linked F-05.
+- **Corrective recommendation (V3-06, owner-approved):** paginated,
+  read-only admin-only endpoint + optional UI; filters per approved contract;
+  append-only; redaction; retention decision; security tests; no private
+  conversation content; no physical deletion of retained business history.
+- **Acceptance criteria:** endpoint contract; admin-only; pagination/filters;
+  no mutation; redaction; retention policy; tests; docs; regression.
+
+## 4. Complete proposed Stage 2 corrective scope
+
+**Stage 2 is not started.** Scope below is a complete proposal derived from
+confirmed findings and validation-layer gaps; owner review/approval of Stage 1
+and Stage 2 scope is required. Priorities: **P0** = mandatory for Stage 2
+entry (faculty validation requirement); **P1** = recommended core corrective;
+**P2** = optional hygiene/quality; **P3** = profiling-triggered optional.
+"IDs" are proposed Stage 2 item IDs; "Linked findings" map back to §2.
+
+| ID | Affected functionality | Linked findings / duplicates | Priority | Rationale |
+|---|---|---|---|---|
+| S2-01 | **Phone-number format validation.** `RegisterRequest`, `CreateManagedAccountRequest`, `UpdateProfileRequest`, any in-scope phone DTOs, `UserService` normalization; reject alphabetic content; retain optional blank/null; field-level errors; normalization; direct-API negative tests | F-02, VAL-01, VAL-02, V3-09, FR-VAL-001 | **P0 mandatory** | Confirmed in-scope validation gap; explicitly required for Stage 2 entry; currently length-only; direct API can inject non-phone data |
+| S2-02 | **Complete backend validation coverage matrix + direct-API negative testing.** Every in-scope endpoint: required, null, blank, enum, range, date, format cases; DTO → service → DB layers; query-parameter validation; consistent `VALIDATION_ERROR` envelope | F-02, F-03, F-04?, VAL-01..VAL-04, F-02 duplicates, SEC-04, V3-09, Stage 2 purpose | **P0 mandatory** | Stage 2 purpose; faculty requirement; confirmed remaining gap; VAL-04 shows query-param negative matrix not exhaustive; no weakening existing tests |
+| S2-03 | **Property location pairing.** latitude + longitude both-or-neither at DTO + service; preserve ranges; accurate field errors; optional owner-approved DB `CHECK` migration + backfill verification | F-03, VAL-03, DB-01, Stage 4 cross-ref | **P1** | Confirmed gap; prevents half-set coordinates; Stage 4 map/location readiness; no schema change unless owner-approved + verified |
+| S2-04 | **Conversation status + participant invariant hardening.** Enumerate and enforce invariants at service; evaluate DB backstop (owner-approved); authorization + status-transition + participant tests | F-04, BE-06, DB-03, Stage 5 cross-ref | **P1** | Confirmed app-only enforcement; integrity hardening; Stage 5 scheduling must reuse, not duplicate, invariants; avoid breaking flows |
+| S2-05 | **PropertyService decomposition / cohesion.** Incrementally extract validation, lifecycle, authorization, audit, amenities, query-specification, mapping; preserve transactions + behavior; regression per slice; measure | F-06, BE-01, Stage 5 prep, V3-10 cross-ref | **P1** | Confirmed oversized class; reduce regression risk; prepare approved Stage 5 features; not a rewrite; optional per register but recommended core |
+| S2-06 | **Spring Security `permissionsPolicy` API migration + backend hygiene.** Replace deprecated `.permissionsPolicy` API; verify `Permissions-Policy` header unchanged or stricter; regression test | F-07, BE-03, SEC-01 | **P2 optional** | Confirmed deprecation; version drift; no security downgrade; keep scope hygiene |
+| S2-07 | **`GlobalExceptionHandler` injection normalization.** Single idiomatic constructor injection; keep standalone tests; verify audit provider | F-08, BE-02 | **P2 optional** | Confirmed mixed pattern; maintainability; no error-envelope change |
+| S2-08 | **Notification `markRead` read-path cleanup.** Reduce extra read (e.g. `RETURNING` / branch on `updated`); preserve no-disclosure + already-read + transition-publish semantics; tests + measurement | F-09, BE-09, V3-13, Stage 9 cross-ref | **P3 optional (profiling-triggered)** | Confirmed extra read; low severity; correctness must not regress; no measured impact today |
+| S2-09 | **Flyway/Hibernate + regression safety net maintained.** No migration in Stage 2 unless specifically approved; verify historical Flyway integrity; full PostgreSQL backend + frontend regression after corrective changes; docs reconciliation | F-01? no; F-03/F-04/F-05 conditional, DB findings, Stage 1 verification | **P0 verification obligation** | Required verification for any corrective work; no schema changes by default; historical Flyway checksums + V2 release tag verified |
+| S2-10 | **Validation evidence + docs for Stage 2.** Validation matrix, direct-API negative tests, acceptance evidence, docs reconciliation; no release tag; no Stage 3+ | V3-09, execution-report policy, roadmap Stage 2/9 cross-ref | **P0/P1** | Complete corrective scope requires evidence; docs must stay accurate; no scope creep |
+
+### 4.1 Suggested execution order (recommended; owner to approve)
+
+1. **S2-01 + S2-02** (validation remediation + exhaustive direct-API negative
+   matrix) — mandatory Stage 2 entry; independent, test-first.
+2. **S2-04 + S2-03** (conversation + location invariant hardening; S2-03 DB
+   portion only with owner-approved migration; S2-04 DB backstop only if safe)
+   — order with verification-gated increments.
+3. **S2-05** (PropertyService cohesion refactor) — incremental, after invariant
+   behavior is pinned by tests; preparatory for Stage 5; not blocking P0.
+4. **S2-06 + S2-07 + S2-08** — hygiene; S2-08 only on evidence.
+5. **S2-09 + S2-10** — run throughout; final regression + evidence.
+
+(This order matches §4 recommended priority in earlier version; "Property
+lifecycle/service cohesion refactor" = S2-05; "Database invariant hardening" =
+S2-03 + S2-04; "Notification read-path query cleanup" = S2-08; "Retention
+groundwork" (F-05) is **not** Stage 2; F-05 retention + F-10 audit-history are
+deferred to owner-approved later stages; F-01 Stage 3; F-03/F-04 partial
+cross-stage relevance noted.)
+
+### 4.2 Original recommended-priority cross-reference
+
+- Priority 1: **VAL remediation and direct-API negative validation matrix**
+  (F-02, VAL-*) → S2-01, S2-02.
+- Priority 2: **Property lifecycle/service cohesion refactor** (F-06, F-04) →
+  S2-05 + S2-04; preparatory for comparison/recently-viewed/visits.
+- Priority 3: **Database invariant hardening where justified** (F-03, F-04) →
+  S2-03 + S2-04; only with confirmed defects + owner-approved migration
+  strategy; Stage 1 made no schema changes.
+- Priority 4: **Notification read-path query cleanup** (F-09) + retention
+  groundwork (F-05) → S2-08; retention **not** Stage 2; F-05 retention
+  groundwork only after Stage 5 feature scope approval in original register;
+  recommend owner confirm mapping to `V3-05`/`V3-15`.
+- Priority 5: **Security deprecation remediation** (F-07) + hygiene (F-08) →
+  S2-06 + S2-07.
+
+### 4.3 Mandatory vs optional
+
+- **Mandatory for Stage 2 entry (faculty validation requirement):** complete
+  backend validation coverage (DTO → service → DB); direct-API negative tests
+  for in-scope endpoints; invalid phone formats rejected with HTTP 400 at DTO
+  and service; F-02; VAL-01; V3-09; no regression in existing suites after
+  corrective changes; S2-01 + S2-02 + S2-09.
+- **Optional:** refactoring (S2-05, S2-06, S2-07, S2-08); performance cleanup;
+  DB backstops requiring migration + owner approval (S2-03 DB part, S2-04 DB
+  part); no speculative rewrites.
+
+### 4.4 Acceptance criteria sketch for Stage 2 (combined)
 
 - Invalid phone formats rejected with 400 at DTO layer and service layer.
-- Direct-API negative tests cover required/null/blank/enum/range/date/format cases.
-- Conversation invariants have persistence-level or service-level guarantees sufficient for V3 features.
+- Direct-API negative tests cover required/null/blank/enum/range/date/format
+  cases for in-scope endpoints + query parameters.
+- Invalid phone numbers including alphabetic content rejected; normalization
+  per approved rules; consistent field-level errors.
+- Latitude/longitude pair rules (if in scope) enforced; range checks retained.
+- Conversation invariants have persistence-level or service-level guarantees
+  sufficient for V3 features.
 - No regression in existing suites after corrective changes.
+- Historical Flyway migrations unchanged; `flyway_schema_history` intact;
+  Hibernate validate; full PostgreSQL backend + frontend regression.
+- No new V3 functionality; no Stage 3+; no security weakening; no tests
+  weakened to pass; no secrets in docs/logs.
+
+### 4.5 Explicitly deferred (not Stage 2)
+
+- **F-01** Google Sign-In identity-link storage + OAuth2/OIDC + account
+  linking → approved **Stage 3**; not a V2 defect; not Stage 2.
+- Email delivery (Stage 3); activation/recovery provider (`V3-03`, `SEC-03`).
+- Map/location work + Stage 4 maps; F-03 DB pairing may cross-check at Stage
+  4; no PostGIS.
+- **F-05** retention + F-10 admin audit-history endpoint + audit retention →
+  owner-approved later stages (`V3-05`, `V3-06`, `V3-15`, roadmap Stage 9).
+- New features (Stage 5); frontend redesign (Stages 6–8); production
+  deployment (Stage 10).
+- Google Sign-In, Email, Maps, comparison, recently viewed, visit scheduling,
+  EMI, sharing, public agent profiles, recommendations, moderation, gallery —
+  all post-Stage-2 approved scope; none started.
+
+## 5. Duplicate-consolidation note
+
+Findings are recorded once with stable IDs; cross-references list duplicates
+rather than restating them: F-02 ⇄ VAL-01/VAL-02 ⇄ V3-09 ⇄ FR-VAL-001;
+F-03 ⇄ DB-01 ⇄ VAL-03; F-04 ⇄ BE-06 ⇄ DB-03; F-05 ⇄ DB-04 ⇄ V3-05/V3-06/
+V3-15; F-06 ⇄ BE-01; F-07 ⇄ BE-03 ⇄ SEC-01; F-08 ⇄ BE-02; F-09 ⇄ BE-09;
+F-01 ⇄ DB-02 ⇄ SEC-02 ⇄ V3-08; F-10 ⇄ V3-06 ⇄ FR-AUDIT-004.
 
 ---
 
-*Consolidated Stage 1 completion report: [V3_STAGE1_COMPLETION_REPORT.md](V3_STAGE1_COMPLETION_REPORT.md).*
+*Consolidated codebase audit (evidence): [V3_CODEBASE_AUDIT.md](V3_CODEBASE_AUDIT.md).*
+*API inventory + validation: [V3_API_VALIDATION_INVENTORY.md](V3_API_VALIDATION_INVENTORY.md).*
+*Approved V3 requirements/roadmap: [V3_ROADMAP_AND_SCOPE.md](V3_ROADMAP_AND_SCOPE.md) + [V3_BACKLOG](../V3_BACKLOG.md).*
+*Stage 1 completion and verification records are delivered for owner review
+under `docs/validation/` (execution-report policy; not committed); this
+register remains the authoritative findings and Stage 2 scope proposal.*

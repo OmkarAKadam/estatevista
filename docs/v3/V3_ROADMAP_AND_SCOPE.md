@@ -91,3 +91,36 @@ No excluded item may be implemented without owner approval and evidence of a mat
 - Existing V2 core flows preserved and regression-tested.
 - Documentation, runbook, and evidence complete.
 - Single-origin deployment verified with zero-recurring-cost constraints confirmed or documented.
+
+## 7. Progress (merged from former V3_PROGRESS_TRACKER.md)
+
+| Stage | Status | Notes |
+|---:|---|---|
+| 1. Project initialization and backend audit | **Executed — remediation/verification run; awaiting owner review** | Baseline verified, consolidated V3 docs/audits produced; only a test-environment correction permitted by Stage 1 remediation; no app behavior changes |
+| 2. Backend validation and quality improvements | Not started | Blocked on owner review/approval of Stage 1; proposed scope in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md) |
+| 3. Authentication and email integration | Not started |  |
+| 4. Map and location infrastructure | Not started |  |
+| 5. New feature development | Not started |  |
+| 6. Frontend design foundation | Not started |  |
+| 7. Public website redesign | Not started |  |
+| 8. Authenticated interface redesign | Not started |  |
+| 9. Consolidated testing and optimization | Not started |  |
+| 10. Production deployment and closure | Not started |  |
+
+### Stage 1 checklist
+- [x] Verified V2 baseline tag/commit/branch state
+- [x] Created/reused safe V3 Stage 1 branch
+- [x] Ran existing frontend regression suite
+- [x] Ran existing backend regression suite (PostgreSQL-backed); baseline failure recorded; re-verification after remediation
+- [x] Reviewed backend architecture/code quality
+- [x] Reviewed DB schema/migrations/entities
+- [x] Inventoried APIs and validation gaps
+- [x] Reviewed security architecture
+- [x] Reviewed frontend structure/maintainability
+- [x] Produced findings register and Stage 2 corrective scope
+- [x] Recorded limitations and evidence
+- [x] Stage 1 documentation consolidated; execution-report policy recorded; findings classification corrected (F-01)
+
+### Stage 1 disposition
+- **Executed, awaiting owner review.** Formal approval/closure is owner action.
+- Stage 1 remediation + verification results are recorded in the consolidated final completion report for owner review (delivered as a local execution report under `docs/validation/`, not committed); authoritative facts are reflected in tracked docs.
