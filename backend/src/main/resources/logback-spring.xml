@@ -3,9 +3,9 @@
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 
     <conversionRule conversionWord="safeMsg"
-                    converterClass="com.estatevista.common.logging.SafeMessageConverter"/>
+                    class="com.estatevista.common.logging.SafeMessageConverter"/>
     <conversionRule conversionWord="safeEx"
-                    converterClass="com.estatevista.common.logging.SafeThrowableProxyConverter"/>
+                    class="com.estatevista.common.logging.SafeThrowableProxyConverter"/>
 
     <springProperty scope="context" name="APPLICATION_NAME"
                     source="spring.application.name"
