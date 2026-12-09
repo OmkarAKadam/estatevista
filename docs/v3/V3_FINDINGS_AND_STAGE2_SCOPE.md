@@ -25,6 +25,19 @@ Stage 1 evidence and classification.
 | S2-06 | The installed Spring Security version's `permissionsPolicyHeader` API configures the existing header. |
 | S2-07 | `GlobalExceptionHandler` has one Spring-injected audit provider. Malformed-request and validation errors retain the shared API envelope. |
 
+### Stage 2.2 implementation dispositions (proposed; owner review pending)
+
+| Item | Disposition |
+|---|---|
+| Notification deduplication | V21 `event_key` + unique `(recipient_id,event_key)`; `ON CONFLICT DO NOTHING`; stable `chat.message:{messageId}`; original transaction; conflict retries skip duplicate realtime hints; historical per-id `legacy:` keys preserve V1-V20 data; concurrency/recipient/repeated-event/replay/rollback tests. |
+| Notification retention | Scheduled bounded `NotificationRetentionWorker`; read-only aging; unread indefinite; `retention-days=365`, `batch-size=500`, `max-batches-per-run=10`, hourly + 1h initial delay, `enabled=true`; `FOR UPDATE SKIP LOCKED`; notification-only deletion; restart-safe; failure-safe. |
+| S2-08 | **Implemented additive ordering index** V22 `(recipient_id,created_at DESC,id DESC)` based on PostgreSQL `EXPLAIN ANALYZE` at 50,000 disposable rows; existing read filters/count adequate; no API, ordering, pagination, permission, N+1, cache, denormalized-counter or speculative infrastructure change. |
+| Observability | Safe message + throwable rendering; preserve request correlation/redaction; readiness/liveness/health with DB readiness; safe scheduled cleanup + WebSocket scheduled failure logging; existing security/audit + image retry observability retained; secrets/private content excluded. |
+| Operational retention | Notifications + expired `auth_rate_limit_events` implemented; rate-limit retention config `app.rate-limit.retention`, `retention-seconds=86400`, `batch-size=1000`, `max-batches-per-run=10`, hourly + 1h, `enabled=true`, effective retention at least longest active window. Sessions use framework expired cleanup + explicit revocation; logs use external retention; expired/consumed account tokens, completed media cleanup, administrative/security audit and all protected history are preserved; unresolved durations documented. |
+| Verification | Reusable verification cluster + `backend/scripts/verify-http.py`; Postman v2.1 + Newman; original 49 + Stage 2.2 direct checks; migration V1-V22 checks; fresh + populated upgrade + seeders; full regression. |
+| Clean disposable DB | Unique per-run cluster/data/log; ownership sentinel; actual identity/data_directory; empty schema; protected database rejection; atomic overlap lock; connection/cache bounds; `estatevista_test*`; no reset/delete; owned shutdown; diagnostics; accurate exits; Windows Administrator limitation; cross-platform tool discovery. |
+| Documentation | Existing API/Database/Security/Testing/V3 docs updated; no competing hierarchy; Stage 2.2 consolidated report at ignored `docs/validation/v3/stage-2/stage-2.2-report.md`; validation housekeeping recorded only there. |
+
 ## 2. Findings summary
 
 ### 2.1 Severity and verification-status counts

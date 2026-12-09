@@ -642,6 +642,7 @@ Stores notifications for registered users.
 | is_read | BOOLEAN | NOT NULL | Read status |
 | read_at | TIMESTAMPTZ | NULL | Read timestamp |
 | created_at | TIMESTAMPTZ | NOT NULL | Creation timestamp |
+| event_key | VARCHAR(255) | NOT NULL | Stable per-recipient logical event identity; V21 |
 
 Potential notification types:
 
@@ -660,7 +661,64 @@ Rules:
 
 The `resource_type` and `resource_id` fields form a polymorphic reference. They intentionally do not have a conventional foreign key because they can reference different entity tables.
 
-Stage 8.3 uses V12 unchanged. The existing `idx_notifications_recipient_read_created` index from V14 supports recipient-scoped list/filter/count queries; deterministic ordering adds `id` as a stable tie-breaker. Collection pagination is zero-based with a maximum size of 50, finalized as a delegated technical decision in `API_SPECIFICATION.md` §13.1. `NEW_MESSAGE` logical uniqueness is inherited from the approved V19 `(conversation_id, sender_id, idempotency_key)` message constraint: an exact retry does not create a second message or notification. `S8-D08` durable dedupe/V20 and `S8-D09` retention/pruning remain pending owner decisions; no dedupe column, V20 migration, deletion, or automatic pruning is introduced.
+Stage 8.3 originally used V12 unchanged. V21 adds `event_key` and
+`uk_notifications_recipient_event (recipient_id, event_key)`. Event key, not
+notification text, timestamp, resource, read state or recipient display data,
+identifies the logical source event. Uniqueness is scoped per recipient;
+different recipients may receive the same event, and distinct message/event IDs
+remain legitimate repeated activity. `ChatMessageService` uses
+`chat.message:{messageId}`; insertion uses PostgreSQL `ON CONFLICT ... DO
+NOTHING`. Conflict retries neither duplicate rows nor publish a second realtime
+hint. Insertion shares the originating transaction. Historical V1-V20 rows are
+preserved; each receives a unique deterministic `legacy:{notification-id}` key;
+no historical duplicate is discarded. V1-V20 are unchanged.
+
+The existing `idx_notifications_recipient_read_created` index from V14 supports
+recipient read filters and `created_at` ordering. V22 adds
+`idx_notifications_recipient_created_id(recipient_id, created_at DESC, id DESC)`
+for recipient latest-first listing and dashboard ordering; query plans on a
+50,000-row disposable representative set showed avoidable sorting/scans. No
+query, permission, pagination, result ordering or response change accompanies
+the additive index. Deterministic ordering remains `createdAt DESC, id DESC`.
+Collection pagination is zero-based with maximum size 50. `NEW_MESSAGE` source
+uniqueness remains V19 `(conversation_id, sender_id, idempotency_key)`; an exact
+message retry does not create a second message or notification. Chat realtime
+frames are recovery hints, not a second source of truth; at-least-once frames
+remain possible. `S2-08` need not imply API changes.
+
+V3 Stage 2.2 notification retention is implemented. Configuration prefix
+`app.notification-retention`; all keys have environment equivalents.
+
+| Key / environment | Default | Rule |
+|---|---|---|
+| `enabled` / `APP_NOTIFICATION_RETENTION_ENABLED` | `true` | `false` disables scheduled and explicit `runOnce` work; no rows are removed while disabled. Re-enabling makes currently eligible rows available on a later run, bounded per run. |
+| `retention-days` / `APP_NOTIFICATION_RETENTION_DAYS` | `365` | Minimum 1. Read notifications are eligible only after `retention-days` has elapsed since `read_at`. Measured from reading, not creation. |
+| `batch-size` / `APP_NOTIFICATION_RETENTION_BATCH_SIZE` | `500` | Minimum 1. Maximum notifications deleted per independently committed `DELETE` transaction. `FOR UPDATE SKIP LOCKED`, rechecked eligibility and `ORDER BY read_at ASC, id ASC` bound selection. |
+| `max-batches-per-run` / `APP_NOTIFICATION_RETENTION_MAX_BATCHES_PER_RUN` | `10` | Minimum 1. At most `batch-size × max-batches-per-run` rows per scheduled run; remaining eligible rows continue on later runs. |
+| `poll-ms` / `APP_NOTIFICATION_RETENTION_POLL_MS` | `3600000` | Minimum 1000. Fixed delay between runs; scheduling remains registered when disabled and no-ops. |
+| `initial-delay-ms` / `APP_NOTIFICATION_RETENTION_INITIAL_DELAY_MS` | `3600000` | Minimum 0. Delay after process startup; no in-memory retention progress is required. |
+
+Eligibility requires `is_read = true`, non-null `read_at`, and
+`read_at < now - retention-days`. **Unread notifications are retained
+indefinitely.** Read notifications with null `read_at`, unexpired read
+notifications, recently read notifications and all unread rows remain. Read
+versus unread retention differs: only read notifications age out. `created_at`
+alone is insufficient. Pruning touches only `notifications`; it never deletes
+or modifies users, properties, inquiries, conversations, messages, read states,
+favorites, audit logs, image/media records or any other entity. No `CASCADE`
+is invoked. Existing user-deletion cascade on `notifications.recipient_id` is
+not triggered. Concurrent pruners cannot double-claim; concurrent reads and
+unread-count checks see only committed notification removal; recipient isolation
+is unchanged. Repeated runs are safe. Completed batches remain committed if a
+later batch fails; failures are logged by safe exception class, counts and fixed
+operation name, never recipient, content, resource or secrets. Unread-count
+correctness follows because only read rows are removed. Disabled/idle runs leave
+all rows. Restart loses no queue: eligibility is recomputed from PostgreSQL;
+scheduled dispatch resumes after startup initial delay, whether or not earlier
+runs occurred. There is no in-memory retention checkpoint. Event-key
+deduplication memory ends when an old notification itself is pruned; source
+events are not replayed by normal chat retry, which first checks persisted
+message idempotency.
 
 # 13. Audit Logs
 

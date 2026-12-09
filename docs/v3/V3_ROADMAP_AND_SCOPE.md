@@ -98,7 +98,7 @@ No excluded item may be implemented without owner approval and evidence of a mat
 | Stage | Status | Notes |
 |---:|---|---|
 | 1. Project initialization and backend audit | **Approved and closed** | Baseline verified, consolidated V3 docs/audits produced; only a test-environment correction permitted by Stage 1 remediation; no app behavior changes |
-| 2. Backend validation and quality improvements | Stage 2.1 submitted for owner review | Scope and dispositions in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md). Stage 2.2 remains pending. |
+| 2. Backend validation and quality improvements | **Stage 2.1 approved/closed; Stage 2.2 implemented, final verification pending owner review** | Stage 2.1 + Stage 2.2 scope in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md); consolidated evidence in ignored `docs/validation/v3/stage-2/stage-2.2-report.md`. No formal Stage 2 owner approval is claimed. |
 | 3. Authentication and email integration | Not started |  |
 | 4. Map and location infrastructure | Not started |  |
 | 5. New feature development | Not started |  |
@@ -122,7 +122,7 @@ These backlog IDs preserve V2 carryovers and acceptance obligations. Sections 2â
 | V3-02 | Multi-instance and rolling-update coordination are excluded. Prove that only one JVM serves protected traffic during deployment, restart and rollback. |
 | V3-03 | Stage 3 activation, recovery and transactional delivery via Brevo. Verify secret handling, failure behavior and fallback operator procedures. |
 | V3-04 | Provider-independent image storage remains excluded. Verify Cloudinary upload, delivery and deletion on the approved topology. |
-| V3-05 | Notification deduplication (S8-D08) and retention/pruning (S8-D09) remain pending detailed design and acceptance. Verify durable deduplication and scheduled retention when authorized. |
+| V3-05 | V3 Stage 2.2 implements durable per-recipient notification event deduplication (V21) and conservative bounded read-notification retention (V22 adds ordering index; no schema retention change), plus separate expired rate-limit cleanup. Unread notifications are retained indefinitely; read retention defaults to 365 days after `read_at`. Administrative audit retention remains separate. Verify final consolidated Stage 2 evidence; no owner approval is claimed. |
 | V3-06 | Deferred read-only admin audit history, filters, paging, access control, redaction and retention. Preserve append-only audit events. |
 | V3-07 | Rehearse owner-operator recovery, token issuance, credential rotation and secret injection for hosted deployment. |
 | V3-08 | Faculty requirement. Stage 3 Google sign-in and account linking preserve role, status, session and revocation semantics. |

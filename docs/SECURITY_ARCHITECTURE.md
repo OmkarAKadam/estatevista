@@ -2408,7 +2408,7 @@ Passwords are hashed (Section 9.1). They are never encrypted reversibly, never s
 | Conversations | Preserve | Do not delete through property archival or reassignment | Approved (PRD PD-08; Database Design §23.1.D) |
 | Messages | Preserve | Soft deletion only if an approved policy exists; no client delete in MVP | Deferred (SD-17; Database Design §17) |
 | Read states | With the conversation | Delete with the conversation if a future policy permits | Deferred |
-| Notifications | Until read/cleanup | Read-state updates; eventual cleanup policy deferred | Deferred |
+| Notifications | Unread indefinitely; read 365 days after `read_at` by default | Bounded scheduled deletion of eligible read notifications only; disabled with `app.notification-retention.enabled=false`; unread and protected records preserved | Implemented (Database Design §12.1); duration and batching configurable |
 | Audit logs | Append-only | No update/delete endpoint; retention period deferred | Approved append-only (Database Design §13); duration Deferred (SD-51) |
 | Application logs | 30–90 days | Automatic rotation; security events may be retained longer | Deferred (SD-51) |
 | Backups | 7–30 days depending on provider plan | Expire automatically; restore testing | Deferred (SD-51); provider values to verify (SD-46) |
@@ -2423,7 +2423,40 @@ Deletion constraints:
 4. An erasure request that conflicts with another participant's history or audit obligations requires a documented policy. This is **Deferred**; do not improvise it in code.
 5. Audit records remain even if the actor account is later removed; `actor_id` may become null while the record remains (Database Design §13).
 
+#### Operational retention inventory (V3 Stage 2.2)
+
+| Category | Purpose | Existing lifecycle | Current retention | Cleanup necessary? | Proposed retention | Safety considerations | Disposition |
+|---|---|---|---|---|---|---|---|
+| Notifications | In-app event hints and read-state | `notifications` created in source transaction; read/read-all; recipient-scoped list/count; per-recipient event key | Unread indefinite; read 365 days after `read_at` | Yes, bounded read-only-row aging | Configurable `app.notification-retention`; read retention 365 days; unread no automatic deletion; hourly; 500 per batch; 10 batches/run | Only `notifications`; `FOR UPDATE SKIP LOCKED`; cutoff rechecked; recipient/event/content never logged; no cascade; concurrent/restart/idempotency safe | **Implemented** |
+| Application logs | Diagnostics, request correlation, scheduled/security operation outcomes | Console logs; no in-application rotation; secret/content restrictions; safe message/throwable rendering; `requestId` | Retention depends on external console/provider retention; no app deletion | Only operational log-store rotation where available | Use bounded external retention; sensitive-data minimization; access restriction; duration remains operator policy | Never truncate logs from application business transactions; preserve diagnostic evidence; no secret or private-content logging | **No in-app change; external policy documented, duration unresolved** |
+| Expired or consumed account tokens | One-time purpose-scoped account activation | 72-hour expiry; outstanding replacement revocation; used/revoked/expired terminal rows; SHA-256 at rest; replay-safe locking | Terminal/expired rows are not globally pruned; outstanding replacement is revoked; consumed token cannot be reused | Not established safe; preserve pending review | No-change until `awaitingInitialization`, replay, reissue, terminal and legal retention semantics are separately approved | `uk_account_action_tokens_hash`, outstanding uniqueness, `used_at`, `revoked_at`, `expires_at`, revocation checks; removing rows must not reopen replay or break reissue checks | **Preserved; policy requirement remains** |
+| Revoked or expired session records | Server-side authenticated sessions and session attributes | Spring Session JDBC; 30-minute idle; logout invalidation; expiry; framework `cleanUpExpiredSessions`; logout session revocation | Framework scheduled expired cleanup; revoked sessions cannot authenticate; no additional application policy | Framework cleanup already exists | Keep framework scheduling; optional operator tuning `spring.session.jdbc.cleanup-cron`; no parallel cleaner | Never remove active sessions; expired/revoked removal cannot weaken revocation; only session tables through framework | **No-change; existing framework retention** |
+| Rate-limiting records | Abuse prevention and replay-safe attempt counting in `auth_rate_limit_events` | SHA-256 keyed attempts; per-window checks; per-key expired removal; successful-login reset where approved; no raw identity/credential | Per-key expired deletion plus bounded global expired pruning; inactive expired keys reclaimed | Yes, safe because rows outside every active window cannot affect rejection | `app.rate-limit.retention`; `retention-seconds=86400`; `batch-size=1000`; `max-batches-per-run=10`; hourly; `enabled=true`; initial delay 1h; effective retention at least longest active window | Only `auth_rate_limit_events`; ordered `FOR UPDATE SKIP LOCKED`; preserve active counts; disabled/idle no-op; restart recomputes; no weakening rate limits | **Implemented** |
+| Media cleanup and retry records | Durable provider deletion after image metadata removal (`property_image_deletion_outbox`); audit outcomes | `PENDING`, `PROCESSING`, `FAILED`, `DEAD_LETTER`, `COMPLETED`; retry lease/backoff; max attempts; SKIP LOCKED; provider delete idempotent; `COMPLETED`, dead letters retained | COMPLETED and DEAD_LETTER rows are not pruned; pending/failed operational records remain; audit append-only | Not currently safe to infer disposal from retention requirement; completed-row retention unresolved | No-change; retain all pending/processing/failed/dead-letter; separately approve bounded completed retention with replay/asset-uniqueness analysis | `uq_property_image_deletion_outbox_asset`, property FK `RESTRICT`, retry processing, dead-letter recovery, `audit_logs`; never delete pending/failed required work or media cascades | **No-change; policy requirement remains** |
+| Temporary operational artifacts | Disposable verification clusters, test output, logs, caches, generated build output; local `docs/validation` evidence | Ignored generated files; verification script per-run clusters; failure diagnostics retained; no generic application temp cleanup | Local artifacts persist until explicit safe verification housekeeping; repo tracked files unaffected | Stage 2.2 verification cleanup, not runtime app retention | Delete only verified disposable generated artifacts; stop owned processes; preserve failure diagnostics; archive valuable evidence; protect unknown work | Never reset/delete merely because name contains `test`; verify ownership sentinel, process, path, no active runs, no unique evidence; never touch development/production clusters | **Stage 2.2 verification housekeeping; no generic deletion** |
+| Security and administrative audit records | Accountability, security events, administrative/property/inquiry/chat history metadata | `audit_logs` append-only; no physical deletion; correlation; redacted payloads; independent security sink where approved | No scheduled pruning; retention period not approved | No safe cleanup established | Preserve indefinitely; any future retention requires separate approved legal/security policy and verification | Administrator audit-history API remains Stage 5; do not weaken append-only guarantees; no deletion of historical business history | **Preserved; retention period unresolved** |
+| Protected business history | Inquiries, conversations, messages, properties, users, favorites, read states, property history, V2/V3 release evidence | Normal lifecycle uses logical archive/soft handling only where approved; messages not physically removed; conversations retained | No retention-based deletion | No | Preserve unless separately authorized business-history retention policy | No generic table span; no retention worker `CASCADE`; recipient/resource/property restrictions unchanged | **Protected no-change** |
+
 ### 14.9 Logging and monitoring privacy
+
+V3 Stage 2.2 keeps the existing request-scoped `X-Request-Id` correlation ID,
+safe single-token validation, response propagation and `requestId` MDC. Log
+messages cannot inject line, terminal-control or Unicode line separators; thrown
+exception rendering is sanitized; existing key/value redaction remains.
+Unexpected application exceptions, API 5xx errors, access denial, CSRF/origin
+rejection, authentication success/failure, rate-limit rejection, session/security
+events, notification pruning, image cleanup/retry/dead-letter, scheduled
+operation failures and WebSocket scheduled revalidation failures have safe
+operational events. Public responses remain generic. No request/response body,
+password, activation token, session ID, CSRF token, authorization header,
+cookie, private message/inquiry content or unnecessary personal information is
+logged. No extra Actuator endpoint beyond restricted health readiness/liveness
+is exposed; environment, configuration, heap, metrics, logs, internal
+infrastructure and secrets remain unavailable. `/actuator/health` checks
+overall availability; `/actuator/health/readiness` includes database readiness;
+`/actuator/health/liveness` checks process liveness. Health details remain
+hidden. Existing administrative audit records are preserved. Log retention and
+security-event long-term retention are operator policy, not silently claimed.
 
 | Rule | Detail |
 |---|---|
