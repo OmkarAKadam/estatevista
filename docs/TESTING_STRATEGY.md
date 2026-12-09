@@ -48,21 +48,156 @@ Backend tests live under [backend/src/test](../backend/src/test). Coverage inclu
 ### 4.1 Local and developer runs
 
 `backend/scripts/postgres-test-cluster.ps1` provisions a disposable PostgreSQL
-cluster:
+cluster. The installed PostgreSQL service on `5432` is never touched, no
+pre-existing cluster is adopted, and no test-named database is reset/truncated.
 
-- directory `backend/.test-postgres` (Git-ignored);
-- port `55433`, localhost only;
-- `trust` authentication;
-- database `estatevista_test`;
-- actions `verify`, `start`, `stop`, `status`.
+- `start/stop/status`: explicitly created cluster, default `backend/.test-postgres`
+  (Git-ignored); `-ClusterDir`, `-Database`, `-Port`, `-PostgresBin`, and
+  `-MavenCommand` are supported. Defaults are port `55433`, `estatevista_test`,
+  localhost `trust`, not development or production data. A cluster directory
+  must contain this script's disposable ownership sentinel; actual
+  `current_database()` and `current_setting('data_directory')` are checked;
+  database names are restricted to `estatevista_test` / `estatevista_test_*`;
+  protected names are refused. Stop checks ownership before shutdown.
+- `verify`: **fresh per-run** data directory under
+  `backend/.test-postgres-verify/run-<id>`; cluster-specific data and log paths;
+  a fresh `estatevista_test` database; empty `public` schema check; `TEST_DB_URL`,
+  `TEST_DB_USERNAME`, `TEST_DB_PASSWORD`; `mvn -B clean verify
+  -Dspring.test.context.cache.maxSize=8`. An atomic `.verify.lock` rejects
+  overlapping verification runs; stale locks whose PID no longer exists are
+  reclaimed. An explicitly supplied verify cluster directory must not already
+  exist. Unique runs plus rejection of conflicting runs prevent shared
+  connection/log interference. The per-test-context Hikari pool maximum is 5 in
+  `application-test`, cache maximum 8, matching disposable `max_connections=50`.
+- Owned clusters are stopped in `finally`; only clusters created/started through
+  this script are stopped. Failed runs retain cluster data, PostgreSQL logs,
+  diagnostic directory and Maven `target/surefire-reports`, `target/site/jacoco`
+  evidence; no failed run is counted as passed. Successful runs stop PostgreSQL
+  but leave per-run disposable diagnostic data for inspection; cleanup requires
+  explicit verified removal. No reset/delete operation exists in this workflow.
+- Windows PostgreSQL `initdb` runs as Administrator are rejected because
+  PostgreSQL itself refuses elevated initialization. Run verification as a
+  non-administrator; existing non-admin environments need no platform-specific
+  database reset. PostgreSQL tool names do not hard-code `.exe`; Windows
+  `C:\\Program Files\\PostgreSQL` discovery is only a fallback on Windows.
+- Cross-platform PowerShell is used. `mvn`, Java/PostgreSQL paths come from
+  PATH or explicit parameters; generated cluster/log/lock paths are unique per
+  run. Required prerequisites: PostgreSQL 18+ server binaries, Java 21+,
+  Maven 3.9+, PowerShell 5.1+ or PowerShell Core, repository checkout, and a
+  non-elevated user for new cluster initialization. No Docker is required.
+- Failed earlier Maven test contexts caused by contaminated shared state,
+  overlapping suites, shared sibling logs, connection exhaustion, and manual
+  cleanup are addressed by this workflow; do not run a second overlapping suite.
 
-`verify` initialises or starts the cluster, exports `TEST_DB_URL`,
-`TEST_DB_USERNAME`, and `TEST_DB_PASSWORD`, runs `mvn -B clean verify`, and stops
-the cluster even when the build fails. The installed PostgreSQL service on `5432`
-is never touched.
+Manual execution against an explicitly owned empty disposable cluster is
+supported by setting `TEST_DB_URL`, `TEST_DB_USERNAME`, `TEST_DB_PASSWORD`
+and running `mvn -B clean verify`. Never point tests at development/production.
+See [development setup](DEVELOPMENT_SETUP.md).
 
-Manual execution is supported by exporting the same variables and running
-`mvn -B clean verify`. See [development setup](DEVELOPMENT_SETUP.md).
+### 4.4 Reusable direct HTTP verification
+
+Tracked reusable client: `backend/scripts/verify-http.py`. It preserves all 49
+Stage 2.1 cases (required fields, invalid phone/numeric/format/UUID/property,
+malformed JSON, unknown fields, authorization, lifecycle, valid controls,
+CSRF/session, recipient read-state checks where present) and can extend it;
+Stage 2.2 behavior has JUnit and Postman coverage. It uses generated disposable
+accounts/fixtures and generated passwords; no real credentials, cookies,
+session IDs, tokens, hardcoded `C:\` temporary paths, cluster names, ports, or
+fixture-only database identity are required.
+
+Prerequisites: Python 3, `psql`, Java 21+, built backend JAR, disposable owned
+PostgreSQL cluster, empty disposable database; `mvn package -DskipTests` in
+`backend`. **Do not run against development or production.** No data is reset,
+truncated or deleted. Generated results/logs belong under ignored
+`docs/validation`; set `ESTATEVISTA_VERIFICATION_DIR`.
+
+```powershell
+cd backend
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\postgres-test-cluster.ps1 `
+    -Action start -ClusterDir .test-postgres-verify\http `
+    -Database estatevista_test_http -Port 55433
+
+mvn -q package -DskipTests
+
+$env:ESTATEVISTA_DISPOSABLE = '1'
+$env:ESTATEVISTA_TEST_DATABASE = 'estatevista_test_http'
+$env:ESTATEVISTA_PG_HOST = 'localhost'
+$env:ESTATEVISTA_PG_PORT = '55433'
+$env:ESTATEVISTA_PG_USER = 'postgres'
+$env:ESTATEVISTA_PG_PASSWORD = ''       # disposable local cluster only
+$env:ESTATEVISTA_EXPECTED_DATA_DIRECTORY = (Resolve-Path .test-postgres-verify\http).Path
+# Optional: ESTATEVISTA_PSQL, ESTATEVISTA_JAVA, ESTATEVISTA_JAR,
+# ESTATEVISTA_APP_PORT, ESTATEVISTA_ORIGIN, ESTATEVISTA_BASE_URL,
+# ESTATEVISTA_TEST_EMAIL_DOMAIN, ESTATEVISTA_VERIFICATION_DIR.
+$env:ESTATEVISTA_LAUNCH_APP = '1'       # verifies empty schema; applies Flyway
+python ..\backend\scripts\verify-http.py
+
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\postgres-test-cluster.ps1 `
+    -Action stop -ClusterDir .test-postgres-verify\http `
+    -Database estatevista_test_http -Port 55433
+```
+
+Accuracy checks are `subprocess` PostgreSQL `current_database()`,
+`current_setting('data_directory')`, sentinel ownership/magic,
+`clusterDir`, optional `ESTATEVISTA_EXPECTED_DATA_DIRECTORY`, explicit
+`ESTATEVISTA_DISPOSABLE=1`, allowed disposable name, actual empty schema,
+requested vs actual identity. With `ESTATEVISTA_LAUNCH_APP=0`, verification
+runs `run()` against `ESTATEVISTA_BASE_URL` and an already-running disposable
+app; schema need not be empty then, but all other safety checks still apply.
+Nonzero process exit codes reflect failed checks; results are written on normal
+app shutdown in `http-results.txt`. Origin, base URL, CSRF/session configuration,
+credentials and all secrets come from runtime environments, never committed
+fixtures. Results must be distinguished from actual Postman execution.
+
+### 4.5 Reusable Postman verification
+
+Collection:
+`backend/scripts/postman/EstateVista-Stage2-Validation.postman_collection.json`
+(Postman Collection v2.1). It contains valid controls; required fields; invalid
+phone, numeric, enum, nested, malformed JSON; unexpected fields; invalid UUIDs;
+invalid property updates; unauthorized operations; invalid property/inquiry
+lifecycle; notification recipient isolation; unread/filter/read/single/read-all
+read-state; readAt first-write preservation; idempotent repeated reads/read-all;
+recipient-owned vs foreign notifications. It does not contain committed
+passwords, tokens, cookies, session IDs, real personal data, real base URLs or
+fixture credentials. Postman's disposable session cookie jar holds cookies at
+runtime only.
+
+Invocation (Newman verified as a supported runner; installed ephemerally with
+`npx --yes newman` when not on PATH):
+
+```powershell
+npx --yes newman run backend/scripts/postman/EstateVista-Stage2-Validation.postman_collection.json `
+    -e .local-estatevista-postman.environment.json `
+    --reporters cli,json `
+    --reporter-json-export docs/validation/v3/stage-2/postman-results.json
+```
+
+The local environment file is **not committed**. It needs `baseUrl` (including
+`/api/v1`), `origin`, `adminEmail`, `adminPassword`, `agentEmail`,
+`agentPassword`, `buyerEmail`, `buyerPassword`, `otherBuyerEmail`,
+`otherBuyerPassword`, `verificationEmail`, `verificationPassword`, `csrfToken`
+(overwritten by session scripts), `propertyId`, `categoryId`, `subtypeId`,
+`agentUserId`, `notificationId`, `otherNotificationId`, `conversationId`, and
+`inquiryId`. Seed only disposable fixtures matching those IDs/recipient and
+resource relationships; `notificationId` belongs to the logged-in notification
+recipient, `otherNotificationId` belongs to another recipient, property is
+appropriately assigned/owned, inquiry is assigned, conversation/control fixture
+is appropriate. `origin` must match backend CORS allowed origins. `baseUrl` is
+not claimed to be production. `Valid control - registration` uses generated
+disposable verification identity.
+
+Folder smoke test needs no business fixtures:
+```powershell
+npx --no-install newman run backend/scripts/postman/EstateVista-Stage2-Validation.postman_collection.json `
+    --folder "Session controls" --reporters cli `
+    --env-var "baseUrl=http://127.0.0.1:8080/api/v1" `
+    --env-var "origin=http://localhost:5500"
+```
+Full collection requires seeded fixtures above. A generated collection or an
+imported collection is not executed verification. Actual Newman execution
+results are reported separately; when no supported runner/fixtures are
+available, equivalent direct HTTP evidence is not mislabeled as Postman.
 
 ### 4.2 Why not Testcontainers
 

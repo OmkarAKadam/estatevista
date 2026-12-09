@@ -1,5 +1,6 @@
 # Build output
 target/
+__pycache__/
 
 # Local environment and secrets
 .env
@@ -25,3 +26,4 @@ Thumbs.db
 
 # Throwaway PostgreSQL cluster used by scripts/postgres-test-cluster.ps1
 .test-postgres/
+.test-postgres-verify/
