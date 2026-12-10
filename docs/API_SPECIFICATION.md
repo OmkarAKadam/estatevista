@@ -277,7 +277,7 @@ The body intentionally has no `data`, `token`, or `headerName` field. Clients mu
 | PATCH | `/users/me` | Authenticated | Update own profile |
 | PATCH | `/users/me/password` | Authenticated | Change password |
 
-Users must not be able to change their own role or account status through profile updates.
+Both profile responses include the account's role, account status and a boolean `emailVerified` derived from the stored email verification timestamp. Profile updates cannot change these fields.
 
 ## 4.2 Administrative User Management
 

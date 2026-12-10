@@ -20,7 +20,7 @@ The authenticated profile can initiate an explicit link after current-password c
 
 ## V3 Stage 3.2 email and account lifecycle
 
-Buyer and privileged account workflows issue purpose-scoped tokens in the same PostgreSQL transaction as the account change. After commit, a bounded process-local executor sends mail using a centralized Brevo client and shared HTML and plain-text layouts. Token digests and sanitized events are durable. Mail bodies and raw codes are kept out of application persistence. Pending accounts use resend or reissue when the process or provider cannot complete delivery. Contact submissions wait for the provider response so the UI can distinguish acceptance from uncertainty.
+Buyer and privileged account workflows issue purpose-scoped tokens in the same PostgreSQL transaction as the account change. After commit, a bounded process-local executor sends mail using a centralized Brevo client. All six transactional messages, including Contact, share an inline-styled Verdant Atelier HTML layout and include a plain-text alternative. Account action messages display the one-time code and expiry separately from the action button. Token digests and sanitized events are durable. Mail bodies and raw codes are kept out of application persistence. Pending accounts use resend or reissue when the process or provider cannot complete delivery. Contact submissions wait for the provider response so the UI can distinguish acceptance from uncertainty.
 
 # 1. Introduction
 
