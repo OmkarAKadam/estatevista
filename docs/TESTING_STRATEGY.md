@@ -1,5 +1,7 @@
 # EstateVista Testing Strategy
 
+V3 Stage 3.1 adds full PostgreSQL-backed Google-on and Google-off application checks and a misconfigured-startup case. The HTTP integration suite uses a local issuer with signed ID tokens and a controlled authorization-code exchange. It exercises Spring Security's OIDC checks and the real JDBC session, identity and audit paths. It also covers link expiry, cross-session and cross-account rejection, replay, session and CSRF rotation, rate limiting, and role and status enforcement. PostgreSQL tests cover registration and linking races, a populated V22-to-V23 upgrade and V23 constraints. The Node regression covers feature visibility and link start, retry and redirect handling. Live Google verification is tracked separately in the local Stage 3.1 report.
+
 Use the disposable PostgreSQL cluster for full backend verification and Node for the frontend. The original V3 Stage 1 backend run had one failure. The clean-cluster rerun passed all 733, with 87.57% line and 69.39% branch coverage, and frontend regression passed all 80 tests. See the [Stage 1 disposition](v3/V3_ROADMAP_AND_SCOPE.md#stage-1-disposition) and [V2 release record](../ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) for the distinct verification records.
 
 ## 1. Principles

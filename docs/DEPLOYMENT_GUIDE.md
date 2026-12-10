@@ -8,6 +8,26 @@
 
 ---
 
+## V3 Stage 3.1 Google configuration
+
+Google sign-in is optional. The runtime reads the following environment variables.
+
+| Variable | Value |
+|---|---|
+| `GOOGLE_AUTH_ENABLED` | Defaults to `false`. Set `true` when Google sign-in is configured. |
+| `GOOGLE_CLIENT_ID` | Required when enabled. Use the Google OAuth web-application client ID. |
+| `GOOGLE_CLIENT_SECRET` | Required when enabled. Supply it through the process environment or deployment secret settings. |
+| `GOOGLE_PUBLIC_BASE_URL` | Set the exact public origin for the packaged application, without a trailing slash, path, credentials, query or fragment. HTTPS is required outside loopback. When blank, the request origin must match an explicit `APP_CORS_ALLOWED_ORIGINS` entry and pass the same scheme and origin validation. |
+
+In Google Cloud Console, configure the Google Auth Platform branding and audience, add authorized test users if the app is in testing, and create an OAuth **Web application** client. Under **Authorized redirect URIs**, enter the full callback for each environment. The client requests `openid email profile`. [Google's web application OAuth guide](https://developers.google.com/identity/protocols/oauth2/web-server)
+
+| Environment | Base URL and authorized callback |
+|---|---|
+| Local packaged app | Set `GOOGLE_PUBLIC_BASE_URL=http://localhost:8080` and register `http://localhost:8080/login/oauth2/code/google`. Use `localhost` when opening the app. |
+| Render blueprint hostname | If Render assigns `https://estatevista-api.onrender.com`, set that origin and register `https://estatevista-api.onrender.com/login/oauth2/code/google`. Use the actual assigned HTTPS hostname if it differs. The repository records no deployed production hostname. |
+
+Set both the CORS and WebSocket origins to the application's public origin for the single-origin deployment. Use an explicit base URL behind a proxy and keep the production cookie Secure, HttpOnly and SameSite=Lax. A disabled instance starts without Google credentials. Startup fails with a sanitized configuration error when Google is enabled with invalid settings. Setting `GOOGLE_AUTH_ENABLED=false` takes effect after restart. Google-only buyers then need Google sign-in restored before they can authenticate.
+
 ## 1. Approved architecture
 
 The owner approved the following Stage 9.3 infrastructure direction for the

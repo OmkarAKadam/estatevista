@@ -10,6 +10,17 @@
 
 ---
 
+## V3 Stage 3.1 Google authentication endpoints
+
+| Method and path | Contract |
+|---|---|
+| `GET /api/v1/auth/oauth/google/status` | Public, no-store JSON with boolean `enabled`, `linked` and `linkEligible`. The account-specific fields are false for anonymous callers and when Google is disabled. |
+| `POST /api/v1/auth/oauth/google/link/start` | Requires an authenticated active BUYER, accepted origin and CSRF token, and JSON `{"currentPassword":"…"}`. Returns no-store JSON with `redirectUrl` set to `/oauth2/authorization/google?link`. |
+| `GET /oauth2/authorization/google` | Browser navigation for Google sign-in or registration. The `link` parameter selects an unexpired intent from an authorized link start. |
+| `GET /login/oauth2/code/google` | Google OIDC callback. Exchanges the code server-side and redirects to fixed login or profile destinations. Successful sign-in, registration and linking issue a fresh EstateVista session cookie. |
+
+Link start uses `401` for missing authentication, `403` for failed origin/CSRF or an ineligible role, `404` when disabled, `409` for conflicts or an unsupported account state, `422` for incorrect or missing password confirmation, and `429` with `Retry-After` when throttled. Callback throttling also returns `429` with `Retry-After`. Other callback failures use fixed outcome markers. Google unlinking has no endpoint.
+
 # 1. Purpose
 
 This document defines the API contract between the EstateVista frontend and backend.

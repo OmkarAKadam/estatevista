@@ -15,6 +15,8 @@ Use a dedicated local catalog for development and rehearsals. Run database-backe
 
 The local demonstration runs without Docker. Hosted deployment and Linux runtime verification are tracked in the [deployment guide](DEPLOYMENT_GUIDE.md).
 
+For local Google sign-in, use the packaged frontend at `http://localhost:8080` and include that origin in the local CORS and WebSocket configuration. Follow the [Google client and callback setup](DEPLOYMENT_GUIDE.md#v3-stage-31-google-configuration).
+
 ---
 
 ## 2. Database preparation
@@ -28,7 +30,7 @@ psql -U postgres -c "create database estatevista_demo;"
 ```
 
 The application owns the schema through Flyway. Start the backend once so
-migrations V1–V20 run, then stop it before seeding (the seeder validates the
+migrations V1–V23 run, then stop it before seeding (the seeder validates the
 schema but never migrates it):
 
 ```powershell
@@ -159,6 +161,21 @@ not load `.env` automatically** in this project; either export the variables or
 configure them in your IDE run configuration.
 
 `backend/.env` is ignored by Git. Never commit real credentials.
+
+To load only the Google settings from `backend/.env` in PowerShell, run this
+from the repository root before starting the application in the same shell.
+Use plain `KEY=value` entries for these settings.
+
+```powershell
+$googleKeys = 'GOOGLE_AUTH_ENABLED', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_PUBLIC_BASE_URL'
+foreach ($googleLine in Get-Content -LiteralPath 'backend/.env') {
+    if ($googleLine -match '^\s*([A-Z_]+)\s*=(.*)$' -and $Matches[1] -cin $googleKeys) {
+        [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim(), 'Process')
+    }
+}
+```
+
+Run Maven regression in a separate shell without the live Google variables.
 
 | Variable | Purpose | Local default / example |
 | --- | --- | --- |

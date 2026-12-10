@@ -99,7 +99,7 @@ No excluded item may be implemented without owner approval and evidence of a mat
 |---:|---|---|
 | 1. Project initialization and backend audit | **Approved and closed** | Baseline verified, consolidated V3 docs/audits produced; only a test-environment correction permitted by Stage 1 remediation; no app behavior changes |
 | 2. Backend validation and quality improvements | **Stage 2.1 approved/closed; Stage 2.2 implemented, final verification pending owner review** | Stage 2.1 + Stage 2.2 scope in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md); consolidated evidence in ignored `docs/validation/v3/stage-2/stage-2.2-report.md`. No formal Stage 2 owner approval is claimed. |
-| 3. Authentication and email integration | Not started |  |
+| 3. Authentication and email integration | Stage 3.1 implemented, awaiting owner review | Google OIDC and explicit buyer linking. Evidence is in ignored `docs/validation/v3/stage-3/stage-3.1-report.md`. Stage 3.2 remains pending. |
 | 4. Map and location infrastructure | Not started |  |
 | 5. New feature development | Not started |  |
 | 6. Frontend design foundation | Not started |  |

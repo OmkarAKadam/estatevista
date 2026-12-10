@@ -22,6 +22,14 @@
 >
 > **Audit scope:** V2 implements append-only audit writes and the bounded administrator `recentActivity` summary returned by `GET /api/v1/dashboard/admin`. The standalone, paginated `GET /admin/audit-logs` read-only history endpoint is **deferred to V3** and is not implemented. References to that endpoint in this document describe the approved control design held for V3, not a V2 capability. See `docs/v3/V3_ROADMAP_AND_SCOPE.md`.
 
+## V3 Stage 3.1 Google authentication
+
+- Google defaults to disabled. Spring Security manages authorization-code exchange with PKCE, session-bound state, OIDC nonce, signature, issuer, audience and expiry validation. The application requires a valid subject and verified email. Provider tokens and raw claims are excluded from local authentication and audit records. The identity table keeps the subject and bounded identity metadata.
+- Google sign-in and linking require an active BUYER. An existing subject authenticates the linked account when its provider email changes. An unlinked subject with a matching local email is rejected. Registration creates an active, email-verified BUYER with no local password or phone and requires valid first and last names from Google.
+- `POST /api/v1/auth/oauth/google/link/start` requires a local session, accepted origin, CSRF token and current password. The intent binds the account, lifecycle revision and session identifier to the authorization request for at most ten minutes. Spring consumes the matching request on callback. The callback verifies the local account and lifecycle again. A rejected, expired or cancelled flow preserves a still-valid original session. A successful callback replaces the previous JDBC session, rotates CSRF and revokes sockets attached to replaced or evicted sessions. PostgreSQL uniqueness and transactional session replacement guard competing writes.
+- The JDBC login rate policy counts Google callbacks by client address before token exchange and link starts by account before password verification. Defaults are ten attempts in 900 seconds per bucket. Throttling returns `429` and `Retry-After`. Google audit actions record registration, sign-in, link initiation, linking, rejection and callback throttling without provider tokens, passwords, callback parameters or claims. Callbacks use fixed local destinations, `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+- Password sign-in uses the existing dummy-hash path for accounts without a password and rejects the attempt. Google unlinking is unsupported. Password establishment for Google-only accounts and broader email and recovery workflows belong to Stage 3.2.
+
 ### 1.1 Related documents
 
 | Document | Role in this architecture |

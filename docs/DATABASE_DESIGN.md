@@ -9,6 +9,12 @@
 
 ---
 
+## V3 Stage 3.1 external identities
+
+Flyway V23 adds `user_external_identities`. Each row has a UUID primary key, `user_id` referencing `users.id` with cascade deletion, a provider constrained to `GOOGLE`, a provider subject, provider email and verification flag, and creation and last-authentication timestamps. The unique keys are `(provider, provider_subject)` and `(user_id, provider)`. V23 adds indexes for user and normalized provider email. Local email uniqueness still belongs to `users`. Identity matching uses only provider and subject.
+
+V23 allows `users.password_hash` to be NULL for Google-only buyers and preserves existing hashes and user rows. The Google workflow stores identity metadata without access, refresh or ID tokens.
+
 # 1. Purpose
 
 This document defines the proposed relational database structure for EstateVista V2.

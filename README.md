@@ -39,6 +39,8 @@ EstateVista/
 
 Follow [Development setup](docs/DEVELOPMENT_SETUP.md) to migrate a dedicated PostgreSQL catalog and start the packaged application at `http://localhost:8080/`. Use the [data-seeding guide](docs/DATA_SEEDING_GUIDE.md) to add demonstration data.
 
+See the [Google Sign-In setup](docs/DEPLOYMENT_GUIDE.md#v3-stage-31-google-configuration) to enable optional Google authentication and register the exact OAuth callback.
+
 ## Verification
 
 ```powershell

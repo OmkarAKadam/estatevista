@@ -368,9 +368,13 @@ cross-stage relevance noted.)
   owner-approved later stages (`V3-05`, `V3-06`, `V3-15`, roadmap Stage 9).
 - New features (Stage 5); frontend redesign (Stages 6–8); production
   deployment (Stage 10).
-- Google Sign-In, Email, Maps, comparison, recently viewed, visit scheduling,
-  EMI, sharing, public agent profiles, recommendations, moderation, gallery —
-  all post-Stage-2 approved scope; none started.
+- Google Sign-In, email, maps, comparison, recently viewed, visit scheduling,
+  EMI, sharing, public agent profiles, recommendations, moderation and gallery
+  remain outside Stage 2.
+
+### Stage 3.1 update for F-01
+
+V23 identity storage, optional Google OIDC and explicit buyer linking are implemented in Stage 3.1 and awaiting owner review. Live Google authentication requires an authorized Google OAuth client and test account. Password establishment for Google-only buyers and broader recovery remain in Stage 3.2. See the [V3 roadmap](V3_ROADMAP_AND_SCOPE.md#7-progress) and the [deployment configuration](../DEPLOYMENT_GUIDE.md#v3-stage-31-google-configuration).
 
 ## 5. Duplicate-consolidation note
 

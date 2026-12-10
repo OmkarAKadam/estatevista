@@ -12,6 +12,12 @@
 
 ---
 
+## V3 Stage 3.1 Google authentication
+
+The packaged login and registration pages discover Google availability from the backend and start a top-level same-origin navigation. Spring Security exchanges the authorization code and validates the OpenID Connect identity. The authentication module resolves the Google subject to a local buyer or registers an eligible new buyer. The existing JDBC session issuer grants a fresh EstateVista session and CSRF token. REST and WebSocket authorization use local account state and the session lifecycle revision.
+
+The authenticated profile can initiate an explicit link after current-password confirmation. Linking preserves the local account and replaces its session. Identity writes and successful callback auditing commit with session issuance. See the [security architecture](SECURITY_ARCHITECTURE.md#v3-stage-31-google-authentication) and [deployment guide](DEPLOYMENT_GUIDE.md#v3-stage-31-google-configuration).
+
 # 1. Introduction
 
 ## 1.1 Purpose
