@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account email | EstateVista</title>
+  <link rel="icon" href="/assets/images/brand/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/theme.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/auth.css">
+</head>
+<body>
+  <a class="ev-skip-link" href="#main">Skip to main content</a>
+  <header class="site-header app-header" data-site-header></header>
+  <main id="main" class="auth-page">
+    <div class="container ev-container">
+      <section class="auth-card" aria-labelledby="email-heading">
+        <h1 id="email-heading" class="auth-card__title">Reset your password</h1>
+        <p>Enter your buyer account email, including the verified address you use with Google.</p>
+        <form id="accountEmailForm" class="auth-form" method="post">
+          <label for="accountEmail" class="form-label">Email address</label>
+          <input id="accountEmail" class="form-control" type="email" name="email" maxlength="254" autocomplete="email" required>
+          <button class="btn btn-primary" type="submit" disabled>Request email</button>
+        </form>
+        <p id="accountEmailStatus" role="status" aria-live="polite" tabindex="-1"></p>
+        <a href="/login.html">Back to sign in</a>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/assets/js/auth/auth-init.js"></script>
+  <script type="module" src="/assets/js/auth/account-email.js"></script>
+</body>
+</html>

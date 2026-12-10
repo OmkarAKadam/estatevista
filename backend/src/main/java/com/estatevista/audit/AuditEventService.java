@@ -394,6 +394,19 @@ public class AuditEventService {
                 "{\"outcome\":\"SUCCESS\"}");
     }
 
+    public void recordAccountEmailQueuedInTransaction(UUID userId) {
+        writeInCurrentTransaction("ACCOUNT_EMAIL_REQUESTED", "USER", userId, userId, null);
+    }
+
+    public void recordAccountEmailOutcome(UUID userId, com.estatevista.email.BrevoEmailClient.Outcome outcome) {
+        write("ACCOUNT_EMAIL_" + outcome.name(), "USER", userId, null, null, null);
+    }
+
+    public void recordBuyerPasswordUpdatedInTransaction(UUID userId, boolean established) {
+        writeInCurrentTransaction(established ? "BUYER_PASSWORD_ESTABLISHED" : "BUYER_PASSWORD_RECOVERED",
+                "USER", userId, userId, null);
+    }
+
     /** Records a successful purpose-scoped account activation. */
     public void recordAccountActivatedInTransaction(UUID targetId) {
         String before = "{\"outcome\":\"SUCCESS\",\"status\":\"INACTIVE\"}";

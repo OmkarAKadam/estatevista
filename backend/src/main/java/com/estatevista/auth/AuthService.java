@@ -31,9 +31,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Buyer self-registration (SECURITY_ARCHITECTURE.md §8.8.1).
  *
- * <p>Registration is the only public account-creation path. The role is always
- * {@code BUYER} and the initial status is always {@code ACTIVE}; neither value
- * is derived from the request. No session is created and the response never
+ * <p>Traditional registration always creates a {@code BUYER}. With email
+ * enabled, the buyer starts inactive until email verification. Local fallback
+ * registration starts active. Neither role nor status comes from the request.
+ * No session is created and the response never
  * contains the password or its hash.</p>
  */
 @Service
@@ -47,27 +48,35 @@ public class AuthService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final CredentialVerificationService credentialVerificationService;
+    private final BuyerEmailLifecycle emailLifecycle;
 
     public AuthService(
             UserRepository userRepository,
             RoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
-            CredentialVerificationService credentialVerificationService) {
+            CredentialVerificationService credentialVerificationService,
+            BuyerEmailLifecycle emailLifecycle) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
         this.credentialVerificationService = credentialVerificationService;
+        this.emailLifecycle = emailLifecycle;
     }
 
     @Transactional
     public RegisteredUserResponse register(RegisterRequest request) {
+        boolean activationRequired = registrationRequiresActivation();
         String email = normalizeEmail(request.getEmail());
+        if (activationRequired && !com.estatevista.email.BrevoProperties.validAddress(email)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Enter an email address that can receive activation.");
+        }
         String firstName = request.getFirstName().trim();
         String lastName = request.getLastName().trim();
         String phone = PhoneNumberPolicy.normalize(request.getPhone());
 
         PasswordPolicy.rejectBreachedPassword(request.getPassword());
         PasswordPolicy.rejectContextWords(request.getPassword(), email, firstName, lastName);
+        String encoded = activationRequired ? passwordEncoder.encode(request.getPassword()) : null;
 
         // Fast, friendly conflict response. The functional unique index remains
         // the authoritative guard for concurrent registrations.
@@ -85,8 +94,8 @@ public class AuthService {
         user.setLastName(lastName);
         user.setEmail(email);
         user.setPhone(phone);
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        user.setAccountStatus(AccountStatus.ACTIVE);
+        user.setPasswordHash(activationRequired ? encoded : passwordEncoder.encode(request.getPassword()));
+        user.setAccountStatus(activationRequired ? AccountStatus.INACTIVE : AccountStatus.ACTIVE);
 
         try {
             userRepository.saveAndFlush(user);
@@ -97,6 +106,7 @@ public class AuthService {
             throw emailConflict();
         }
 
+        if (activationRequired) emailLifecycle.sendInitialActivation(user);
         log.info("Registered buyer account id={}", user.getId());
         return new RegisteredUserResponse(
                 user.getId(),
@@ -105,6 +115,10 @@ public class AuthService {
                 user.getEmail(),
                 buyerRole.getName(),
                 user.getAccountStatus().name());
+    }
+
+    public boolean registrationRequiresActivation() {
+        return emailLifecycle.activationRequired();
     }
 
     @Transactional

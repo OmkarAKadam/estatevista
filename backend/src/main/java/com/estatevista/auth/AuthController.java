@@ -109,8 +109,19 @@ public class AuthController {
             @Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
         UnknownFieldGuard.reject(request.unknownFields());
         rateLimitService.acquire(RateLimitService.SCOPE_REGISTRATION, httpRequest.getRemoteAddr());
-        RegisteredUserResponse registered = authService.register(request);
-        auditEventService.recordRegistration(registered.id());
+        boolean requiresActivation = authService.registrationRequiresActivation();
+        RegisteredUserResponse registered;
+        try {
+            registered = authService.register(request);
+            auditEventService.recordRegistration(registered.id());
+        } catch (ApiException exception) {
+            if (!requiresActivation || exception.getErrorCode() != ErrorCode.CONFLICT) throw exception;
+            registered = null;
+        }
+        if (requiresActivation) {
+            return ResponseEntity.accepted().cacheControl(CacheControl.noStore())
+                    .body(ApiResponse.success("If registration is available for this address, check your inbox for activation.", null));
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success("Account registered successfully", registered));

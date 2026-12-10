@@ -167,7 +167,7 @@ function registrationErrorMessage(error) {
   }
 }
 
-function showSuccess() {
+function showSuccess(result) {
   passwordInput.value = "";
   confirmPasswordInput.value = "";
   hideAlert(alertElement);
@@ -176,6 +176,13 @@ function showSuccess() {
     form.hidden = true;
   }
   if (successPanel) {
+    if (result?.pendingActivation) {
+      successPanel.querySelector("h2").textContent = "Check your inbox";
+      successPanel.querySelector("p").textContent =
+        "If registration is available for this address, you will receive an activation link.";
+      if (loginLink) loginLink.hidden = true;
+      document.getElementById("registerResendLink").hidden = false;
+    }
     successPanel.hidden = false;
     successPanel.focus();
   }
@@ -200,7 +207,7 @@ async function handleSubmit(event) {
   setFormBusy(form, submitButton, true, "Creating account…");
 
   try {
-    await register({
+    const result = await register({
       firstName: firstNameInput.value.trim(),
       lastName: lastNameInput.value.trim(),
       email: emailInput.value.trim(),
@@ -208,7 +215,7 @@ async function handleSubmit(event) {
       phone: phoneInput.value.trim()
     });
 
-    showSuccess();
+    showSuccess(result);
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
       setFieldError(

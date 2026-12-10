@@ -31,6 +31,12 @@ public interface AccountActionTokenRepository
             """)
     Optional<AccountActionToken> findByTokenHashForUpdate(@Param("tokenHash") String tokenHash);
 
+    @Query("select t.user.id from AccountActionToken t where t.tokenHash = :hash and t.purpose = :purpose")
+    Optional<java.util.UUID> findTarget(@Param("hash") String hash, @Param("purpose") AccountActionPurpose purpose);
+
+    boolean existsByUserIdAndPurposeAndCreatedAtAfter(java.util.UUID userId, AccountActionPurpose purpose,
+            java.time.Instant cutoff);
+
     boolean existsByUserIdAndPurposeAndUsedAtIsNotNull(java.util.UUID userId, AccountActionPurpose purpose);
 
     boolean existsByUserIdAndPurpose(java.util.UUID userId, AccountActionPurpose purpose);

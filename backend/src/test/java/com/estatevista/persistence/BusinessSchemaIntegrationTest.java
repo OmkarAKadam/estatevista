@@ -224,8 +224,8 @@ class BusinessSchemaIntegrationTest {
 
         assertThat(versions).containsExactly(
                 "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
-                "16", "17", "18", "19", "20", "21", "22", "23");
-        assertThat(successes).hasSize(23).containsOnly(true);
+                "16", "17", "18", "19", "20", "21", "22", "23", "24");
+        assertThat(successes).hasSize(24).containsOnly(true);
     }
 
     @Test

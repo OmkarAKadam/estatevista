@@ -206,6 +206,19 @@ def run():
     agent, agent_csrf = sign_in("agent")
     activation = client()
     _, headers, _ = request(activation, "GET", "/api/v1/auth/csrf")
+    email_csrf = headers["X-CSRF-TOKEN"]
+    for action in ("activation/resend", "recovery/request"):
+        verify(activation, "POST", f"/api/v1/auth/{action}", "Email feature disabled", 503,
+               "SERVICE_UNAVAILABLE", body={"email": email("buyer")}, csrf=email_csrf)
+    verify(activation, "POST", "/api/v1/auth/activation/confirm", "Invalid buyer activation code", 400,
+           "VALIDATION_ERROR", body={"token": "invalid"}, csrf=email_csrf)
+    verify(activation, "POST", "/api/v1/auth/recovery/complete", "Unknown recovery code", 400,
+           "BAD_REQUEST", body={"token": "a" * 43, "newPassword": PASSWORD}, csrf=email_csrf)
+    contact = {"name": "Stage Verification", "email": email("buyer"), "subject": "general",
+               "message": "Disposable verification of the Contact endpoint."}
+    verify(activation, "POST", "/api/v1/contact", "Contact requires CSRF", 403, "FORBIDDEN", body=contact)
+    verify(activation, "POST", "/api/v1/contact", "Contact feature disabled", 503, "SERVICE_UNAVAILABLE",
+           body=contact, csrf=email_csrf)
     verify(activation, "POST", "/api/v1/auth/reset-password", "Whitespace-only activation password", 400,
            "VALIDATION_ERROR", field="newPassword", csrf=headers["X-CSRF-TOKEN"],
            body={"token": "unused-fixture-token", "newPassword": " " * 12},
@@ -406,7 +419,8 @@ if __name__ == "__main__":
         env = {**os.environ, "TEST_DB_URL": jdbc_url, "DB_URL": jdbc_url,
                "TEST_DB_USERNAME": PG_USER, "TEST_DB_PASSWORD": PG_PASSWORD,
                "DB_USERNAME": PG_USER, "DB_PASSWORD": PG_PASSWORD,
-               "APP_RATE_LIMIT_ENABLED": "false", "PGPASSWORD": PG_PASSWORD}
+               "APP_RATE_LIMIT_ENABLED": "false", "PGPASSWORD": PG_PASSWORD,
+               "BREVO_ENABLED": "false", "GOOGLE_AUTH_ENABLED": "false"}
         app_log_path = VERIFICATION_DIR / "http-app.log"
         app_log_path.parent.mkdir(parents=True, exist_ok=True)
         with app_log_path.open("wb") as log:

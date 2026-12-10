@@ -21,7 +21,7 @@
       <div class="container ev-container">
         <p class="ev-eyebrow">Get in touch</p>
         <h1 class="contact-hero__title">Tell us what you are looking for.</h1>
-        <p class="ev-lede">Ask about a listing, request a viewing or tell us what would make a property page more useful. The form below is a working demonstration of client-side validation, not a live enquiry channel.</p>
+        <p class="ev-lede">Use the form below to contact the EstateVista team. To reach a listing agent, sign in and use the inquiry action on the property page.</p>
         <p class="contact-hero__notice">EstateVista is fictional. The address, email address and phone number on this page are invented for this demonstration and do not belong to a real company.</p>
       </div>
     </section>
@@ -58,7 +58,7 @@
               </div>
             </dl>
 
-            <p class="contact-info__note">This contact form is a local demonstration: no message is stored, forwarded or delivered. EstateVista uses no external form service; property inquiries are handled through the signed-in application.</p>
+            <p class="contact-info__note">Messages submitted through the form are sent to the EstateVista contact inbox.</p>
           </aside>
 
           <div class="contact-form-panel">
@@ -66,7 +66,7 @@
             <p class="contact-form-panel__intro">All fields are required. Your entries stay in this browser tab and are checked locally when you submit. Nothing is sent or saved.</p>
 
             <noscript>
-              <p class="contact-form__alert" role="alert">This demonstration form needs JavaScript to validate and reset locally. Without JavaScript, no confirmation message will appear and nothing is sent.</p>
+              <p class="contact-form__alert" role="alert">Enable JavaScript to send a message using this form.</p>
             </noscript>
 
             <form class="contact-form" id="contactForm" novalidate>
@@ -115,7 +115,7 @@
 
               <div class="contact-form__actions">
                 <button class="btn btn-primary" type="submit" id="contactSubmit">Send message</button>
-                <p class="contact-form__hint">Demonstration only. The button validates the form; it does not send anything.</p>
+                <p class="contact-form__hint">Replies go to the email address you enter.</p>
               </div>
 
               <div class="contact-status" id="formStatus" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -178,7 +178,7 @@
   </footer>
 
   <script src="assets/js/main.js" defer></script>
-  <script src="assets/js/contact.js" defer></script>
+  <script type="module" src="assets/js/contact.js"></script>
   <script type="module" src="assets/js/favorites/favorites-bridge.js"></script>
   <script type="module" src="assets/js/auth/auth-init.js"></script>
 </body>

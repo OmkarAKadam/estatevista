@@ -43,14 +43,19 @@ public class AccountActionTokenService {
      */
     @Transactional
     public IssuedToken issueActivation(User target, User issuedBy) {
+        return issue(target, issuedBy, AccountActionPurpose.ACCOUNT_ACTIVATION, ACTIVATION_TTL);
+    }
+
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public IssuedToken issue(User target, User issuedBy, AccountActionPurpose purpose, Duration ttl) {
         byte[] raw = new byte[TOKEN_BYTES];
         RANDOM.nextBytes(raw);
         String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
-        Instant expiresAt = Instant.now().plus(ACTIVATION_TTL);
+        Instant expiresAt = Instant.now().plus(ttl);
 
         AccountActionToken token = new AccountActionToken();
         token.setUser(target);
-        token.setPurpose(AccountActionPurpose.ACCOUNT_ACTIVATION);
+        token.setPurpose(purpose);
         token.setTokenHash(hash(rawToken));
         token.setIssuedBy(issuedBy);
         token.setExpiresAt(expiresAt);

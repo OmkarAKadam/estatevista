@@ -69,6 +69,10 @@ import com.estatevista.user.UserService;
 })
 class SecurityFilterChainTest {
     @MockitoBean
+    private com.estatevista.email.TransactionalEmailService email;
+    @MockitoBean
+    private com.estatevista.auth.BuyerEmailLifecycle buyerEmailLifecycle;
+    @MockitoBean
     private com.estatevista.auth.oauth.GoogleOAuthAccountService googleAccounts;
 
     @Autowired

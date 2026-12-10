@@ -36,7 +36,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             select count(*) from audit_logs
             where entity_type = 'USER' and entity_id = :userId
               and action in ('ACCOUNT_STATUS_CHANGED', 'ACCOUNT_ROLE_CHANGED',
-                             'ACCOUNT_OWNER_CHANGED', 'OPERATOR_OWNER_GRANT')
+                             'ACCOUNT_OWNER_CHANGED', 'OPERATOR_OWNER_GRANT',
+                             'BUYER_PASSWORD_ESTABLISHED', 'BUYER_PASSWORD_RECOVERED')
             """, nativeQuery = true)
     long accountLifecycleRevision(@Param("userId") UUID userId);
 

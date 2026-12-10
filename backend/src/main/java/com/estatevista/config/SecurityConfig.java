@@ -168,6 +168,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(registrationPost).permitAll()
                         .requestMatchers(activationPost).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/activation/resend",
+                                "/api/v1/auth/activation/confirm", "/api/v1/auth/recovery/request",
+                                "/api/v1/auth/recovery/complete", "/api/v1/contact").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/oauth/google/status").permitAll()
@@ -314,6 +317,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/",
                                 "/index.html",
                                 "/about.html",
+                                "/account-email.html",
                                 "/activate.html",
                                 "/contact.html",
                                 "/favorites.html",

@@ -1,9 +1,4 @@
-/**
- * EstateVista — contact form behaviour (Stage 4).
- *
- * Client-side validation only. No fetch, no form action, no storage: a valid
- * submission shows a demonstration notice, resets the form and stops there.
- */
+import { apiRequest } from "./core/api.js";
 (function () {
   "use strict";
 
@@ -197,7 +192,7 @@
     });
   });
 
-  form.addEventListener("submit", function (event) {
+  form.addEventListener("submit", async function (event) {
     event.preventDefault();
 
     if (isSubmitting) {
@@ -220,18 +215,30 @@
     if (submit) {
       submit.disabled = true;
       submit.setAttribute("aria-disabled", "true");
-      submit.textContent = "Validating\u2026";
+      submit.textContent = "Sending…";
     }
 
-    // A short, local delay prevents duplicate submissions without pretending
-    // that a network request is taking place.
-    window.setTimeout(function () {
+    try {
+      const body = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.input.value.trim()]));
+      await apiRequest("/contact", { method: "POST", body: JSON.stringify(body) });
       form.reset();
-
       Object.keys(fields).forEach(function (key) {
         clearError(fields[key]);
       });
-
+      if (status) status.textContent = "Your message was accepted for delivery.";
+    } catch (error) {
+      let firstInvalid;
+      for (const item of error.details ?? []) {
+        if (!Object.hasOwn(fields, item.field)) continue;
+        const field = fields[item.field];
+        setError(field, "Check this field and try again.");
+        firstInvalid ??= field.input;
+      }
+      showAlert(error.status === 429 ? "Too many requests. Wait before sending another message."
+        : firstInvalid ? "Please correct the highlighted fields."
+        : "Message acceptance could not be confirmed. Your message is still in the form.");
+      firstInvalid?.focus();
+    } finally {
       if (submit) {
         submit.disabled = false;
         submit.removeAttribute("aria-disabled");
@@ -239,13 +246,6 @@
       }
 
       isSubmitting = false;
-
-      if (status) {
-        status.textContent =
-          "Demonstration complete. Your form was validated locally, but no message was sent or stored. " +
-          "This page does not submit to the EstateVista service, so no inquiry reached an agent. " +
-          "Sign in and use a property's inquiry action to contact an agent.";
-      }
-    }, 450);
+    }
   });
 })();

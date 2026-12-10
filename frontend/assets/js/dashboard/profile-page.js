@@ -62,7 +62,9 @@ export async function mountProfile(context) {
     panel("Personal information", [form]),
     panel("Account details", [identity, el("dl", {}, details.map(([name, value]) => el("div", {}, [
       el("dt", { text: name }), el("dd", { text: value })
-    ])))])
+    ]))), ...(context.user.role === "BUYER"
+      ? [el("a", { text: "Set or reset your password by email", attributes: { href: "/account-email.html" } })]
+      : [])])
   ]));
   initGoogleLink(context);
 }

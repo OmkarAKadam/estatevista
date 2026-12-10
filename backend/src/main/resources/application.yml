@@ -79,6 +79,13 @@ management:
       enabled: true
 
 app:
+  email:
+    enabled: ${BREVO_ENABLED:false}
+    api-key: ${BREVO_API_KEY:}
+    sender-name: ${BREVO_SENDER_NAME:EstateVista}
+    sender-email: ${BREVO_SENDER_EMAIL:}
+    contact-recipient: ${CONTACT_RECIPIENT_EMAIL:}
+    public-origin: ${EMAIL_PUBLIC_BASE_URL:http://localhost:8080}
   auth:
     google:
       enabled: ${GOOGLE_AUTH_ENABLED:false}

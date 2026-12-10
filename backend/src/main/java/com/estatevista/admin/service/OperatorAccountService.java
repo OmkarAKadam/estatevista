@@ -54,6 +54,7 @@ public class OperatorAccountService {
     private final PasswordEncoder passwordEncoder;
     private final AuditEventService audit;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final com.estatevista.email.TransactionalEmailService delivery;
 
     public OperatorAccountService(
             UserRepository users,
@@ -63,7 +64,8 @@ public class OperatorAccountService {
             AccountActionTokenService actionTokens,
             PrivilegedAccountLock lock,
             PasswordEncoder passwordEncoder,
-            AuditEventService audit, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+            AuditEventService audit, org.springframework.jdbc.core.JdbcTemplate jdbc,
+            com.estatevista.email.TransactionalEmailService delivery) {
         this.users = users;
         this.roles = roles;
         this.authorizations = authorizations;
@@ -73,12 +75,14 @@ public class OperatorAccountService {
         this.passwordEncoder = passwordEncoder;
         this.audit = audit;
         this.jdbc = jdbc;
+        this.delivery = delivery;
     }
 
     /** Creates one INACTIVE ADMIN, its owner grant, and its activation token. */
     @Transactional
     public OperatorResult bootstrap(
             String email, String firstName, String lastName) {
+        delivery.requireInvitationChannel();
         lock.acquire();
         String normalizedEmail = requireEmail(email);
         String first = requireName("first name", firstName);
@@ -119,7 +123,7 @@ public class OperatorAccountService {
                 MODE_BOOTSTRAP,
                 admin.getId(),
                 admin.getEmail(),
-                token.rawToken(),
+                delivery.deliverInvitation(admin, token),
                 token.expiresAt(),
                 grant.getGrantedAt());
     }
@@ -171,6 +175,7 @@ public class OperatorAccountService {
 
     @Transactional
     public OperatorResult reissue(String email) {
+        delivery.requireInvitationChannel();
         lock.acquire();
         if (owners.countUsableOwners() > 0) {
             throw new IllegalStateException("An active owner must perform activation reissuance.");
@@ -181,7 +186,7 @@ public class OperatorAccountService {
         var token = actionTokens.reissueActivation(target, null);
         audit.recordActivationReissuedInTransaction(target.getId(), null);
         return new OperatorResult("REISSUE", target.getId(), target.getEmail(),
-                token.rawToken(), token.expiresAt(), null);
+                delivery.deliverInvitation(target, token), token.expiresAt(), null);
     }
 
     private String unusablePasswordHash() {

@@ -31,14 +31,10 @@ import com.estatevista.user.entity.User;
 import com.estatevista.user.repository.AgentProfileRepository;
 import com.estatevista.user.repository.RoleRepository;
 import com.estatevista.user.repository.UserRepository;
-import com.estatevista.websocket.WebSocketSessionRevocationService;
 
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Owner-scoped management of {@code AGENT} and {@code ADMIN} accounts.
@@ -90,9 +86,9 @@ public class ManagedAccountService {
     private final PasswordEncoder passwordEncoder;
     private final AccountActionTokenService actionTokens;
     private final AuditEventService audit;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final com.estatevista.auth.AccountSessionRevocation sessions;
     private final com.estatevista.authorization.AccountAuthorizationService accounts;
-    private final ObjectProvider<WebSocketSessionRevocationService> revocationProvider;
+    private final com.estatevista.email.TransactionalEmailService delivery;
 
     public ManagedAccountService(
             UserRepository users,
@@ -106,9 +102,9 @@ public class ManagedAccountService {
             PasswordEncoder passwordEncoder,
             AccountActionTokenService actionTokens,
             AuditEventService audit,
-            org.springframework.jdbc.core.JdbcTemplate jdbc,
+            com.estatevista.auth.AccountSessionRevocation sessions,
             com.estatevista.authorization.AccountAuthorizationService accounts,
-            ObjectProvider<WebSocketSessionRevocationService> revocationProvider) {
+            com.estatevista.email.TransactionalEmailService delivery) {
         this.users = users;
         this.roles = roles;
         this.profiles = profiles;
@@ -120,9 +116,9 @@ public class ManagedAccountService {
         this.passwordEncoder = passwordEncoder;
         this.actionTokens = actionTokens;
         this.audit = audit;
-        this.jdbc = jdbc;
+        this.sessions = sessions;
         this.accounts = accounts;
-        this.revocationProvider = revocationProvider;
+        this.delivery = delivery;
     }
 
     @Transactional(readOnly = true)
@@ -157,6 +153,7 @@ public class ManagedAccountService {
         lock.acquire();
         User actor = requireOwner(actorId, null, OPERATION_CREATE);
         verifyCurrentPassword(actor, request.getCurrentPassword(), null, OPERATION_CREATE);
+        delivery.requireInvitationChannel();
 
         String roleName = requireManageableRole(request.getRole());
         String firstName = requireName("firstName", request.getFirstName());
@@ -219,7 +216,7 @@ public class ManagedAccountService {
                 target.getId(), actor.getId(), roleName, STATUS_INACTIVE, false);
 
         return new ManagedAccountCreatedResponse(
-                toResponse(target, profile, false), token.rawToken(), token.expiresAt());
+                toResponse(target, profile, false), delivery.deliverInvitation(target, token), token.expiresAt());
     }
 
     @Transactional
@@ -394,11 +391,12 @@ public class ManagedAccountService {
         String operation = "ACTIVATION_REISSUE";
         User actor = requireOwner(actorId, userId, operation);
         verifyCurrentPassword(actor, password, userId, operation);
+        delivery.requireInvitationChannel();
         User target = requireManagedForUpdate(userId);
         var token = actionTokens.reissueActivation(target, actor);
         audit.recordActivationReissuedInTransaction(userId, actorId);
         return new ManagedAccountCreatedResponse(
-                toResponse(target, owners.hasActiveGrant(userId)), token.rawToken(), token.expiresAt());
+                toResponse(target, owners.hasActiveGrant(userId)), delivery.deliverInvitation(target, token), token.expiresAt());
     }
 
     private User requireOwner(UUID actorId, UUID targetId, String operation) {
@@ -496,34 +494,7 @@ public class ManagedAccountService {
     }
 
     private void revokeAfterCommit(UUID userId) {
-        if (userId == null) {
-            return;
-        }
-        List<String> revoked = jdbc.queryForList(
-                "delete from spring_session where principal_name = ? returning session_id",
-                String.class, userId.toString());
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                try {
-                    revokeNow(revoked);
-                } catch (RuntimeException exception) {
-                    org.slf4j.LoggerFactory.getLogger(ManagedAccountService.class)
-                            .warn("Account sockets could not be closed after lifecycle commit: {}",
-                                    exception.getClass().getSimpleName());
-                }
-            }
-        });
-    }
-
-    private void revokeNow(List<String> sessionIds) {
-        WebSocketSessionRevocationService revocation = revocationProvider.getIfAvailable();
-        if (revocation != null) {
-            for (String sessionId : sessionIds) {
-                revocation.closeSocketsForSession(
-                        sessionId, WebSocketSessionRevocationService.REASON_ACCOUNT_REVOKED);
-            }
-        }
+        sessions.revoke(userId);
     }
 
     private void reject(UUID actorId, UUID targetId, String operation, String reason) {

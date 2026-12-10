@@ -105,7 +105,7 @@ export async function register({ firstName, lastName, email, password, phone }) 
     csrf: false
   });
 
-  return payload && typeof payload === "object" ? payload.data : null;
+  return payload && typeof payload === "object" ? payload.data ?? { pendingActivation: true } : null;
 }
 
 /**

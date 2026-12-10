@@ -49,11 +49,13 @@ class AuthServiceTest {
 
     @Mock
     private CredentialVerificationService credentialVerificationService;
+    @Mock
+    private BuyerEmailLifecycle emailLifecycle;
 
     @BeforeEach
     void setUp() {
         authService = new AuthService(
-                userRepository, roleRepository, passwordEncoder, credentialVerificationService);
+                userRepository, roleRepository, passwordEncoder, credentialVerificationService, emailLifecycle);
     }
 
     @Test

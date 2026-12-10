@@ -16,6 +16,32 @@ function startActivation(form) {
   const status = document.querySelector("[data-activation-status]");
   const submit = form.querySelector("button[type=submit]");
   const { token, newPassword, confirmation } = form.elements;
+  const link = new URLSearchParams(window.location.hash.slice(1));
+  const mode = new URLSearchParams(window.location.search).get("action") ?? link.get("action");
+  let retained = ["buyer", "invite", "recovery"].includes(mode) ? link.get("token") : null;
+  if (window.location.hash && (link.has("token") || link.has("action"))) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+  const buyer = mode === "buyer";
+  const recovery = mode === "recovery";
+  if (retained) {
+    token.required = false;
+    token.closest(".auth-field").hidden = true;
+  }
+  if (buyer) {
+    for (const input of [newPassword, confirmation]) {
+      input.required = false;
+      input.closest(".auth-field").hidden = true;
+    }
+    document.getElementById("activationFormHeading").textContent = "Confirm your email";
+    document.querySelector("[data-activation-intro]").textContent = "Paste the one-time code from your email to activate your buyer account.";
+  } else if (recovery) {
+    document.querySelector("h1").textContent = "Choose your password.";
+    document.querySelector("[data-activation-intro]").textContent = "Paste the one-time code from your email and choose a password for your existing account.";
+    submit.textContent = "Save password";
+  }
+  const success = recovery ? "Password saved. Sign in with your new password."
+    : buyer ? "Account activated. You can now sign in." : "Account activated. Sign in with your new password.";
   const buttons = [...form.querySelectorAll("[data-password-toggle]")];
   let request;
   let completed = false;
@@ -24,9 +50,10 @@ function startActivation(form) {
     request?.abort();
     request = null;
     form.reset();
+    retained = null;
     clearFieldErrors(form);
     hidePasswords();
-    status.textContent = completed ? "Account activated. Sign in with your new password." : "";
+    status.textContent = completed ? success : "";
     setFormBusy(form, submit, false);
     submit.disabled = completed;
   };
@@ -34,10 +61,11 @@ function startActivation(form) {
     event.preventDefault();
     if (request || completed) return;
     clearFieldErrors(form);
-    const issue = passwordIssue(newPassword.value, confirmation.value);
-    if (issue || !token.value.trim()) {
-      const input = !token.value.trim() ? token : newPassword.value !== confirmation.value ? confirmation : newPassword;
-      const message = !token.value.trim() ? "Enter your activation token." : issue;
+    const rawToken = retained || token.value.trim();
+    const issue = buyer ? null : passwordIssue(newPassword.value, confirmation.value);
+    if (issue || !rawToken) {
+      const input = !rawToken ? token : newPassword.value !== confirmation.value ? confirmation : newPassword;
+      const message = !rawToken ? "Enter the one-time code from your email." : issue;
       setFieldError(input, message);
       status.textContent = message;
       input.focus();
@@ -46,17 +74,19 @@ function startActivation(form) {
 
     request = new AbortController();
     const task = request;
-    const body = JSON.stringify({ token: token.value.trim(), newPassword: newPassword.value });
+    const body = JSON.stringify(buyer ? { token: rawToken } : { token: rawToken, newPassword: newPassword.value });
     form.reset();
     hidePasswords();
-    status.textContent = "Activating account…";
-    setFormBusy(form, submit, true, "Activating…");
+    status.textContent = buyer ? "Activating account…" : "Saving password…";
+    setFormBusy(form, submit, true, "Please wait…");
     try {
-      await apiRequest("/auth/reset-password", { method: "POST", body, signal: task.signal });
+      const endpoint = buyer ? "/auth/activation/confirm" : recovery ? "/auth/recovery/complete" : "/auth/reset-password";
+      await apiRequest(endpoint, { method: "POST", body, signal: task.signal });
       if (task.signal.aborted) return;
       completed = true;
+      retained = null;
       form.hidden = true;
-      status.textContent = "Account activated. Sign in with your new password.";
+      status.textContent = success;
     } catch (error) {
       if (task.signal.aborted) return;
       const validation = error.status === 400 && applyApiFieldErrors(form, {

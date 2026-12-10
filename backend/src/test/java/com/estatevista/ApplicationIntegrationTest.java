@@ -69,9 +69,9 @@ class ApplicationIntegrationTest {
             assertThat(connection.isValid(2)).isTrue();
         }
 
-        assertThat(flyway.info().all()).hasSize(23);
+        assertThat(flyway.info().all()).hasSize(24);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("23");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("24");
         assertThat(flyway.info().current().getState().name()).isEqualTo("SUCCESS");
     }
 
@@ -89,7 +89,7 @@ class ApplicationIntegrationTest {
                     select ?, id, 'Existing', 'Administrator', 'stage84-upgrade@example.com', 'disposable-fixture', 'ACTIVE'
                     from %s.roles where name = 'ADMIN'
                     """.formatted(schema, schema), existingAdmin);
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(4);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(5);
             latest.validate();
             assertThat(jdbc.queryForObject("select id from " + schema + ".users", java.util.UUID.class))
                     .isEqualTo(existingAdmin);

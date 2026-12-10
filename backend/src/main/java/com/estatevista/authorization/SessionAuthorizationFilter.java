@@ -2,6 +2,7 @@ package com.estatevista.authorization;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import com.estatevista.auth.AuthenticatedSessionPolicy;
@@ -28,6 +29,10 @@ public final class SessionAuthorizationFilter extends OncePerRequestFilter {
             + "admin/(?:properties|inquiries)(?:/.*)?|admin/users/[^/]+)");
     private static final Pattern AUTOMATIC_READ_STATE =
             Pattern.compile("/api/v1/conversations/[^/]+/read-state");
+    private static final Set<String> PUBLIC_API_POSTS = Set.of(
+            "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/reset-password",
+            "/api/v1/auth/activation/resend", "/api/v1/auth/activation/confirm",
+            "/api/v1/auth/recovery/request", "/api/v1/auth/recovery/complete", "/api/v1/contact");
 
     private final AccountAuthorizationService accounts;
     private final SecurityContextRepository repository;
@@ -105,8 +110,7 @@ public final class SessionAuthorizationFilter extends OncePerRequestFilter {
         if (path.equals("/ws")) return true;
         if (!path.startsWith("/api/v1/")) return false;
         if (!"GET".equals(request.getMethod())) {
-            return !path.equals("/api/v1/auth/login") && !path.equals("/api/v1/auth/register")
-                    && !path.equals("/api/v1/auth/reset-password");
+            return !"POST".equals(request.getMethod()) || !PUBLIC_API_POSTS.contains(path);
         }
         return !path.equals("/api/v1/auth/csrf") && !path.equals("/api/v1/health")
                 && !path.startsWith("/api/v1/properties")

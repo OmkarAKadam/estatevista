@@ -40,6 +40,8 @@ public final class OwnerOperatorCommand {
             if (result.rawActivationToken() != null) {
                 console.printf("Activation token (expires %s): %s%n",
                         result.activationExpiresAt(), result.rawActivationToken());
+            } else if (result.activationExpiresAt() != null) {
+                console.printf("Invitation email requested. Check delivery before closing setup.%n");
             }
         }
     }

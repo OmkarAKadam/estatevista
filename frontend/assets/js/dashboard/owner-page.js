@@ -138,8 +138,10 @@ function mutationDialog(context, action, account, onChange) {
       if (!context.active() || !modal.dialog.isConnected) return;
       modal.cleanup();
       if (provisioning || action.suffix === "/activation") showToken(context, data);
-      onChange(provisioning ? "Account created. It is inactive until the recipient completes setup." :
-        action.suffix === "/activation" ? "A replacement activation token was issued." : "Account updated.");
+      onChange(provisioning || action.suffix === "/activation"
+        ? (data?.activationToken ? "A one-time activation token was issued."
+          : "Invitation email requested. The account stays inactive until setup is complete.")
+        : "Account updated.");
     } catch (error) {
       if (!context.active() || !modal.dialog.isConnected) return;
       if (error.status === 401 || (error.status === 403 &&
