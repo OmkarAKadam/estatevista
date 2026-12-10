@@ -61,13 +61,15 @@ import com.estatevista.user.UserService;
  */
 @WebMvcTest
 @Import({SecurityConfig.class, CorsConfig.class, SecurityFilterChainTest.ProbeController.class})
-@EnableConfigurationProperties(AppProperties.class)
+@EnableConfigurationProperties({AppProperties.class, com.estatevista.auth.oauth.GoogleAuthProperties.class})
 @TestPropertySource(properties = {
         "app.cors.allowed-origins=http://localhost:5500",
         "app.websocket.endpoint=/ws",
         "app.websocket.allowed-origins=http://localhost:5500"
 })
 class SecurityFilterChainTest {
+    @MockitoBean
+    private com.estatevista.auth.oauth.GoogleOAuthAccountService googleAccounts;
 
     @Autowired
     private MockMvc mockMvc;

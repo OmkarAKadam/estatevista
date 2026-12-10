@@ -22,6 +22,20 @@
       <button class="btn btn-secondary" data-stage-retry type="button" hidden>Try again</button>
       <a class="btn btn-primary" data-stage-login href="/login.html" hidden>Sign in</a>
       <div data-stage-view hidden></div>
+      <section id="googleLinkSection" class="workspace-panel mt-4" hidden>
+        <h2 class="h5">Google sign-in</h2>
+        <p id="googleLinkStatus" class="text-muted mb-3"></p>
+        <form id="googleLinkForm" class="row g-2 align-items-end" method="post" hidden>
+          <div class="col-sm-6">
+            <label class="form-label" for="googleLinkPassword">Current password</label>
+            <input class="form-control" type="password" id="googleLinkPassword" name="currentPassword" autocomplete="current-password" required>
+          </div>
+          <div class="col-sm-auto">
+            <button class="btn btn-primary" type="submit" id="googleLinkSubmit">Link Google account</button>
+          </div>
+        </form>
+        <p id="googleLinkMessage" class="small mt-2" role="status" aria-live="polite"></p>
+      </section>
     </main>
   </div>
   <script type="module" src="/assets/js/dashboard/page.js"></script>

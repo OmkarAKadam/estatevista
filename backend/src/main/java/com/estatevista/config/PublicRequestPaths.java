@@ -61,7 +61,9 @@ public final class PublicRequestPaths {
         return hasPrefix(path, "/api")
                 || hasPrefix(path, "/actuator")
                 || hasPrefix(path, "/ws")
-                || hasPrefix(path, "/error");
+                || hasPrefix(path, "/error")
+                || hasPrefix(path, "/oauth2")
+                || hasPrefix(path, "/login/oauth2");
     }
 
     private static boolean isDocumentShaped(String path) {

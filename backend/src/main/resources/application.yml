@@ -79,6 +79,12 @@ management:
       enabled: true
 
 app:
+  auth:
+    google:
+      enabled: ${GOOGLE_AUTH_ENABLED:false}
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+      public-base-url: ${GOOGLE_PUBLIC_BASE_URL:}
   notification-retention:
     enabled: ${APP_NOTIFICATION_RETENTION_ENABLED:true}
     retention-days: ${APP_NOTIFICATION_RETENTION_DAYS:365}

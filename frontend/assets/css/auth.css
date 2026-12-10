@@ -226,3 +226,12 @@
   .auth-shell { gap: var(--ev-space-5); }
   .auth-card { padding: clamp(14px, 4vw, 22px); }
 }
+
+
+/* Stage 3.1 Google auth */
+.auth-google { margin: 1rem 0 1.25rem; }
+.auth-google__btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 44px; }
+.auth-google__icon { font-weight: 700; }
+.auth-google__note { margin: .75rem 0 0; font-size: .95rem; color: var(--ev-muted, #5f6b66); }
+.auth-divider { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; color: var(--ev-muted, #5f6b66); font-size: .9rem; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px solid rgba(0,0,0,.12); }

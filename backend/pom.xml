@@ -34,6 +34,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!-- Stage 3.1: Google OAuth2/OIDC relying-party support. Optional at runtime
+             when app.auth.google.enabled=false and credentials are absent. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-client</artifactId>
+        </dependency>
 
         <!-- Persistence foundation; no application entities are defined yet. -->
         <dependency>

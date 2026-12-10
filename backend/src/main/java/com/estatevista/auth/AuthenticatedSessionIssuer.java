@@ -62,6 +62,11 @@ public class AuthenticatedSessionIssuer {
     @Transactional
     public Issued issue(LoginRequest request, String previousId, CsrfToken csrf) {
         var user = auth.authenticate(request);
+        return issueAuthenticatedUser(user, previousId, csrf, true);
+    }
+
+    @Transactional
+    public Issued issueAuthenticatedUser(AuthenticatedUserResponse user, String previousId, CsrfToken csrf, boolean auditLoginSuccess) {
         var role = PlatformRole.fromDatabaseName(user.role()).orElseThrow(this::unauthorized);
         var revoked = new ArrayList<String>();
         if (previousId != null) {
@@ -70,8 +75,7 @@ public class AuthenticatedSessionIssuer {
             revoked.add(previousId);
         }
 
-        // The per-account index and bounded pages also handle accounts with
-        // many legacy sessions. The account lock protects new admissions.
+        // Bounded pages cover legacy sessions while the account lock protects new admissions.
         var retained = new PriorityQueue<>(OLDEST_FIRST);
         int evictions = 0;
         String after = "";
@@ -106,7 +110,11 @@ public class AuthenticatedSessionIssuer {
         } while (page.size() == PAGE_SIZE);
 
         String id = persistSession(sessions, user, role, csrf);
-        audit.recordSessionIssuanceInTransaction(user.id(), evictions);
+        if (auditLoginSuccess) {
+            audit.recordSessionIssuanceInTransaction(user.id(), evictions);
+        } else if (evictions > 0) {
+            audit.recordSessionEvictionsInTransaction(user.id(), evictions);
+        }
         return new Issued(user, id, List.copyOf(revoked));
     }
 

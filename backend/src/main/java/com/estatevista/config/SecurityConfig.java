@@ -16,6 +16,11 @@ import com.estatevista.common.exception.ErrorCode;
 import com.estatevista.common.response.ApiErrorResponse;
 import com.estatevista.security.PropertyRateLimitFilter;
 import com.estatevista.security.RateLimitService;
+import com.estatevista.auth.oauth.GoogleOAuthFailureHandler;
+import com.estatevista.auth.oauth.GoogleOAuthSuccessHandler;
+import com.estatevista.auth.oauth.GoogleAuthProperties;
+import com.estatevista.auth.oauth.GoogleOAuthClientConfig;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -70,18 +75,27 @@ public class SecurityConfig {
     private final ObjectProvider<AccountAuthorizationService> accountAuthorizationService;
     private final ObjectProvider<AuditEventService> auditEventService;
     private final ObjectProvider<RateLimitService> rateLimitService;
+    private final ObjectProvider<GoogleOAuthSuccessHandler> googleOAuthSuccessHandler;
+    private final ObjectProvider<GoogleOAuthFailureHandler> googleOAuthFailureHandler;
+    private final ObjectProvider<ClientRegistrationRepository> clientRegistrationRepository;
 
     public SecurityConfig(
             ObjectMapper objectMapper,
             AppProperties appProperties,
             ObjectProvider<AccountAuthorizationService> accountAuthorizationService,
             ObjectProvider<AuditEventService> auditEventService,
-            ObjectProvider<RateLimitService> rateLimitService) {
+            ObjectProvider<RateLimitService> rateLimitService,
+            ObjectProvider<GoogleOAuthSuccessHandler> googleOAuthSuccessHandler,
+            ObjectProvider<GoogleOAuthFailureHandler> googleOAuthFailureHandler,
+            ObjectProvider<ClientRegistrationRepository> clientRegistrationRepository) {
         this.objectMapper = objectMapper;
         this.appProperties = appProperties;
         this.accountAuthorizationService = accountAuthorizationService;
         this.auditEventService = auditEventService;
         this.rateLimitService = rateLimitService;
+        this.googleOAuthSuccessHandler = googleOAuthSuccessHandler;
+        this.googleOAuthFailureHandler = googleOAuthFailureHandler;
+        this.clientRegistrationRepository = clientRegistrationRepository;
     }
 
     @Bean
@@ -90,7 +104,8 @@ public class SecurityConfig {
             SecurityContextRepository securityContextRepository,
             CsrfTokenRepository csrfTokenRepository,
             ObjectProvider<AuthenticatedSessionPolicy> sessionPolicy,
-            ObjectProvider<WebSocketSessionRevocationService> sessionRevocation) throws Exception {
+            ObjectProvider<WebSocketSessionRevocationService> sessionRevocation,
+            ObjectProvider<GoogleAuthProperties> googleProperties) throws Exception {
         AuthenticationEntryPoint authenticationEntryPoint = (request, response, exception) ->
                 writeJsonError(request, response, ErrorCode.UNAUTHORIZED, null);
         AccessDeniedHandler accessDeniedHandler = (request, response, exception) -> {
@@ -155,6 +170,9 @@ public class SecurityConfig {
                         .requestMatchers(activationPost).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/oauth/google/status").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/oauth/google/link/start").authenticated()
+                        .requestMatchers("/oauth2/authorization/**", "/login/oauth2/code/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/me").authenticated()
@@ -336,6 +354,13 @@ public class SecurityConfig {
             http.addFilterBefore(
                     new PropertyRateLimitFilter(limiter, objectMapper),
                     AuthorizationFilter.class);
+        }
+
+        var registrations = clientRegistrationRepository.getIfAvailable();
+        if (registrations != null) {
+            GoogleOAuthClientConfig.configure(http, registrations, googleProperties.getObject(), allowedOrigins,
+                    googleOAuthSuccessHandler.getObject(), googleOAuthFailureHandler.getObject(),
+                    rateLimitService.getObject(), auditEventService.getObject());
         }
 
         http

@@ -13,6 +13,8 @@ import java.util.UUID;
 import com.estatevista.admin.entity.AccountActionToken;
 import com.estatevista.admin.entity.OwnerAuthorization;
 import com.estatevista.admin.repository.AccountActionTokenRepository;
+import com.estatevista.auth.oauth.UserExternalIdentity;
+import com.estatevista.auth.oauth.UserExternalIdentityRepository;
 import com.estatevista.admin.repository.OwnerAuthorizationRepository;
 import com.estatevista.audit.entity.AuditLog;
 import com.estatevista.audit.repository.AuditLogRepository;
@@ -177,7 +179,8 @@ class BusinessSchemaIntegrationTest {
                 Notification.class,
                 AuditLog.class,
                 OwnerAuthorization.class,
-                AccountActionToken.class);
+                AccountActionToken.class,
+                UserExternalIdentity.class);
     }
 
     @Test
@@ -203,7 +206,8 @@ class BusinessSchemaIntegrationTest {
                 NotificationRepository.class,
                 AuditLogRepository.class,
                 OwnerAuthorizationRepository.class,
-                AccountActionTokenRepository.class);
+                AccountActionTokenRepository.class,
+                UserExternalIdentityRepository.class);
 
         repositoryTypes.forEach(type ->
                 assertThat(applicationContext.getBean(type)).isNotNull());
@@ -220,8 +224,8 @@ class BusinessSchemaIntegrationTest {
 
         assertThat(versions).containsExactly(
                 "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
-                "16", "17", "18", "19", "20", "21", "22");
-        assertThat(successes).hasSize(22).containsOnly(true);
+                "16", "17", "18", "19", "20", "21", "22", "23");
+        assertThat(successes).hasSize(23).containsOnly(true);
     }
 
     @Test

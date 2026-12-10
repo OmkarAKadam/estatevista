@@ -53,14 +53,25 @@ class ApplicationIntegrationTest {
     private Environment environment;
 
     @Test
+    void googleStatusIsDisabledByDefault() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/oauth/google/status"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.enabled").value(false))
+                .andExpect(jsonPath("$.linked").value(false))
+                .andExpect(jsonPath("$.linkEligible").value(false));
+        mockMvc.perform(get("/oauth2/authorization/google")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void startsWithADatabaseConnectionAndCurrentMigration() throws Exception {
         try (Connection connection = dataSource.getConnection()) {
             assertThat(connection.isValid(2)).isTrue();
         }
 
-        assertThat(flyway.info().all()).hasSize(22);
+        assertThat(flyway.info().all()).hasSize(23);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("22");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("23");
         assertThat(flyway.info().current().getState().name()).isEqualTo("SUCCESS");
     }
 
@@ -78,7 +89,7 @@ class ApplicationIntegrationTest {
                     select ?, id, 'Existing', 'Administrator', 'stage84-upgrade@example.com', 'disposable-fixture', 'ACTIVE'
                     from %s.roles where name = 'ADMIN'
                     """.formatted(schema, schema), existingAdmin);
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(3);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(4);
             latest.validate();
             assertThat(jdbc.queryForObject("select id from " + schema + ".users", java.util.UUID.class))
                     .isEqualTo(existingAdmin);

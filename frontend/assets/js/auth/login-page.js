@@ -9,6 +9,7 @@ import { overviewUrl } from "../dashboard/navigation.js";
 
 import { ApiError } from "../core/api.js";
 import { initializeSession, login } from "./auth-service.js";
+import { showGoogleFailure, showGoogleSignIn } from "./google-sign-in.js";
 import {
   applyApiFieldErrors,
   clearFieldErrors,
@@ -67,6 +68,9 @@ if (params.get("expired") === "1" && sessionNotice) {
     `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`
   );
 }
+
+showGoogleFailure(alertElement, params);
+showGoogleSignIn(document.getElementById("googleAuthSection"));
 
 initializeSession().then((state) => {
   if (state.status === "authenticated") {

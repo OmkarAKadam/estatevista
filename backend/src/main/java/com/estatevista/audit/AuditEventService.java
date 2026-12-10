@@ -107,12 +107,30 @@ public class AuditEventService {
         write(ACTION_LOGIN_SUCCESS, "USER", userId, userId, "{\"outcome\":\"SUCCESS\"}", null);
     }
 
+    public enum GoogleOAuthOutcome {
+        SIGNED_IN, REGISTERED, LINK_STARTED, LINKED, SIGN_IN_REJECTED, LINK_START_REJECTED,
+        LINK_REJECTED, CALLBACK_RATE_LIMITED
+    }
+
+    public void recordGoogleOAuth(GoogleOAuthOutcome outcome, UUID userId, HttpServletRequest request) {
+        write("AUTH_GOOGLE_" + outcome.name(), "AUTHENTICATION", userId, userId, null, request);
+    }
+
+    public void recordGoogleOAuthSuccessInTransaction(GoogleOAuthOutcome outcome, UUID userId) {
+        writeInCurrentTransaction("AUTH_GOOGLE_" + outcome.name(), "AUTHENTICATION", userId, userId, null);
+    }
+
     public void recordSessionIssuanceInTransaction(UUID userId, int evictions) {
         writeInCurrentTransaction(ACTION_LOGIN_SUCCESS, "USER", userId, userId, "{\"outcome\":\"SUCCESS\"}");
         if (evictions > 0) {
-            writeInCurrentTransaction("SESSION_LIMIT_EVICTION", "USER", userId, userId,
-                    "{\"evictedCount\":" + evictions + "}");
+            recordSessionEvictionsInTransaction(userId, evictions);
         }
+    }
+
+    public void recordSessionEvictionsInTransaction(UUID userId, int evictions) {
+        if (evictions <= 0) return;
+        writeInCurrentTransaction("SESSION_LIMIT_EVICTION", "USER", userId, userId,
+                "{\"evictedCount\":" + evictions + "}");
     }
 
     public void recordLoginFailure() {

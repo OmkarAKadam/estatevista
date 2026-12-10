@@ -81,10 +81,13 @@ public class CredentialVerificationService {
                 : lockAccount ? userRepository.findByEmailForLogin(normalizedEmail)
                         : userRepository.findByEmailIgnoreCase(normalizedEmail);
 
-        String encodedHash = user.map(User::getPasswordHash).orElse(dummyEncodedPassword);
+        String storedHash = user.map(User::getPasswordHash).orElse(null);
+        // Use dummy hash when account is missing or has no local password (e.g. Google-only account)
+        // so verification cost stays comparable and no password-login path is opened.
+        String encodedHash = (storedHash == null || storedHash.isBlank()) ? dummyEncodedPassword : storedHash;
         boolean matches = matchesSafely(rawPassword, encodedHash);
 
-        if (user.isEmpty() || !matches) {
+        if (user.isEmpty() || storedHash == null || storedHash.isBlank() || !matches) {
             return Optional.empty();
         }
 

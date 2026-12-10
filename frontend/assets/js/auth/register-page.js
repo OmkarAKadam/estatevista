@@ -8,6 +8,7 @@
 
 import { ApiError } from "../core/api.js";
 import { initializeSession, register } from "./auth-service.js";
+import { showGoogleFailure, showGoogleSignIn } from "./google-sign-in.js";
 import {
   applyApiFieldErrors,
   clearFieldErrors,
@@ -31,11 +32,13 @@ const passwordInput = document.getElementById("registerPassword");
 const confirmPasswordInput = document.getElementById("registerConfirmPassword");
 const submitButton = document.getElementById("registerSubmit");
 const alertElement = document.getElementById("registerAlert");
+
 const successPanel = document.getElementById("registerSuccess");
 const loginLink = document.getElementById("registerLoginLink");
 
 const params = new URLSearchParams(window.location.search);
 const nextTarget = params.get("next");
+showGoogleFailure(alertElement, params);
 
 let busy = false;
 
@@ -53,6 +56,8 @@ initializeSession().then((state) => {
     window.location.replace(resolveSameOriginTarget(nextTarget).href);
   }
 });
+
+showGoogleSignIn(document.getElementById("googleAuthSection"));
 
 function passwordCodePoints(value) {
   return Array.from(value).length;
