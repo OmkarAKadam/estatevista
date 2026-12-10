@@ -19,7 +19,7 @@ V2 is the released Semester 7 local academic deliverable. V3 Stage 1 is approved
 | Security | Spring Security, Spring Session JDBC, CSRF, exact-origin CORS |
 | Realtime | WebSocket + STOMP |
 | Persistence | PostgreSQL 18, Spring Data JPA / Hibernate |
-| Migrations | Flyway (V1–V24) |
+| Migrations | Flyway (V1–V25) |
 | Media | Cloudinary adapter (opt-in) |
 | Tests | JUnit, Spring Boot Test, Node.js test runner, Playwright evidence |
 
@@ -78,7 +78,7 @@ Passwords are supplied only through `SEED_ADMIN_PASSWORD`,
 | Implementation | [System architecture](docs/SYSTEM_ARCHITECTURE.md), [database](docs/DATABASE_DESIGN.md), [API](docs/API_SPECIFICATION.md), [security](docs/SECURITY_ARCHITECTURE.md), [property lifecycle](docs/PROPERTY_DOMAIN_DESIGN.md) |
 | Local work | [Development setup](docs/DEVELOPMENT_SETUP.md), [seeding](docs/DATA_SEEDING_GUIDE.md), [testing](docs/TESTING_STRATEGY.md), [backend README](backend/README.md), [frontend README](frontend/README.md) |
 | Release and operations | [Deployment](docs/DEPLOYMENT_GUIDE.md), [V2 release record](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) |
-| V3 | [Roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md), [decisions](docs/v3/V3_DECISION_RECORD.md), [codebase audit](docs/v3/V3_CODEBASE_AUDIT.md), [API validation inventory](docs/v3/V3_API_VALIDATION_INVENTORY.md), [findings and Stage 2 proposal](docs/v3/V3_FINDINGS_AND_STAGE2_SCOPE.md) |
+| V3 | [Roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md), [decisions](docs/v3/V3_DECISION_RECORD.md), [codebase audit](docs/v3/V3_CODEBASE_AUDIT.md), [API validation inventory](docs/v3/V3_API_VALIDATION_INVENTORY.md), [findings and Stage 2 proposal](docs/v3/V3_FINDINGS_AND_STAGE2_SCOPE.md), [Stage 4.1→4.2 handoff](docs/v3/V3_STAGE4_1_TO_4_2_HANDOFF.md) |
 | Academic materials | [Report sourcebook](docs/academic/ESTATEVISTA_REPORT_SOURCEBOOK.md), [diagrams](docs/academic/DIAGRAM_SOURCEBOOK.md), [figure checklist](docs/academic/SCREENSHOT_CHECKLIST.md) |
 
 ## Known limitations

@@ -56,7 +56,7 @@ Stage 1 evidence and classification.
 |---|---|---|---:|---|---|---|
 | F-01 | Security/Identity | Google Sign-In identity-link storage absent from V2 baseline | Not a V2 defect; **approved future Stage 3 requirement** (readiness gap, formerly High (future readiness)) | Confirmed (source-level): `users.password_hash` NOT NULL, no identity-link table; no OAuth2/OIDC relying party in baseline | **Stage 3** (approved Google authentication + account linking; Spring Security OAuth2/OIDC; session/CSRF/role semantics preserved) | `DB-02`, `SEC-02`, approved backlog `V3-08`, roadmap Stage 3, `V3_DECISION_RECORD` Google sign-in; scope §2.3/2.4 V3 roadmap |
 | F-02 | Validation | Phone-number format validation missing at DTO layer | **High** | Confirmed (source-level): `RegisterRequest.phone`, `CreateManagedAccountRequest`, `UpdateProfileRequest` use `@Size(max=20)`/service checks only; no format rejection of alphabetic input; `UserService` normalization only | **Stage 2** | `VAL-01`, `VAL-02`, approved backlog `V3-09`, `FR-VAL-001`, mandatory faculty-requested validation (Google Sign-In + phone digit validation in V3 backlog preamble) |
-| F-03 | Database | Property latitude/longitude pair constraint absent | **Medium** | Confirmed (source-level): `PropertyLocationRequest.latitude/longitude` independently nullable; `properties.latitude/longitude` nullable with range checks; no lat/long pair constraint in Flyway | **Stage 4** (location infrastructure + location validation; a Stage 2 DTO/service pair check is an optional precursor requiring owner-approved migration strategy for any DB check) | `DB-01`, `VAL-03`, roadmap Stage 4; Stage 2 corrective-scope §3.1 item 3; Stage 1 made no schema changes |
+| F-03 | Database | Property latitude/longitude pair constraint absent | **Medium** | **Resolved in V3 Stage 4.1:** app + DB both-or-neither, range, strict representation, precision, omitted/null semantics; **Flyway V25** `ck_properties_coordinates_paired`; conservative populated migration check | **Stage 4.1 implemented** | `DB-01`, `VAL-03`, roadmap Stage 4; corrective-scope S2-03 |
 | F-04 | Database/Architecture | Conversation status/participant enforcement application-only | **Medium** | Confirmed (source-level): schema enforces uniqueness + FKs only; status and participant-role invariants owned by domain service | **Stage 2** (persistence/service hardening where owner-approved) with **Stage 5** relevance (visit scheduling must reuse, not duplicate, invariants) | `DB-03`, `BE-06`, original register assignment Stage 2/5 |
 | F-05 | Data/Ops | Retention policy missing for notifications/messages/audit/outbox and other operational data | **Medium** | Confirmed (source-level): no explicit retention/purge for notifications, messages, read states, `audit_logs`, tokens, rate-limit events, outbox dead letters; Spring Session + per-key window deletes only | **Later owner-approved retention scope**: approved backlog `V3-05` (notification dedup + retention), `V3-15` (production observability + retention), `V3-06` (audit-history + retention); original register shorthand "Stage 9/3" is superseded by these approved backlog IDs; original register assignment requires owner confirmation | `DB-04`, `V3-05`, `V3-06`, `V3-15`, roadmap §2.4 notification retention/pruning + administrator audit history; **not** Stage 2 |
 | F-06 | Architecture | `PropertyService` oversized class | **Medium** | Confirmed (source-level): ~1,370 lines; combines create/update validation, lifecycle, authorization, audit, amenity handling, query specifications, mapping; compile-time observation, maintainability risk not a runtime defect | **Stage 2** (optional refactor; preparatory for Stage 5 features); assignment review: register said Stage 2, corrective scope lists it as optional | `BE-01`, corrective scope §3.1 item 2, roadmap Stage 2 |
@@ -144,22 +144,19 @@ appropriate later stage are required.
 
 ### F-03 — Property latitude/longitude pair constraint absent
 
-- **Current accuracy:** Medium, Confirmed; Stage 4 target; duplicates merged
-  (`DB-01`, `VAL-03`, `Latitude/longitude` `@DecimalMin/@DecimalMax` range
-  checks; no pair check at DTO/service per Stage 1 subset; no DB pair check).
-  F-03 concerns half-set coordinates, not out-of-range values.
-- **Corrective recommendation:** require latitude+longitude together or neither
-  at DTO + service; reject `latitude`-only or `longitude`-only payloads;
-  preserve per-field range checks; optional `CHECK ((latitude IS NULL) =
-  (longitude IS NULL))` migration **only** with owner-approved migration
-  strategy and backfill check; map accurate field-level errors. Registered
-  Stage 4 location validation; Stage 2 may adopt the DTO/service portion only
-  if owner elects.
-- **Acceptance criteria:** payload with only latitude rejected; payload with
-  only longitude rejected; both present accepted within range; neither present
-  accepted (coordinates optional); both out-of-range rejected; no partial
-  coordinate persisted; create + update tested; migration (if any) validated
-  against existing rows; regression green.
+- **Current accuracy:** **Resolved in V3 Stage 4.1** (starting finding was
+  Medium, Confirmed; duplicates `DB-01`, `VAL-03`, `@DecimalMin/@DecimalMax`;
+  F-03 concerns half-set coordinates, while per-column ranges already existed).
+- **Implemented:** require latitude+longitude together or neither at DTO +
+  service; reject `latitude`-only or `longitude`-only payloads; preserve
+  per-field range checks; strict JSON-number type; `NUMERIC(10,7)` scale;
+  accurate field-level errors; merged PATCH/PUT validation; explicit
+  omitted/null/clearing semantics. **Flyway V25** adds `CHECK ((latitude IS NULL)
+  = (longitude IS NULL))`. No historical invalid value is invented or
+  discarded; V25 fails conservatively if a half-set row exists and prints
+  operator remediation. Existing both-null and valid paired values are
+  preserved. Populated + fresh migration, checksums, direct DB, API, seeder and
+  regression tests verify the change.
 
 ### F-04 — Conversation status/participant enforcement application-only
 
@@ -286,7 +283,7 @@ entry (faculty validation requirement); **P1** = recommended core corrective;
 |---|---|---|---|---|
 | S2-01 | **Phone-number format validation.** `RegisterRequest`, `CreateManagedAccountRequest`, `UpdateProfileRequest`, any in-scope phone DTOs, `UserService` normalization; reject alphabetic content; retain optional blank/null; field-level errors; normalization; direct-API negative tests | F-02, VAL-01, VAL-02, V3-09, FR-VAL-001 | **P0 mandatory** | Confirmed in-scope validation gap; explicitly required for Stage 2 entry; currently length-only; direct API can inject non-phone data |
 | S2-02 | **Complete backend validation coverage matrix + direct-API negative testing.** Every in-scope endpoint: required, null, blank, enum, range, date, format cases; DTO → service → DB layers; query-parameter validation; consistent `VALIDATION_ERROR` envelope | F-02, F-03, F-04?, VAL-01..VAL-04, F-02 duplicates, SEC-04, V3-09, Stage 2 purpose | **P0 mandatory** | Stage 2 purpose; faculty requirement; confirmed remaining gap; VAL-04 shows query-param negative matrix not exhaustive; no weakening existing tests |
-| S2-03 | **Property location pairing.** latitude + longitude both-or-neither at DTO + service; preserve ranges; accurate field errors; optional owner-approved DB `CHECK` migration + backfill verification | F-03, VAL-03, DB-01, Stage 4 cross-ref | **P1** | Confirmed gap; prevents half-set coordinates; Stage 4 map/location readiness; no schema change unless owner-approved + verified |
+| S2-03 | **Property location pairing.** latitude + longitude both-or-neither at DTO + service; preserve ranges; accurate field errors; optional owner-approved DB `CHECK` migration + backfill verification | F-03, VAL-03, DB-01, Stage 4 cross-ref | **P1** | **Resolved in V3 Stage 4.1:** application pairing/range/precision checks; **Flyway V25** `ck_properties_coordinates_paired`; conservative fail-before-alter scan; no backfill; verified half-set rejection at API + DB |
 | S2-04 | **Conversation status + participant invariant hardening.** Enumerate and enforce invariants at service; evaluate DB backstop (owner-approved); authorization + status-transition + participant tests | F-04, BE-06, DB-03, Stage 5 cross-ref | **P1** | Confirmed app-only enforcement; integrity hardening; Stage 5 scheduling must reuse, not duplicate, invariants; avoid breaking flows |
 | S2-05 | **PropertyService decomposition / cohesion.** Incrementally extract validation, lifecycle, authorization, audit, amenities, query-specification, mapping; preserve transactions + behavior; regression per slice; measure | F-06, BE-01, Stage 5 prep, V3-10 cross-ref | **P1** | Confirmed oversized class; reduce regression risk; prepare approved Stage 5 features; not a rewrite; optional per register but recommended core |
 | S2-06 | **Spring Security `permissionsPolicy` API migration + backend hygiene.** Replace deprecated `.permissionsPolicy` API; verify `Permissions-Policy` header unchanged or stricter; regression test | F-07, BE-03, SEC-01 | **P2 optional** | Confirmed deprecation; version drift; no security downgrade; keep scope hygiene |

@@ -19,6 +19,12 @@ V23 allows `users.password_hash` to be NULL for Google-only buyers and preserves
 
 V24 extends the existing purpose constraint with `BUYER_ACTIVATION` and `BUYER_PASSWORD_RECOVERY` and adds a recent-issuance index on `(user_id, purpose, created_at DESC)`. Existing `ACCOUNT_ACTIVATION` rows, references, unique hashes, one-outstanding-token constraint and terminal-state checks are preserved. Redemption after expiry, use or revocation is rejected. Supersession keeps historical entries. Expired and terminal token digests are retained with security history, without a new purge job.
 
+# V3 Stage 4.1 property coordinates
+
+`properties.latitude` and `properties.longitude` already existed in V5 as nullable `NUMERIC(10,7)` with independent `-90..90` / `-180..180` checks. **Flyway V25** `enforce_property_coordinate_pairing` adds only `ck_properties_coordinates_paired CHECK ((latitude IS NULL) = (longitude IS NULL))`. No column, table, address field, coordinate type, precision change, PostGIS extension, or index is added. Existing `ck_properties_latitude_range`, `ck_properties_longitude_range`, `ck_properties_*`, applied checksums and history are untouched.
+
+Before `ALTER TABLE ... ADD CONSTRAINT`, V25 scans `properties`. If any historical row has exactly one non-null coordinate, migration **fails conservatively** and asks an operator to supply a verified pair or clear both; it neither invents replacement coordinates nor discards meaningful valid data. Existing paired valid coordinates, both-null coordinates, address/locality/postal fields and all other property data are preserved. Existing per-column checks already reject out-of-range, NaN, infinity and (for malformed SQL input) invalid numeric values. PostgreSQL `NUMERIC(10,7)` retains 7 fractional digits; EstateVista service/DTO validation rejects extra precision and non-finite/malformed input rather than silently rounding. PostgreSQL's numeric type can round extra fractional digits on direct SQL inserts, but that rounding is not an EstateVista API/service/migration path; all EstateVista writes reject it. Fresh and populated V24→V25 upgrades are tested on disposable schemas; Flyway checksums for V1–V24 remain unchanged.
+
 # 1. Purpose
 
 This document defines the proposed relational database structure for EstateVista V2.
@@ -296,8 +302,8 @@ The central property listing table.
 | state | VARCHAR(100) | NOT NULL | State |
 | country | VARCHAR(100) | NOT NULL | Country |
 | postal_code | VARCHAR(20) | NULL | Postal code |
-| latitude | NUMERIC(10,7) | NULL | Latitude |
-| longitude | NUMERIC(10,7) | NULL | Longitude |
+| latitude | NUMERIC(10,7) | NULL | Latitude; paired with longitude; `-90..90`; at most 7 fractional digits at application boundary |
+| longitude | NUMERIC(10,7) | NULL | Longitude; paired with latitude; `-180..180`; at most 7 fractional digits at application boundary |
 | status | VARCHAR(30) | NOT NULL | Listing status |
 | primary_agent_id | UUID | FK → users.id, NOT NULL | Assigned agent |
 | created_by | UUID | FK → users.id, NOT NULL | Creating administrator |
@@ -780,7 +786,8 @@ The following constraints should be implemented at the database level wherever p
 | Properties | Valid category/subtype combination |
 | Properties | Positive listing price |
 | Properties | Valid listing type and status |
-| Properties | Valid latitude and longitude ranges |
+| Properties | Valid latitude and longitude ranges; `ck_properties_coordinates_paired` requires `(latitude IS NULL) = (longitude IS NULL)`; range checks reject NaN/infinity; no `CHECK` is weakened |
+| Properties | Coordinates optional; no fabricated backfill; no PostGIS; no coordinate-discovery index added without measured query evidence |
 | Property Images | One primary image per property |
 | Property Amenities | Unique property/amenity combination |
 | Favorites | Unique buyer/property combination |

@@ -30,7 +30,7 @@ psql -U postgres -c "create database estatevista_demo;"
 ```
 
 The application owns the schema through Flyway. Start the backend once so
-migrations V1–V24 run, then stop it before seeding (the seeder validates the
+migrations V1–V25 run, then stop it before seeding (the seeder validates the
 schema but never migrates it):
 
 ```powershell

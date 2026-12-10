@@ -58,7 +58,7 @@ and direct HTTP results are recorded locally in
 |---|---|---|---|---|
 | VAL-01 | Phone-number fields use length-only constraints (`@Size(max=20)`) with no format validation; alphabetic content can pass through direct API requests | `RegisterRequest`, `CreateManagedAccountRequest`, `UpdateProfileRequest`, `UserService` normalization | High | Stage 2 |
 | VAL-02 | `UpdateProfileRequest` relies on service-level checks for names/phone | `UpdateProfileRequest` | Medium | Stage 2 |
-| VAL-03 | Property location payload allows independent nullable latitude/longitude without pair validation | `PropertyLocationRequest` | Medium | Stage 2 |
+| VAL-03 | Property location payload allows independent nullable latitude/longitude without pair validation | `PropertyLocationRequest` | Medium | **Resolved in V3 Stage 4.1:** strict JSON-number + paired/range/scale validation at DTO + service; merged PATCH/PUT semantics; Flyway V25 DB backstop; tests |
 | VAL-04 | Query-parameter validation for property search relies on controller/service defaults plus runtime checks; no exhaustive negative matrix yet | `PropertyController`, `PropertyService` | Medium | Stage 2 |
 
 ## 5. Error handling

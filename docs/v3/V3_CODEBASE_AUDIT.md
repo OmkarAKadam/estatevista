@@ -161,7 +161,7 @@ property coordinates, visit scheduling, audit history, retention).
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| DB-01 | `properties.latitude/longitude` nullable with range checks only; no lat/long pair constraint | Medium | Confirmed |
+| DB-01 | `properties.latitude/longitude` nullable with range checks only; no lat/long pair constraint | Medium | **Resolved in V3 Stage 4.1:** Flyway V25 `ck_properties_coordinates_paired`; existing range checks retained; optional paired coordinates; no backfill |
 | DB-02 | No Google identity provider/subject storage yet (`users.password_hash` NOT NULL with no identity link table) | High (for V3 readiness) | Confirmed |
 | DB-03 | Conversation status/participant invariants not DB-enforced | Medium | Confirmed |
 | DB-04 | No retention/purge strategy for notifications, messages, audit logs, tokens, rate-limit events, outbox dead letters | Medium | Confirmed |

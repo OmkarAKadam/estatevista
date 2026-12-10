@@ -1,6 +1,6 @@
 # EstateVista Data Seeding Guide
 
-Both seed commands populate a migrated, disposable catalog. Flyway owns the schema. The seeder refuses the production profile and production-looking catalogs. Use a verified disposable target and review the dry-run counts before applying a real run. Follow [development setup](DEVELOPMENT_SETUP.md) to create the catalog and apply V1–V24 before seeding.
+Both seed commands populate a migrated, disposable catalog. Flyway owns the schema. The seeder refuses the production profile and production-looking catalogs. Use a verified disposable target and review the dry-run counts before applying a real run. Follow [development setup](DEVELOPMENT_SETUP.md) to create the catalog and apply V1–V25 before seeding.
 
 | Target | `seed-demo` | `seed-full` |
 |---|---:|---:|
@@ -16,6 +16,12 @@ Both seed commands populate a migrated, disposable catalog. Flyway owns the sche
 Demo residential targets are 10 apartments, 6 villas, 5 independent houses and 4 penthouses. Demo commercial targets are 6 offices, 5 retail shops, 2 showrooms, 1 warehouse and 1 plot. Full targets are 25 apartments, 15 villas, 15 independent houses, 10 penthouses, 15 offices, 10 shops, 5 showrooms, 3 warehouses and 2 plots. Requested row-house volume uses the existing independent-house subtype.
 
 Full reuses Demo property indexes 0–39 and adds 40–99. Both reuse the same accounts and preserve existing message IDs. Rerunning Demo leaves additional Full records in place. PostgreSQL enforces one conversation per buyer and property.
+
+### Deterministic property coordinates
+
+Every seeded property receives a realistic, deterministic paired `latitude` / `longitude` for its existing fictional city/locality. **Curated locality anchors** are shipped in code; no geocoding, address autocomplete, external API, paid service, or network lookup is used. Coordinates are approximate locality anchors for fictional listings, **not verified addresses of real properties**. Locality-appropriate anchors are reused for multiple listings in one locality, unrelated cities are not assigned one shared point, ranges are `-90..90` / `-180..180`, and both values are present. Values are deterministic across equivalent fresh runs; reused rows are not overwritten merely to regenerate coordinates. Dataset counts, published/draft totals, titles, classifications, prices, account relationships, images, inquiries, conversations, notifications, favorites, reset/idempotency and Flyway checksum checks are unchanged. Published seeded properties are usable with viewport discovery; drafts remain excluded.
+
+Demo: 40 properties (25 residential / 15 commercial; 35 published / 5 draft). Full: 100 properties (65 residential / 35 commercial; 90 published / 10 draft).
 
 ## Accounts
 

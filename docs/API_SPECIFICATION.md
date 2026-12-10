@@ -398,7 +398,7 @@ The active property DTOs apply these rules.
 | Field group | Contract |
 |---|---|
 | Basics | Create requires title (200 characters), description (10,000), category, subtype, listing type, primary agent, price, currency and location. Currency uses three uppercase letters. Price is positive with up to 12 integer and 2 fractional digits. Optional area is positive with up to 10 integer and 2 fractional digits, and area unit is limited to 20 characters. |
-| Location | Requires city, state and country on create and PUT. Address line, locality, postal code and latitude/longitude are optional. Coordinates must be within their geographic ranges. V3 tracks paired-coordinate validation separately. |
+| Location | Requires city, state and country on create and PUT. Address line, locality, postal code and paired latitude/longitude are optional. Coordinates must be finite JSON numbers; latitude −90..90 and longitude −180..180; both are present together or absent together; at most 7 fractional digits; no silent rounding. Textual address, locality, city, state, country and postal information remain independent. See **Stage 4.1 coordinate contract** below. |
 | Residential details | Bedrooms, bathrooms, balconies, floor number, total floors, parking spaces and furnishing status. Counts are nonnegative. |
 | Commercial details | Parking spaces, floor number, total floors, washrooms, power backup and suitable-for text. Counts are nonnegative. |
 | Amenities | The optional array contains amenity UUIDs. Property-specific checks and the database enforce category, subtype and amenity eligibility. |
@@ -410,6 +410,72 @@ identity, ownership, category/subtype reassignment, audit, status and image
 fields. Use the dedicated assignment, status and image routes for those
 operations. The [property lifecycle](PROPERTY_DOMAIN_DESIGN.md#43-authoritative-transition-matrix-d-06)
 defines legal status transitions and archive behavior.
+
+## 6.3 Stage 4.1 coordinate contract
+
+Property location fields are named **`latitude`** and **`longitude`** inside the
+existing `location` object; responses repeat them in `location`. They are
+independent of browser-derived user location. Public responses contain property
+coordinates only; no private account or user-location data is added.
+
+### Accepted values and persistence
+
+- JSON number or `null`; numeric strings, booleans, arrays, objects, malformed
+  numbers, `NaN`, infinities and numeric overflow are rejected.
+- `latitude`: finite `-90 <= value <= 90`; `longitude`: finite
+  `-180 <= value <= 180`.
+- Both values are nullable but paired. Both absent/`null`, both valid, or
+  neither may be used. A single value, including a single explicit `null`, is
+  rejected when the merged request + stored value would leave a half-set pair.
+- Values are stored in PostgreSQL `NUMERIC(10,7)`, with at most **7 fractional
+  digits**. Trailing representation is normalized by PostgreSQL output, but
+  EstateVista performs no rounding; extra meaningful or insignificant fractional
+  digits beyond 7 are rejected.
+- No verified coordinates means both fields are `null`; no coordinates are
+  fabricated. Unlocated properties remain ordinary discoverable properties.
+- Existing address/locality/postal fields are preserved.
+
+### Create, update, omission, null, clearing
+
+| Operation | Coordinate behavior |
+|---|---|
+| `POST /properties` with no `latitude`/`longitude`, or both `null` | Create without coordinates. |
+| `POST /properties` with both valid numbers | Create paired coordinates. |
+| `PATCH /properties/{propertyId}` with no location/coordinate fields | Preserve all stored values. |
+| `PATCH` location with neither `latitude` nor `longitude` | Preserve stored paired or unpaired-with-neither coordinates. |
+| `PATCH` location with only one coordinate | Reject unless the other member of the pair is already stored. |
+| `PATCH` with both valid numbers | Set or replace both coordinates. |
+| `PATCH` with both `latitude: null` and `longitude: null` | Clear both coordinates. |
+| `PATCH` with one explicit `null` and the other omitted | Reject if the other member is currently stored. |
+| `PUT /properties/{propertyId}` with coordinates omitted | Preserve stored coordinates; do not accidentally erase location. |
+| `PUT` with both valid numbers | Replace both coordinates. |
+| `PUT` with both explicit `null` values | Clear both coordinates. |
+| `PUT` with one `null` / one value, or one member omitted while the other member would leave a half-set pair | Reject. |
+
+Unrelated property edits never erase coordinates. Authorization, lifecycle,
+ownership, session, CSRF, Origin, unknown-field and audit rules are unchanged.
+Property creation requires `ADMIN`. Property update requires the assigned
+`AGENT` or `ADMIN`, a valid session and CSRF token; coordinates confer no extra
+permission. Public reads require no session but expose only published property
+location; draft/unpublished properties remain hidden. Administrator and assigned
+agent management responses use the same location projection.
+
+### Example
+
+```json
+PATCH /api/v1/properties/uuid
+{
+  "location": { "latitude": 22.3072, "longitude": 73.1812 },
+  "title": "Satellite family home"
+}
+```
+
+Response `location` includes `"latitude": 22.3072`, `"longitude": 73.1812`;
+all other location fields are unchanged. `latitude` and `longitude` are `null`
+when no verified coordinates are recorded. Standard `VALIDATION_ERROR` (400)
+is returned for paired/range/precision/pairing violations; `BAD_REQUEST` (400)
+for malformed numbers or representations; `FORBIDDEN` (403) / `UNAUTHORIZED`
+(401) for authorization failures. No coordinate-specific error code is added.
 
 # 7. Property Discovery APIs
 
@@ -448,9 +514,53 @@ Supported query parameters:
 | `minBedrooms` | Integer | Minimum bedroom count |
 | `maxBedrooms` | Integer | Maximum bedroom count |
 | `amenityIds` | UUID list | Required amenities; maximum 20 IDs |
+| `minLatitude` | Decimal | Inclusive lower latitude bound; `-90..90` |
+| `maxLatitude` | Decimal | Inclusive upper latitude bound; `-90..90` |
+| `minLongitude` | Decimal | Inclusive lower longitude bound; `-180..180` |
+| `maxLongitude` | Decimal | Inclusive upper longitude bound; `-180..180` |
 | `sort` | String | Sorting option; blank defaults to `newest` |
 | `page` | Integer | Zero-based page number |
 | `size` | Integer | Results per page; default 12, maximum 100 |
+
+### Geographic viewport filtering (Stage 4.1)
+
+Geographic filtering is optional and attaches to this existing `GET /properties`
+endpoint. **Supply all four `minLatitude`, `maxLatitude`, `minLongitude`, and
+`maxLongitude`, or none.** Complete bounding boxes are inclusive on all four
+edges. `minLatitude <= maxLatitude`, `minLongitude <= maxLongitude`, all values
+must be finite in-range decimals, and blank/malformed/non-finite/out-of-range
+values are rejected. Partial bounds and inverted bounds return
+`VALIDATION_ERROR`; malformed number syntax returns `BAD_REQUEST`.
+
+`minLongitude <= maxLongitude`; there is **no antimeridian wrapping**. A viewport
+crossing ±180 must be split into two requests (`minLongitude..180` and
+`-180..maxLongitude`). Longitude boundaries `-180`, `180`, and latitude boundary
+`-90`, `90` are valid; `minLatitude=maxLatitude` or `minLongitude=maxLongitude`
+is a valid inclusive point/strip viewport. No proximity ranking, radius search,
+routing, or nearby-amenity query is added.
+
+When a viewport is supplied, only `PUBLISHED` properties with **both**
+coordinates inside the inclusive box match. Properties with no coordinates are
+excluded from geographic results but remain available in ordinary discovery.
+Every existing compatible filter composes with geographic bounds, including
+`keyword`, `categoryId`, `subtypeId`, `listingType`, `minPrice`, `maxPrice`,
+`city`, `locality`, `minBedrooms`, `maxBedrooms`, `amenityIds`, `sort`, `page`,
+and `size`. Public published-property visibility and existing rate-limit and
+query-abuse limits remain in force. No unlimited response is returned.
+
+Ordering is the existing `sort` order with `id` as a deterministic tiebreaker;
+geographic queries do not reorder by distance. Default `sort=newest`. Results
+are paginated; `size` defaults 12 and is capped at 100; `page` is zero-based.
+Response `meta` contains `page`, `size`, `totalElements`, `totalPages`, `hasNext`,
+`hasPrevious`. **A bounded/paginated response is not implicitly complete.**
+Use `meta.hasNext`, `meta.totalPages`, `meta.totalElements`, `page`, and `size`
+to communicate incomplete/truncated map results. `hasNext=true`, or
+`totalElements > (page + 1) * size`, indicates more matching results. Request
+additional pages or narrow filters; there is no separate truncated flag.
+
+```text
+GET /properties?minLatitude=22.25&maxLatitude=22.35&minLongitude=73.15&maxLongitude=73.25&city=Ahmedabad&listingType=SALE&minPrice=500000&sort=price_asc&page=0&size=50
+```
 
 Example:
 
@@ -505,7 +615,9 @@ Success: `200 OK`
       "bedrooms": 4,
       "bathrooms": 3,
       "primaryImageUrl": "https://example.com/image.jpg",
-      "status": "PUBLISHED"
+      "status": "PUBLISHED",
+      "latitude": 22.3072,
+      "longitude": 73.1812
     }
   ],
   "meta": {
@@ -1079,8 +1191,8 @@ Examples:
 | Subtype | Must belong to selected category |
 | Bedrooms | Non-negative integer |
 | Bathrooms | Non-negative integer |
-| Latitude | Between -90 and 90 |
-| Longitude | Between -180 and 180 |
+| Latitude | Optional but paired; finite between -90 and 90; NUMERIC(10,7); no extra fractional precision; explicit `null` clears both only when longitude is also `null` |
+| Longitude | Optional but paired; finite between -180 and 180; NUMERIC(10,7); no extra fractional precision; explicit `null` clears both only when latitude is also `null` |
 | Inquiry message | Required and length-limited |
 | Chat message | Non-empty and length-limited |
 
