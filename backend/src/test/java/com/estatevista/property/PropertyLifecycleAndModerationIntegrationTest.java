@@ -689,7 +689,11 @@ class PropertyLifecycleAndModerationIntegrationTest {
         property.setDescription("   ");
         property.setCity("");
         property.setCurrencyCode("ZZZ");
-        property.setLatitude(new BigDecimal("22.3000000"));
+        // V25 prohibits constructing a half-set historical/current row. This
+        // lifecycle test needs only invalid non-location fields; paired-coordinate
+        // rejection is covered independently. Both coordinates are absent,
+        // which remains valid because property coordinates are optional.
+        property.setLatitude(null);
         property.setLongitude(null);
         propertyRepository.saveAndFlush(property);
         Instant updatedAt = propertyRepository.findById(property.getId()).orElseThrow().getUpdatedAt();
@@ -701,8 +705,7 @@ class PropertyLifecycleAndModerationIntegrationTest {
                 .andExpect(jsonPath("$.error.details[*].field")
                         .value(hasItem("description")))
                 .andExpect(jsonPath("$.error.details[*].field").value(hasItem("city")))
-                .andExpect(jsonPath("$.error.details[*].field").value(hasItem("currencyCode")))
-                .andExpect(jsonPath("$.error.details[*].field").value(hasItem("location")));
+                .andExpect(jsonPath("$.error.details[*].field").value(hasItem("currencyCode")));
 
         Property stored = propertyRepository.findById(property.getId()).orElseThrow();
         assertThat(stored.getStatus()).isEqualTo(PropertyStatus.DRAFT);

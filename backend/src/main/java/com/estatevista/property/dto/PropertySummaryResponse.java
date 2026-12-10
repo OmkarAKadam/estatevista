@@ -23,5 +23,7 @@ public record PropertySummaryResponse(
         Short bedrooms,
         Short bathrooms,
         String primaryImageUrl,
-        PropertyStatus status) {
+        PropertyStatus status,
+        BigDecimal latitude,
+        BigDecimal longitude) {
 }

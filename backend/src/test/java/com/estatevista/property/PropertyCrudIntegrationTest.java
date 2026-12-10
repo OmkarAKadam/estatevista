@@ -52,6 +52,7 @@ import com.estatevista.user.repository.UserRepository;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import jakarta.servlet.http.Cookie;
 
@@ -334,6 +335,206 @@ class PropertyCrudIntegrationTest {
         assertCreateValidationError(admin,
                 valid.replace("\"areaUnit\": \"SQ_FT\"", "\"areaUnit\": \"\""),
                 "areaUnit");
+    }
+
+    @Test
+    void coordinatesCreateUpdateClearAndSurviveUnrelatedEdits() throws Exception {
+        Fixture fixture = seedFixture();
+        Session admin = login(fixture.admin().getEmail());
+        String request = createJson(unique("Coordinates"), RESIDENTIAL_CATEGORY_ID,
+                fixture.residentialSubtype().getId(), fixture.agent().getId(),
+                fixture.amenity().getId(), unique("Locality"), unique("City"))
+                .replace("\"latitude\": 22.3", "\"latitude\": 22.3072")
+                .replace("\"longitude\": 73.2", "\"longitude\": 73.1812");
+
+        MvcResult createdResult = mockMvc.perform(post("/api/v1/properties")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                        .cookie(admin.cookie())
+                        .header(CSRF_HEADER, admin.csrfToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.location.latitude").value(22.3072))
+                .andExpect(jsonPath("$.data.location.longitude").value(73.1812))
+                .andReturn();
+        UUID propertyId = readId(createdResult);
+        createdPropertyIds.add(propertyId);
+        String route = "/api/v1/properties/" + propertyId;
+
+        patchProperty(admin, route, "{\"title\":\"Unrelated title edit\"}")
+                .andExpect(status().isOk());
+        Property afterTitle = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(afterTitle.getLatitude()).isEqualByComparingTo("22.3072");
+        assertThat(afterTitle.getLongitude()).isEqualByComparingTo("73.1812");
+
+        patchProperty(admin, route, "{\"location\":{\"city\":\"Ahmedabad\"}}")
+                .andExpect(status().isOk());
+        Property afterLocationText = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(afterLocationText.getLatitude()).isEqualByComparingTo("22.3072");
+        assertThat(afterLocationText.getLongitude()).isEqualByComparingTo("73.1812");
+
+        patchProperty(admin, route, "{\"location\":{\"latitude\":23.1,\"longitude\":74.1}}")
+                .andExpect(status().isOk());
+        Property afterBoth = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(afterBoth.getLatitude()).isEqualByComparingTo("23.1");
+        assertThat(afterBoth.getLongitude()).isEqualByComparingTo("74.1");
+
+        patchProperty(admin, route, "{\"location\":{\"latitude\":null,\"longitude\":null}}")
+                .andExpect(status().isOk());
+        Property cleared = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(cleared.getLatitude()).isNull();
+        assertThat(cleared.getLongitude()).isNull();
+    }
+
+    @Test
+    void coordinatesMayBeAbsentExplicitlyNullAndAddedToExistingProperties() throws Exception {
+        Fixture fixture = seedFixture();
+        Session admin = login(fixture.admin().getEmail());
+        String requestText = createJson(unique("No Coordinates"), RESIDENTIAL_CATEGORY_ID,
+                fixture.residentialSubtype().getId(), fixture.agent().getId(),
+                fixture.amenity().getId(), unique("Locality"), unique("City"));
+        ObjectNode request = (ObjectNode) objectMapper.readTree(requestText);
+        ObjectNode location = (ObjectNode) request.get("location");
+        location.remove("latitude");
+        location.remove("longitude");
+
+        UUID propertyId = createPropertyWithBody(admin, request.toString());
+        Property withoutCoordinates = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(withoutCoordinates.getLatitude()).isNull();
+        assertThat(withoutCoordinates.getLongitude()).isNull();
+
+        patchProperty(admin, "/api/v1/properties/" + propertyId,
+                "{\"location\":{\"latitude\":22.3,\"longitude\":73.2}}")
+                .andExpect(status().isOk());
+        Property added = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(added.getLatitude()).isEqualByComparingTo("22.3");
+        assertThat(added.getLongitude()).isEqualByComparingTo("73.2");
+    }
+
+    @Test
+    void explicitlyNullCoordinatesAreValidOnlyAsACompleteClearedPair() throws Exception {
+        Fixture fixture = seedFixture();
+        Session admin = login(fixture.admin().getEmail());
+        String requestText = createJson(unique("Explicit Null"), RESIDENTIAL_CATEGORY_ID,
+                fixture.residentialSubtype().getId(), fixture.agent().getId(),
+                fixture.amenity().getId(), unique("Locality"), unique("City"));
+        ObjectNode request = (ObjectNode) objectMapper.readTree(requestText);
+        ObjectNode location = (ObjectNode) request.get("location");
+        location.putNull("latitude");
+        location.putNull("longitude");
+
+        UUID propertyId = createPropertyWithBody(admin, request.toString());
+        Property property = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(property.getLatitude()).isNull();
+        assertThat(property.getLongitude()).isNull();
+    }
+
+    @Test
+    void coordinateBoundaryValuesAndSufficientPrecisionAreAccepted() throws Exception {
+        Fixture fixture = seedFixture();
+        Session admin = login(fixture.admin().getEmail());
+        UUID propertyId = createPropertyWithBody(admin, createJson(unique("Boundaries"), RESIDENTIAL_CATEGORY_ID,
+                fixture.residentialSubtype().getId(), fixture.agent().getId(),
+                fixture.amenity().getId(), unique("Locality"), unique("City")));
+        String route = "/api/v1/properties/" + propertyId;
+
+        patchProperty(admin, route, "{\"location\":{\"latitude\":-90,\"longitude\":-180}}")
+                .andExpect(status().isOk());
+        patchProperty(admin, route, "{\"location\":{\"latitude\":90,\"longitude\":180}}")
+                .andExpect(status().isOk());
+        patchProperty(admin, route, "{\"location\":{\"latitude\":22.1234567,\"longitude\":73.1234567}}")
+                .andExpect(status().isOk());
+        Property property = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(property.getLatitude()).isEqualByComparingTo("22.1234567");
+        assertThat(property.getLongitude()).isEqualByComparingTo("73.1234567");
+    }
+
+    @Test
+    void invalidCoordinateValuesAndPairingAreRejectedWithoutMutation() throws Exception {
+        Fixture fixture = seedFixture();
+        Session admin = login(fixture.admin().getEmail());
+        ObjectNode request = (ObjectNode) objectMapper.readTree(createJson(unique("Invalid Coordinates"),
+                RESIDENTIAL_CATEGORY_ID, fixture.residentialSubtype().getId(), fixture.agent().getId(),
+                fixture.amenity().getId(), unique("Locality"), unique("City")));
+        ObjectNode requestLocation = (ObjectNode) request.get("location");
+        requestLocation.remove("latitude");
+        requestLocation.remove("longitude");
+        UUID propertyId = createPropertyWithBody(admin, request.toString());
+        String route = "/api/v1/properties/" + propertyId;
+
+        List<String> validationFailures = List.of(
+                "{\"location\":{\"latitude\":22.3}}",
+                "{\"location\":{\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":null,\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":22.3,\"longitude\":null}}",
+                "{\"location\":{\"latitude\":-90.0000001,\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":90.0000001,\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":22.3,\"longitude\":-180.0000001}}",
+                "{\"location\":{\"latitude\":22.3,\"longitude\":180.0000001}}",
+                "{\"location\":{\"latitude\":22.12345678,\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":22.3,\"longitude\":73.12345678}}",
+                "{\"location\":{\"latitude\":1e-8,\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":1e9999,\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":0e9999,\"longitude\":73.2}}");
+        for (String body : validationFailures) {
+            patchProperty(admin, route, body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+        }
+
+        List<String> malformed = List.of(
+                "{\"location\":{\"latitude\":\"not-a-number\",\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":\"22.3\",\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":NaN,\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":Infinity,\"longitude\":73.2}}",
+                "{\"location\":{\"latitude\":\"NaN\",\"longitude\":73.2}}");
+        for (String body : malformed) {
+            mockMvc.perform(patch(route).contentType(MediaType.APPLICATION_JSON)
+                            .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                            .cookie(admin.cookie()).header(CSRF_HEADER, admin.csrfToken())
+                            .content(body))
+                    .andExpect(status().isBadRequest());
+        }
+
+        Property reloaded = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(reloaded.getLatitude()).isNull();
+        assertThat(reloaded.getLongitude()).isNull();
+    }
+
+    @Test
+    void fullReplacementPreservesOmittedCoordinatesAndRequiresExplicitClearing() throws Exception {
+        Fixture fixture = seedFixture();
+        Session admin = login(fixture.admin().getEmail());
+        UUID propertyId = createPropertyWithBody(admin, createJson(unique("PUT Coordinates"), RESIDENTIAL_CATEGORY_ID,
+                fixture.residentialSubtype().getId(), fixture.agent().getId(),
+                fixture.amenity().getId(), unique("Locality"), unique("City")));
+        String route = "/api/v1/properties/" + propertyId;
+        Property seededCoordinates = propertyRepository.findById(propertyId).orElseThrow();
+        BigDecimal originalLatitude = seededCoordinates.getLatitude();
+        BigDecimal originalLongitude = seededCoordinates.getLongitude();
+
+        String fullReplacement = fullUpdateJson(unique("PUT Coordinates Replacement"), fixture.amenity().getId());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(route)
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                        .cookie(admin.cookie()).header(CSRF_HEADER, admin.csrfToken())
+                        .contentType(MediaType.APPLICATION_JSON).content(fullReplacement))
+                .andExpect(status().isOk());
+        Property preserved = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(preserved.getLatitude()).isEqualByComparingTo(originalLatitude);
+        assertThat(preserved.getLongitude()).isEqualByComparingTo(originalLongitude);
+
+        ObjectNode clearing = (ObjectNode) objectMapper.readTree(fullReplacement);
+        ObjectNode clearingLocation = (ObjectNode) clearing.get("location");
+        clearingLocation.putNull("latitude");
+        clearingLocation.putNull("longitude");
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(route)
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                        .cookie(admin.cookie()).header(CSRF_HEADER, admin.csrfToken())
+                        .contentType(MediaType.APPLICATION_JSON).content(clearing.toString()))
+                .andExpect(status().isOk());
+        Property cleared = propertyRepository.findById(propertyId).orElseThrow();
+        assertThat(cleared.getLatitude()).isNull();
+        assertThat(cleared.getLongitude()).isNull();
     }
 
     @Test
@@ -1130,6 +1331,16 @@ class PropertyCrudIntegrationTest {
         String rotatedToken = login.getResponse().getHeader(CSRF_HEADER);
         assertThat(rotatedToken).isNotBlank();
         return new Session(sessionCookie, rotatedToken);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions patchProperty(
+            Session session, String route, String body) throws Exception {
+        return mockMvc.perform(patch(route)
+                .header(HttpHeaders.ORIGIN, "http://localhost:5500")
+                .cookie(session.cookie())
+                .header(CSRF_HEADER, session.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private UUID createPropertyWithBody(Session admin, String body) throws Exception {

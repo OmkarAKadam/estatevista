@@ -108,6 +108,55 @@ class SeedPlanTest {
     }
 
     @Test
+    void demoAndFullSeedersHaveDeterministicLocalityAppropriatePairedCoordinates() {
+        for (SeedMode mode : SeedMode.values()) {
+            int count = mode.defaultPropertyCount();
+            List<PropertySpec> first = SeedPlan.of(mode, count).properties();
+            List<PropertySpec> second = SeedPlan.of(mode, count).properties();
+
+            assertThat(first).allSatisfy(spec -> {
+                assertThat(spec.latitude()).isNotNull();
+                assertThat(spec.longitude()).isNotNull();
+                assertThat(spec.latitude()).isBetween(
+                        java.math.BigDecimal.valueOf(-90), java.math.BigDecimal.valueOf(90));
+                assertThat(spec.longitude()).isBetween(
+                        java.math.BigDecimal.valueOf(-180), java.math.BigDecimal.valueOf(180));
+                assertThat(spec.latitude().scale()).isLessThanOrEqualTo(7);
+                assertThat(spec.longitude().scale()).isLessThanOrEqualTo(7);
+                assertThat(spec.city()).isNotBlank();
+                assertThat(spec.locality()).isNotBlank();
+                assertThat(spec.state()).isNotBlank();
+                // Fictional listings sit near, not at, verified real addresses;
+                // anchors are deterministic locality-appropriate approximations.
+                assertThat(spec.description()).contains("Fictional demonstration listing.");
+            });
+            assertThat(first.stream().map(spec -> new Coordinates(spec.latitude(), spec.longitude())).distinct().count())
+                    .isGreaterThan(15);
+            assertThat(first.stream().map(spec -> new Coordinates(spec.latitude(), spec.longitude())).toList())
+                    .isEqualTo(second.stream().map(spec -> new Coordinates(spec.latitude(), spec.longitude())).toList());
+            assertThat(first.stream().map(PropertySpec::title).toList())
+                    .isEqualTo(second.stream().map(PropertySpec::title).toList());
+        }
+
+        List<PropertySpec> full = SeedPlan.of(SeedMode.FULL, 100).properties();
+        assertThat(full.stream().filter(spec -> "Powai".equals(spec.locality())))
+                .allSatisfy(spec -> {
+                    assertThat(spec.city()).isEqualTo("Mumbai");
+                    assertThat(spec.latitude()).isEqualByComparingTo("19.1176");
+                    assertThat(spec.longitude()).isEqualByComparingTo("72.9060");
+                });
+        assertThat(full.stream().filter(spec -> "Satellite".equals(spec.locality())))
+                .allSatisfy(spec -> {
+                    assertThat(spec.city()).isEqualTo("Ahmedabad");
+                    assertThat(spec.latitude()).isEqualByComparingTo("23.0275");
+                    assertThat(spec.longitude()).isEqualByComparingTo("72.5100");
+                });
+    }
+
+    private record Coordinates(java.math.BigDecimal latitude, java.math.BigDecimal longitude) {
+    }
+
+    @Test
     void customCountKeepsTheModePublicationRatio() {
         SeedPlan plan = SeedPlan.of(SeedMode.DEMO, 8);
 

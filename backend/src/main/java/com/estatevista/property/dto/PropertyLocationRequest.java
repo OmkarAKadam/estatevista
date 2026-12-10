@@ -9,6 +9,8 @@ import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 
+import tools.jackson.databind.annotation.JsonDeserialize;
+
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Size;
@@ -40,10 +42,12 @@ public class PropertyLocationRequest {
     @Size(max = 20)
     private String postalCode;
 
+    @JsonDeserialize(using = StrictDecimalValueDeserializer.class)
     @DecimalMin(value = "-90.0000000")
     @DecimalMax(value = "90.0000000")
     private BigDecimal latitude;
 
+    @JsonDeserialize(using = StrictDecimalValueDeserializer.class)
     @DecimalMin(value = "-180.0000000")
     @DecimalMax(value = "180.0000000")
     private BigDecimal longitude;

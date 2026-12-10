@@ -669,7 +669,7 @@ class PublicPropertyDiscoveryIntegrationTest {
         Integer flywayVersion = jdbcTemplate.queryForObject(
                 "SELECT max(cast(version AS integer)) FROM flyway_schema_history "
                         + "WHERE success = true", Integer.class);
-        assertThat(flywayVersion).isEqualTo(24);
+        assertThat(flywayVersion).isEqualTo(25);
     }
 
     @Test
@@ -729,6 +729,183 @@ class PublicPropertyDiscoveryIntegrationTest {
                 .andExpect(jsonPath("$.data.status").value("ARCHIVED"));
         assertThat(search(params("keyword", "Regression")).toString())
                 .doesNotContain(propertyId.toString());
+    }
+
+    @Test
+    void viewportFilteringComposesWithExistingFiltersHasInclusiveBoundsAndStableTruncation() throws Exception {
+        User agent = persistUser("AGENT", "geo-agent");
+        User creator = persistUser("ADMIN", "geo-creator");
+        String token = unique("GeoViewport");
+        BigDecimal price = new BigDecimal("1000000.00");
+
+        Property inside = geographicProperty(agent, creator, token + " Inside", price,
+                "Ahmedabad", token + " Center", PropertyStatus.PUBLISHED, true,
+                "22.3000000", "73.2000000");
+        Property minBoundary = geographicProperty(agent, creator, token + " MinBoundary", price,
+                "Ahmedabad", token + " Center", PropertyStatus.PUBLISHED, true,
+                "22.2500000", "73.1500000");
+        Property maxBoundary = geographicProperty(agent, creator, token + " MaxBoundary", price,
+                "Ahmedabad", token + " Center", PropertyStatus.PUBLISHED, true,
+                "22.3500000", "73.2500000");
+        Property outside = geographicProperty(agent, creator, token + " Outside", price,
+                "Ahmedabad", token + " Center", PropertyStatus.PUBLISHED, true,
+                "22.3600000", "73.2000000");
+        Property missingCoordinates = geographicProperty(agent, creator, token + " Missing", price,
+                "Ahmedabad", token + " Center", PropertyStatus.PUBLISHED, true,
+                "22.3000000", "73.2000000");
+        Property draft = geographicProperty(agent, creator, token + " Draft", price,
+                "Ahmedabad", token + " Center", PropertyStatus.DRAFT, true,
+                "22.3000000", "73.2000000");
+        Property commercial = geographicProperty(agent, creator, token + " Commercial", price,
+                "Ahmedabad", token + " Center", PropertyStatus.PUBLISHED, false,
+                "22.3000000", "73.2000000");
+        Property rent = geographicProperty(agent, creator, token + " Rent", price,
+                "Ahmedabad", token + " Center", PropertyStatus.PUBLISHED, true,
+                "22.3000000", "73.2000000");
+        rent.setListingType(ListingType.RENT);
+        propertyRepository.saveAndFlush(rent);
+
+        Property noCoordinates = propertyRepository.findById(missingCoordinates.getId()).orElseThrow();
+        noCoordinates.setLatitude(null);
+        noCoordinates.setLongitude(null);
+        propertyRepository.saveAndFlush(noCoordinates);
+
+        MultiValueMap<String, String> viewport = params(
+                "keyword", token,
+                "minLatitude", "22.2500000",
+                "maxLatitude", "22.3500000",
+                "minLongitude", "73.1500000",
+                "maxLongitude", "73.2500000",
+                "size", "100");
+        JsonNode ordinary = search(params("keyword", token, "size", "100"));
+        assertThat(stringIds(ordinary)).contains(inside.getId().toString(), missingCoordinates.getId().toString());
+        assertThat(stringIds(ordinary)).doesNotContain(draft.getId().toString());
+
+        JsonNode geographic = search(viewport);
+        assertThat(stringIds(geographic)).contains(
+                inside.getId().toString(), minBoundary.getId().toString(), maxBoundary.getId().toString());
+        assertThat(stringIds(geographic)).doesNotContain(
+                outside.getId().toString(), missingCoordinates.getId().toString(), draft.getId().toString());
+        for (JsonNode summary : geographic) {
+            assertThat(summary.get("latitude").isNull()).isFalse();
+            assertThat(summary.get("longitude").isNull()).isFalse();
+        }
+        JsonNode firstSummary = geographic.get(0);
+        assertThat(firstSummary.get("latitude").asDouble()).isBetween(-90.0, 90.0);
+        assertThat(firstSummary.get("longitude").asDouble()).isBetween(-180.0, 180.0);
+
+        MultiValueMap<String, String> combined = params(
+                "keyword", token,
+                "minLatitude", "22.2500000",
+                "maxLatitude", "22.3500000",
+                "minLongitude", "73.1500000",
+                "maxLongitude", "73.2500000",
+                "categoryId", RESIDENTIAL_CATEGORY_ID.toString(),
+                "subtypeId", APARTMENT_SUBTYPE_ID.toString(),
+                "listingType", "SALE",
+                "minPrice", "999999.99",
+                "maxPrice", "1000000.01",
+                "city", "Ahmedabad",
+                "locality", token + " Center",
+                "minBedrooms", "1",
+                "maxBedrooms", "3",
+                "sort", "price_asc",
+                "size", "100");
+        JsonNode filtered = search(combined);
+        assertThat(stringIds(filtered)).contains(inside.getId().toString());
+        assertThat(stringIds(filtered)).doesNotContain(commercial.getId().toString(), rent.getId().toString());
+        assertThat(stringIds(filtered)).contains(minBoundary.getId().toString(), maxBoundary.getId().toString());
+
+        MultiValueMap<String, String> pageOne = params();
+        pageOne.putAll(viewport);
+        pageOne.set("size", "1");
+        pageOne.set("sort", "price_asc");
+        JsonNode firstPagePayload = searchPayload(pageOne);
+        JsonNode firstPage = firstPagePayload.at("/data");
+        assertThat(firstPage).hasSize(1);
+        assertThat(firstPagePayload.at("/meta/totalElements").asInt()).isGreaterThanOrEqualTo(3);
+        assertThat(firstPagePayload.at("/meta/hasNext").asBoolean()).isTrue();
+        assertThat(firstPagePayload.at("/meta/page").asInt()).isZero();
+        assertThat(firstPagePayload.at("/meta/size").asInt()).isEqualTo(1);
+        MultiValueMap<String, String> pageTwoParams = params();
+        pageTwoParams.putAll(pageOne);
+        pageTwoParams.set("page", "1");
+        JsonNode secondPage = search(pageTwoParams);
+        assertThat(secondPage.get(0).get("id").asText())
+                .isNotEqualTo(firstPage.get(0).get("id").asText());
+    }
+
+    @Test
+    void invalidGeographicBoundsAndMalformedValuesAreRejectedConsistently() throws Exception {
+        List<MultiValueMap<String, String>> invalid = new ArrayList<>();
+        invalid.add(params("minLatitude", "22.3"));
+        invalid.add(params("maxLatitude", "22.4"));
+        invalid.add(params("minLongitude", "73.1"));
+        invalid.add(params("maxLongitude", "73.3"));
+        invalid.add(params("minLatitude", "-90.0000001", "maxLatitude", "90",
+                "minLongitude", "-180", "maxLongitude", "180"));
+        invalid.add(params("minLatitude", "-90", "maxLatitude", "90.0000001",
+                "minLongitude", "-180", "maxLongitude", "180"));
+        invalid.add(params("minLatitude", "-90", "maxLatitude", "90",
+                "minLongitude", "-180.0000001", "maxLongitude", "180"));
+        invalid.add(params("minLatitude", "-90", "maxLatitude", "90",
+                "minLongitude", "-180", "maxLongitude", "180.0000001"));
+        invalid.add(params("minLatitude", "22.4", "maxLatitude", "22.3",
+                "minLongitude", "73.1", "maxLongitude", "73.3"));
+        invalid.add(params("minLatitude", "22.3", "maxLatitude", "22.4",
+                "minLongitude", "73.3", "maxLongitude", "73.1"));
+        invalid.add(params("minLatitude", "-90", "maxLatitude", "90",
+                "minLongitude", "170", "maxLongitude", "-170")); // antimeridian splitting required
+        for (MultiValueMap<String, String> query : invalid) {
+            query.set("size", "1");
+            MockHttpServletRequestBuilder request = get("/api/v1/properties");
+            query.forEach((name, values) -> values.forEach(value -> request.param(name, value)));
+            mockMvc.perform(request)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+        }
+
+        List<String> malformedValues = List.of("abc", "NaN", "Infinity", "-Infinity", "1e9999", "", "22.3x");
+        for (String value : malformedValues) {
+            MockHttpServletRequestBuilder request = get("/api/v1/properties")
+                    .param("minLatitude", value)
+                    .param("maxLatitude", "22.4")
+                    .param("minLongitude", "73.1")
+                    .param("maxLongitude", "73.3");
+            boolean outOfRange = "1e9999".equals(value);
+            mockMvc.perform(request)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value(outOfRange ? "VALIDATION_ERROR" : "BAD_REQUEST"));
+        }
+
+        MultiValueMap<String, String> fullWorld = params(
+                "minLatitude", "-90", "maxLatitude", "90",
+                "minLongitude", "-180", "maxLongitude", "180", "size", "1");
+        JsonNode worldResult = search(fullWorld);
+        assertThat(worldResult).isNotNull();
+    }
+
+    private Property geographicProperty(
+            User agent, User creator, String title, BigDecimal price,
+            String city, String locality, PropertyStatus status, boolean residential,
+            String latitude, String longitude) {
+        Property property = seedProperty(agent, creator, status, city, locality, title, price,
+                ListingType.SALE, residential ? APARTMENT_SUBTYPE_ID : OFFICE_SUBTYPE_ID,
+                residential, (short) 2, Instant.now().minusSeconds(60),
+                List.of(), false, null);
+        Property persisted = propertyRepository.findById(property.getId()).orElseThrow();
+        persisted.setLatitude(new BigDecimal(latitude));
+        persisted.setLongitude(new BigDecimal(longitude));
+        propertyRepository.saveAndFlush(persisted);
+        return persisted;
+    }
+
+    private static List<String> stringIds(JsonNode properties) {
+        List<String> ids = new ArrayList<>();
+        for (JsonNode property : properties) {
+            ids.add(property.get("id").asText());
+        }
+        return ids;
     }
 
     // ------------------------------------------------------------------

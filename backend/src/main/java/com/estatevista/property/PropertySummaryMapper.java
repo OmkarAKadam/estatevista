@@ -96,6 +96,8 @@ public class PropertySummaryMapper {
                 residential == null ? null : residential.getBedrooms(),
                 residential == null ? null : residential.getBathrooms(),
                 primaryImage == null ? null : primaryImage.getImageUrl(),
-                property.getStatus());
+                property.getStatus(),
+                property.getLatitude(),
+                property.getLongitude());
     }
 }

@@ -88,15 +88,24 @@ public class PropertyController {
             @RequestParam(required = false) Integer minBedrooms,
             @RequestParam(required = false) Integer maxBedrooms,
             @RequestParam(required = false) List<UUID> amenityIds,
+            @RequestParam(required = false) BigDecimal minLatitude,
+            @RequestParam(required = false) BigDecimal maxLatitude,
+            @RequestParam(required = false) BigDecimal minLongitude,
+            @RequestParam(required = false) BigDecimal maxLongitude,
             @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = PUBLIC_DEFAULT_SIZE) int size) {
+        GeographicBounds bounds = null;
+        if (minLatitude != null || maxLatitude != null || minLongitude != null || maxLongitude != null) {
+            bounds = new GeographicBounds(minLatitude, maxLatitude, minLongitude, maxLongitude);
+        }
         return noStore(service.search(keyword, categoryId, subtypeId, listingType,
                 minPrice, maxPrice, city, locality, minBedrooms, maxBedrooms,
-                amenityIds, sort, page, size));
+                amenityIds, bounds, sort, page, size));
     }
 
-    @InitBinder({"minPrice", "maxPrice", "minBedrooms", "maxBedrooms"})
+    @InitBinder({"minPrice", "maxPrice", "minBedrooms", "maxBedrooms",
+            "minLatitude", "maxLatitude", "minLongitude", "maxLongitude"})
     void requireNonBlankNumericFilters(WebDataBinder binder) {
         binder.registerCustomEditor(BigDecimal.class, new CustomNumberEditor(BigDecimal.class, false));
         binder.registerCustomEditor(Integer.class, new CustomNumberEditor(Integer.class, false));

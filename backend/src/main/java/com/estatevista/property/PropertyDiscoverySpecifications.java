@@ -27,7 +27,8 @@ final class PropertyDiscoverySpecifications {
     static Specification<Property> published(
             String keyword, UUID categoryId, UUID subtypeId, ListingType listingType,
             BigDecimal minPrice, BigDecimal maxPrice, String city, String locality,
-            Integer minBedrooms, Integer maxBedrooms, List<UUID> amenityIds) {
+            Integer minBedrooms, Integer maxBedrooms, List<UUID> amenityIds,
+            GeographicBounds bounds) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             // Visibility is the first SQL predicate, before pagination and counting.
@@ -81,6 +82,21 @@ final class PropertyDiscoverySpecifications {
                 bedroomQuery.select(detail.<UUID>get("propertyId"));
                 bedroomQuery.where(detailPredicates.toArray(Predicate[]::new));
                 predicates.add(cb.exists(bedroomQuery));
+            }
+            if (bounds != null) {
+                // Paired coordinates are nullable for ordinary discovery. A
+                // supplied viewport requires complete coordinates; inclusive
+                // boundaries match the documented map-search contract.
+                predicates.add(cb.isNotNull(root.get("latitude")));
+                predicates.add(cb.isNotNull(root.get("longitude")));
+                predicates.add(cb.greaterThanOrEqualTo(
+                        root.<BigDecimal>get("latitude"), bounds.minLatitude()));
+                predicates.add(cb.lessThanOrEqualTo(
+                        root.<BigDecimal>get("latitude"), bounds.maxLatitude()));
+                predicates.add(cb.greaterThanOrEqualTo(
+                        root.<BigDecimal>get("longitude"), bounds.minLongitude()));
+                predicates.add(cb.lessThanOrEqualTo(
+                        root.<BigDecimal>get("longitude"), bounds.maxLongitude()));
             }
             for (UUID amenityId : amenityIds) {
                 Subquery<Integer> amenityQuery = query.subquery(Integer.class);

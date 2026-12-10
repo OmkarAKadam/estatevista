@@ -2733,6 +2733,731 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Stage 4.1 coordinate and geographic discovery",
+      "item": [
+        {
+          "name": "Valid control - CSRF bootstrap",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set(\"csrfToken\", pm.response.headers.get(\"X-CSRF-TOKEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin session - login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set(\"csrfToken\", pm.response.headers.get(\"X-CSRF-TOKEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Valid property coordinate update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":{\"latitude\":22.3072,\"longitude\":73.1812}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Paired coordinates returned\", function () { const loc = pm.response.json().data.location; pm.expect(loc.latitude).to.eql(22.3072); pm.expect(loc.longitude).to.eql(73.1812); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid latitude - out of range",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":{\"latitude\":90.000001,\"longitude\":73.1812}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation error envelope\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.error.code).to.eql(\"VALIDATION_ERROR\"); });",
+                  "pm.test(\"Field errors\", function () { const fields = pm.response.json().error.details.map(d => d.field); pm.expect(fields).to.include(\"location.latitude\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid latitude - malformed",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":{\"latitude\":\"not-a-number\",\"longitude\":73.1812}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation error envelope\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.error.code).to.eql(\"BAD_REQUEST\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid longitude - out of range",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":{\"latitude\":22.3072,\"longitude\":-180.000001}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation error envelope\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.error.code).to.eql(\"VALIDATION_ERROR\"); });",
+                  "pm.test(\"Field errors\", function () { const fields = pm.response.json().error.details.map(d => d.field); pm.expect(fields).to.include(\"location.longitude\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid longitude - malformed",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":{\"latitude\":22.3072,\"longitude\":\"73.1812x\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation error envelope\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.error.code).to.eql(\"BAD_REQUEST\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coordinate clearing - explicitly clear both",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":{\"latitude\":null,\"longitude\":null}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Both coordinates cleared\", function () { const loc = pm.response.json().data.location; pm.expect(loc.latitude).to.be.null; pm.expect(loc.longitude).to.be.null; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Partial coordinate pair - latitude only",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":{\"latitude\":22.3072}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation error envelope\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.error.code).to.eql(\"VALIDATION_ERROR\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Partial coordinate pair - longitude only",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":{\"longitude\":73.1812}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation error envelope\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.error.code).to.eql(\"VALIDATION_ERROR\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore paired coordinates",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":{\"latitude\":22.3072,\"longitude\":73.1812}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Valid geographic search",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties?minLatitude=22.25&maxLatitude=22.35&minLongitude=73.15&maxLongitude=73.25&size=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Bounded page\", function () { const meta = pm.response.json().meta; pm.expect(meta.size).to.eql(1); pm.expect(meta).to.have.property(\"hasNext\"); pm.expect(meta).to.have.property(\"totalElements\"); });",
+                  "pm.test(\"Only paired public coordinates\", function () { pm.response.json().data.forEach(p => { pm.expect(p.status).to.eql(\"PUBLISHED\"); pm.expect(p.latitude).to.be.a(\"number\"); pm.expect(p.longitude).to.be.a(\"number\"); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Geographic search combined with existing filters",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties?minLatitude=22.25&maxLatitude=22.35&minLongitude=73.15&maxLongitude=73.25&keyword=Stage&categoryId={{categoryId}}&subtypeId={{subtypeId}}&listingType=SALE&minPrice=0&maxPrice=99999999&city=Ahmedabad&locality=Satellite&sort=price_asc&size=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"No private fields disclosed\", function () { const forbidden = [\"passwordHash\", \"email\", \"createdBy\", \"primaryAgentId\", \"owner\"]; pm.response.json().data.forEach(p => forbidden.forEach(f => pm.expect(p).not.to.have.property(f))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid geographic search bounds - incomplete",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties?minLatitude=22.3"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation error envelope\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.error.code).to.eql(\"VALIDATION_ERROR\"); });",
+                  "pm.test(\"Field errors\", function () { const fields = pm.response.json().error.details.map(d => d.field); pm.expect(fields).to.include(\"maxLatitude\"); pm.expect(fields).to.include(\"minLongitude\"); pm.expect(fields).to.include(\"maxLongitude\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid geographic search bounds - inverted latitude",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties?minLatitude=22.4&maxLatitude=22.3&minLongitude=73.1&maxLongitude=73.3"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation error envelope\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.error.code).to.eql(\"VALIDATION_ERROR\"); });",
+                  "pm.test(\"Field errors\", function () { const fields = pm.response.json().error.details.map(d => d.field); pm.expect(fields).to.include(\"minLatitude\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid geographic search bounds - inverted longitude",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties?minLatitude=22.3&maxLatitude=22.4&minLongitude=73.3&maxLongitude=73.1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation error envelope\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.error.code).to.eql(\"VALIDATION_ERROR\"); });",
+                  "pm.test(\"Field errors\", function () { const fields = pm.response.json().error.details.map(d => d.field); pm.expect(fields).to.include(\"minLongitude\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid geographic search bounds - out of range",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties?minLatitude=-91&maxLatitude=90&minLongitude=-180&maxLongitude=180"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Validation error envelope\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.error.code).to.eql(\"VALIDATION_ERROR\"); });",
+                  "pm.test(\"Field errors\", function () { const fields = pm.response.json().error.details.map(d => d.field); pm.expect(fields).to.include(\"minLatitude\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid geographic search bounds - malformed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties?minLatitude=abc&maxLatitude=90&minLongitude=-180&maxLongitude=180"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Bad request error envelope\", function () { pm.expect(pm.response.json().error.code).to.eql(\"BAD_REQUEST\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stage 4.1 unauthorized and public visibility checks",
+      "item": [
+        {
+          "name": "Unauthorized property mutation - no session",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":{\"latitude\":23,\"longitude\":74}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 or 403\", function () { pm.expect(pm.response.code).to.be.oneOf([401, 403]); });",
+                  "pm.test(\"No private mutation\", function () { pm.expect(pm.response.json().success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public visibility restrictions - list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties?size=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Only published listings\", function () { pm.response.json().data.forEach(p => pm.expect(p.status).to.eql(\"PUBLISHED\")); });",
+                  "pm.test(\"No private account fields\", function () { pm.response.json().data.forEach(p => { pm.expect(p).not.to.have.property(\"email\"); pm.expect(p).not.to.have.property(\"passwordHash\"); pm.expect(p).not.to.have.property(\"createdBy\"); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public visibility restrictions - geographic list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties?minLatitude=22.25&maxLatitude=22.35&minLongitude=73.15&maxLongitude=73.25&size=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Only published paired listings\", function () { pm.response.json().data.forEach(p => { pm.expect(p.status).to.eql(\"PUBLISHED\"); pm.expect(p.latitude).to.be.a(\"number\"); pm.expect(p.longitude).to.be.a(\"number\"); }); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

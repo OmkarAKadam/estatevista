@@ -17,6 +17,9 @@ import java.util.stream.IntStream;
 
 import javax.imageio.ImageIO;
 
+import com.estatevista.property.GeographicBounds;
+import com.estatevista.property.PropertyService;
+import com.estatevista.property.dto.PropertySummaryResponse;
 import com.estatevista.property.image.ImageStorage;
 import com.estatevista.property.image.SanitizedImage;
 import com.estatevista.property.image.StoredImage;
@@ -52,6 +55,9 @@ class DataSeederIntegrationTest {
 
     @Autowired
     private DataSeedService seeder;
+
+    @Autowired
+    private PropertyService propertyService;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -120,6 +126,63 @@ class DataSeederIntegrationTest {
                 .isEqualTo(flywayRowsBefore);
         assertThat(count("select count(*) from flyway_schema_history where success = false"))
                 .isZero();
+    }
+
+    @Test
+    void demoSeededPublishedPropertiesHaveCompleteValidCoordinatesAndSupportGeographicDiscovery() throws IOException {
+        runPublishedSeeder(SeedMode.DEMO);
+
+        assertSeededCoordinatesCompleteAndDiscoverable(SeedMode.DEMO.defaultPropertyCount());
+    }
+
+    @Test
+    void fullSeededPublishedPropertiesHaveCompleteValidCoordinatesAndSupportGeographicDiscovery() throws IOException {
+        runPublishedSeeder(SeedMode.FULL);
+
+        assertSeededCoordinatesCompleteAndDiscoverable(SeedMode.FULL.defaultPropertyCount());
+    }
+
+    private void runPublishedSeeder(SeedMode mode) throws IOException {
+        createImages(imageRoot);
+        SeedOptions options = new SeedOptions(
+                mode, false, mode.defaultPropertyCount(), mode.favoriteCount(), mode.inquiryCount(),
+                mode.conversationCount(), mode.messageCount(), mode.notificationCount(),
+                true, true, catalog(),
+                "test-admin-password", "test-agent-password", "test-buyer-password", imageRoot);
+        seeder.run(options);
+    }
+
+    private void assertSeededCoordinatesCompleteAndDiscoverable(int propertyCount) {
+        assertThat(countSeedProperties(propertyCount)).isEqualTo(propertyCount);
+        assertThat(count("""
+                select count(*) from properties
+                where latitude is null or longitude is null
+                   or latitude < -90 or latitude > 90
+                   or longitude < -180 or longitude > 180
+                """)).isZero();
+        assertThat(count("""
+                select count(*) from properties
+                where latitude is not null and scale(latitude) > 7
+                """)).isZero();
+        assertThat(count("select count(*) from properties where status = 'PUBLISHED' "
+                + "and latitude is not null and longitude is not null")).isGreaterThan(0);
+
+        GeographicBounds powaiViewport = new GeographicBounds(
+                new java.math.BigDecimal("19.1100000"), new java.math.BigDecimal("19.1200000"),
+                new java.math.BigDecimal("72.9000000"), new java.math.BigDecimal("72.9100000"));
+        var result = propertyService.search(
+                null, null, null, null, null, null, null, null, null, null,
+                List.of(), powaiViewport, "newest", 0, 100);
+        List<PropertySummaryResponse> data = result.data();
+        assertThat(data.stream().map(PropertySummaryResponse::id)).contains(SeedIds.property(0));
+        assertThat(data).allSatisfy(summary -> {
+            assertThat(summary.latitude()).isNotNull();
+            assertThat(summary.longitude()).isNotNull();
+            assertThat(summary.latitude()).isBetween(
+                    java.math.BigDecimal.valueOf(-90), java.math.BigDecimal.valueOf(90));
+            assertThat(summary.longitude()).isBetween(
+                    java.math.BigDecimal.valueOf(-180), java.math.BigDecimal.valueOf(180));
+        });
     }
 
     @Test

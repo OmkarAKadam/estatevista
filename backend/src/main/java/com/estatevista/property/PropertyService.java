@@ -86,6 +86,12 @@ public class PropertyService {
     private static final int MAX_SLUG_LENGTH = 220;
     private static final int MAX_AMENITY_IDS = 20;
     private static final int MAX_KEYWORD_LENGTH = 100;
+    /** Persisted coordinate scale for {@code NUMERIC(10,7)}; extra precision is rejected, never rounded. */
+    private static final int COORDINATE_SCALE = 7;
+    private static final BigDecimal LATITUDE_MIN = BigDecimal.valueOf(-90);
+    private static final BigDecimal LATITUDE_MAX = BigDecimal.valueOf(90);
+    private static final BigDecimal LONGITUDE_MIN = BigDecimal.valueOf(-180);
+    private static final BigDecimal LONGITUDE_MAX = BigDecimal.valueOf(180);
     private static final String CATEGORY_RESIDENTIAL = "RESIDENTIAL";
     private static final String CATEGORY_COMMERCIAL = "COMMERCIAL";
     private static final String ROLE_AGENT = "AGENT";
@@ -421,7 +427,7 @@ public class PropertyService {
             String keyword, UUID categoryId, UUID subtypeId, String listingType,
             BigDecimal minPrice, BigDecimal maxPrice, String city, String locality,
             Integer minBedrooms, Integer maxBedrooms, List<UUID> amenityIds,
-            String sort, int page, int size) {
+            GeographicBounds bounds, String sort, int page, int size) {
         validateQueryAbuseLimits(keyword, amenityIds);
         requireFilterText(city, "city");
         requireFilterText(locality, "locality");
@@ -431,12 +437,13 @@ public class PropertyService {
         validateRange(minBedrooms, maxBedrooms, "minBedrooms", "maxBedrooms");
         validateBedroomFilter(minBedrooms, "minBedrooms");
         validateBedroomFilter(maxBedrooms, "maxBedrooms");
+        validateGeographicBounds(bounds);
         List<UUID> amenities = deduplicateIds(amenityIds);
         ListingType parsedListingType = parseListingType(listingType);
         Pageable pageable = pageable(page, size, publicSort(sort));
         Specification<Property> spec = PropertyDiscoverySpecifications.published(keyword, categoryId, subtypeId,
                 parsedListingType, minPrice, maxPrice, city, locality,
-                minBedrooms, maxBedrooms, amenities);
+                minBedrooms, maxBedrooms, amenities, bounds);
         return PagedResponse.of(summarize(propertyRepository.findAll(spec, pageable)));
     }
 
@@ -733,10 +740,14 @@ public class PropertyService {
         if (allFields || location.hasField("postalCode")) {
             property.setPostalCode(trimToNull(location.getPostalCode()));
         }
-        if (allFields || location.hasField("latitude")) {
+        // Coordinates are optional but paired. Only explicitly supplied fields
+        // are changed; explicit null clears a value, omission preserves it, and
+        // PUT does not erase an unrelated stored location. Pairing is checked
+        // against the merged request + stored value before this method runs.
+        if (location.hasField("latitude")) {
             property.setLatitude(location.getLatitude());
         }
-        if (allFields || location.hasField("longitude")) {
+        if (location.hasField("longitude")) {
             property.setLongitude(location.getLongitude());
         }
     }
@@ -877,14 +888,26 @@ public class PropertyService {
             return;
         }
         if (hasLatitude) {
-            if (latitude.compareTo(BigDecimal.valueOf(-90)) < 0
-                    || latitude.compareTo(BigDecimal.valueOf(90)) > 0) {
-                errors.add(fieldError("location.latitude", "must be between -90 and 90"));
-            }
-            if (longitude.compareTo(BigDecimal.valueOf(-180)) < 0
-                    || longitude.compareTo(BigDecimal.valueOf(180)) > 0) {
-                errors.add(fieldError("location.longitude", "must be between -180 and 180"));
-            }
+            validateCoordinateValue(latitude, LATITUDE_MIN, LATITUDE_MAX,
+                    "location.latitude", "must be between -90 and 90", errors);
+            validateCoordinateValue(longitude, LONGITUDE_MIN, LONGITUDE_MAX,
+                    "location.longitude", "must be between -180 and 180", errors);
+        }
+    }
+
+    private static void validateCoordinateValue(
+            BigDecimal value, BigDecimal min, BigDecimal max,
+            String field, String rangeMessage, List<FieldErrorDetail> errors) {
+        if (value.compareTo(min) < 0 || value.compareTo(max) > 0) {
+            errors.add(fieldError(field, rangeMessage));
+            return;
+        }
+        // BigDecimal cannot represent NaN/Infinity; malformed and non-finite
+        // JSON numbers are rejected by Jackson before service invocation. No
+        // silent rounding is performed for excessive fractional precision.
+        if (value.scale() > COORDINATE_SCALE || value.scale() < -COORDINATE_SCALE) {
+            errors.add(fieldError(field,
+                    "must have at most " + COORDINATE_SCALE + " fractional digits without numeric overflow"));
         }
     }
 
@@ -982,6 +1005,60 @@ public class PropertyService {
     private static void requireFilterText(String value, String field) {
         if (value != null && value.indexOf('\0') >= 0) {
             throw validation(field, "must not contain a null character");
+        }
+    }
+
+    private static void validateGeographicBounds(GeographicBounds bounds) {
+        if (bounds == null) {
+            return; // Ordinary non-geographic discovery remains valid.
+        }
+        List<FieldErrorDetail> errors = new ArrayList<>();
+        BigDecimal minLatitude = bounds.minLatitude();
+        BigDecimal maxLatitude = bounds.maxLatitude();
+        BigDecimal minLongitude = bounds.minLongitude();
+        BigDecimal maxLongitude = bounds.maxLongitude();
+
+        requireGeographicBound(minLatitude, "minLatitude", errors);
+        requireGeographicBound(maxLatitude, "maxLatitude", errors);
+        requireGeographicBound(minLongitude, "minLongitude", errors);
+        requireGeographicBound(maxLongitude, "maxLongitude", errors);
+
+        if (minLatitude != null) {
+            checkGeographicRange(minLatitude, LATITUDE_MIN, LATITUDE_MAX, "minLatitude", errors);
+        }
+        if (maxLatitude != null) {
+            checkGeographicRange(maxLatitude, LATITUDE_MIN, LATITUDE_MAX, "maxLatitude", errors);
+        }
+        if (minLongitude != null) {
+            checkGeographicRange(minLongitude, LONGITUDE_MIN, LONGITUDE_MAX, "minLongitude", errors);
+        }
+        if (maxLongitude != null) {
+            checkGeographicRange(maxLongitude, LONGITUDE_MIN, LONGITUDE_MAX, "maxLongitude", errors);
+        }
+        if (minLatitude != null && maxLatitude != null && minLatitude.compareTo(maxLatitude) > 0) {
+            errors.add(fieldError("minLatitude", "must be less than or equal to maxLatitude"));
+        }
+        if (minLongitude != null && maxLongitude != null && minLongitude.compareTo(maxLongitude) > 0) {
+            // Antimeridian-crossing viewports are not supported in Stage 4.1;
+            // callers can split a wrapped viewport into two requests.
+            errors.add(fieldError("minLongitude", "must be less than or equal to maxLongitude"));
+        }
+        throwIfInvalid(errors);
+    }
+
+    private static void requireGeographicBound(
+            BigDecimal value, String field, List<FieldErrorDetail> errors) {
+        if (value == null) {
+            errors.add(fieldError(field,
+                    "is required when any geographic bound is supplied"));
+        }
+    }
+
+    private static void checkGeographicRange(
+            BigDecimal value, BigDecimal min, BigDecimal max,
+            String field, List<FieldErrorDetail> errors) {
+        if (value.compareTo(min) < 0 || value.compareTo(max) > 0) {
+            errors.add(fieldError(field, "must be between " + min + " and " + max));
         }
     }
 

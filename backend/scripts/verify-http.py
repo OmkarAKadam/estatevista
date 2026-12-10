@@ -9,6 +9,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode
 
 
 ROOT = Path(__file__).resolve().parent
@@ -280,7 +281,9 @@ def run():
     property_body = {"title": "Stage 2.1 test listing", "description": "A disposable verification fixture.",
                      "categoryId": category, "subtypeId": subtype, "listingType": "SALE",
                      "primaryAgentId": agent_id, "price": 325000.50, "currencyCode": "USD",
-                     "location": {"city": "Test City", "state": "Test State", "country": "Test Country"},
+                     "location": {"city": "Test City", "locality": "Test Locality",
+                                 "state": "Test State", "country": "Test Country",
+                                 "latitude": 22.3, "longitude": 73.2},
                      "residentialDetails": {"bedrooms": 2}}
     result, _ = verify(admin, "POST", "/api/v1/properties", "Valid listing and typed nested fields", 201,
                        csrf=admin_csrf, body=property_body,
@@ -302,6 +305,67 @@ def run():
     verify(agent, "PATCH", route, "Valid partial update", 200, body={"price": 345000.50}, csrf=agent_csrf,
            check=lambda data, headers: sql(f"select price from properties where id = '{property_id}'") == "345000.50",
            check_label="Price persisted")
+
+    # Stage 4.1 paired optional coordinates: validate + clearing + preservation.
+    verify(agent, "PATCH", route, "Valid paired coordinate update", 200, csrf=agent_csrf,
+           body={"location": {"latitude": 22.3072, "longitude": 73.1812}},
+           check=lambda data, headers: sql(
+               f"select latitude = 22.3072 and longitude = 73.1812 from properties where id = '{property_id}'") == "t",
+           check_label="Paired coordinates persisted")
+    verify(agent, "PATCH", route, "Unrelated edit preserves coordinates", 200, csrf=agent_csrf,
+           body={"title": "Stage 2.1 test listing with coordinates"},
+           check=lambda data, headers: sql(
+               f"select latitude = 22.3072 and longitude = 73.1812 from properties where id = '{property_id}'") == "t",
+           check_label="Coordinates unchanged")
+    for patch, label, field in [
+        ({"location": {"latitude": -90.0000001, "longitude": 73.1812}}, "Invalid latitude", "location.latitude"),
+        ({"location": {"latitude": 22.3072, "longitude": -180.0000001}}, "Invalid longitude", "location.longitude"),
+        ({"location": {"latitude": 90.0000001, "longitude": 73.1812}}, "Latitude above range", "location.latitude"),
+        ({"location": {"latitude": 22.3072, "longitude": 180.0000001}}, "Longitude above range", "location.longitude"),
+    ]:
+        verify(agent, "PATCH", route, label, 400, "VALIDATION_ERROR", field=field, csrf=agent_csrf, body=patch,
+               check=lambda data, headers: sql(
+                   f"select latitude = 22.3072 and longitude = 73.1812 from properties where id = '{property_id}'") == "t",
+               check_label="Coordinates unchanged")
+    verify(agent, "PATCH", route, "Malformed latitude", 400, "BAD_REQUEST", csrf=agent_csrf,
+           body={"location": {"latitude": "not-a-number", "longitude": 73.1812}},
+           check=lambda data, headers: sql(
+               f"select latitude = 22.3072 and longitude = 73.1812 from properties where id = '{property_id}'") == "t",
+           check_label="Coordinates unchanged")
+    verify(agent, "PATCH", route, "String latitude", 400, "BAD_REQUEST", csrf=agent_csrf,
+           body={"location": {"latitude": "22.3072", "longitude": 73.1812}},
+           check=lambda data, headers: sql(
+               f"select latitude = 22.3072 and longitude = 73.1812 from properties where id = '{property_id}'") == "t",
+           check_label="Coordinates unchanged")
+
+    # Partial-pair rejection starts from an explicitly cleared pair.
+    verify(agent, "PATCH", route, "Coordinate clearing", 200, csrf=agent_csrf,
+           body={"location": {"latitude": None, "longitude": None}},
+           check=lambda data, headers: sql(
+               f"select latitude is null, longitude is null from properties where id = '{property_id}'") == "t|t",
+           check_label="Both coordinates cleared")
+    verify(agent, "PATCH", route, "Reject latitude-only partial pair", 400, "VALIDATION_ERROR", csrf=agent_csrf,
+           body={"location": {"latitude": 22.3072}},
+           check=lambda data, headers: sql(
+               f"select latitude is null, longitude is null from properties where id = '{property_id}'") == "t|t",
+           check_label="No half-set coordinate")
+    verify(agent, "PATCH", route, "Reject longitude-only partial pair", 400, "VALIDATION_ERROR", csrf=agent_csrf,
+           body={"location": {"longitude": 73.1812}},
+           check=lambda data, headers: sql(
+               f"select latitude is null, longitude is null from properties where id = '{property_id}'") == "t|t",
+           check_label="No half-set coordinate")
+    verify(agent, "PATCH", route, "Restore paired coordinates", 200, csrf=agent_csrf,
+           body={"location": {"latitude": 22.3072, "longitude": 73.1812}},
+           check=lambda data, headers: sql(
+               f"select latitude = 22.3072 and longitude = 73.1812 from properties where id = '{property_id}'") == "t",
+           check_label="Coordinates restored")
+
+    verify(anonymous, "GET", route, "Draft coordinate property hidden from public", 404, "NOT_FOUND")
+    verify(buyer, "PATCH", route, "Unauthorized property mutation", 403, "FORBIDDEN", csrf=buyer_csrf,
+           body={"location": {"latitude": 23.0, "longitude": 74.0}},
+           check=lambda data, headers: sql(
+               f"select latitude = 22.3072 and longitude = 73.1812 from properties where id = '{property_id}'") == "t",
+           check_label="Coordinates unchanged")
     verify(admin, "PATCH", route + "/status", "Illegal DRAFT to SOLD transition", 409, "CONFLICT",
            body={"status": "SOLD"}, csrf=admin_csrf,
            check=lambda data, headers: sql(f"select status from properties where id = '{property_id}'") == "DRAFT",
@@ -317,6 +381,40 @@ def run():
            check_label="No image row")
 
     sql(f"update properties set status = 'PUBLISHED', published_at = now() where id = '{property_id}'")
+    verify(anonymous, "GET", route, "Published coordinate property visible", 200,
+           check=lambda data, headers: data["data"]["location"]["latitude"] == 22.3072
+           and data["data"]["location"]["longitude"] == 73.1812, check_label="Public paired coordinates")
+
+    viewport = {
+        "minLatitude": 22.25, "maxLatitude": 22.35,
+        "minLongitude": 73.15, "maxLongitude": 73.25, "size": 1,
+    }
+    verify(anonymous, "GET", "/api/v1/properties?" + urlencode(viewport), "Valid geographic search", 200,
+           check=lambda data, headers: bool(data["data"]) and data["meta"]["size"] == 1
+           and isinstance(data["meta"]["hasNext"], bool), check_label="Bounded page metadata")
+    combined_query = {
+        **{key: value for key, value in viewport.items() if key != "size"},
+        "keyword": "Stage", "categoryId": category, "subtypeId": subtype, "listingType": "SALE",
+        "minPrice": 300000, "maxPrice": 400000, "city": "Test City", "locality": "Test Locality",
+        "minBedrooms": 1, "maxBedrooms": 3, "sort": "price_asc", "size": 100,
+    }
+    verify(anonymous, "GET", "/api/v1/properties?" + urlencode(combined_query),
+           "Geographic search combined with existing filters", 200,
+           check=lambda data, headers: any(item["id"] == property_id for item in data["data"]),
+           check_label="Property inside viewport with matching filters")
+    invalid_geographic_queries = [
+        {"minLatitude": 22.3},  # incomplete
+        {"minLatitude": 22.4, "maxLatitude": 22.3, "minLongitude": 73.1, "maxLongitude": 73.3},
+        {"minLatitude": -91, "maxLatitude": 90, "minLongitude": -180, "maxLongitude": 180},
+        {"minLatitude": -90, "maxLatitude": 90, "minLongitude": -180, "maxLongitude": 180.1},
+        {"minLatitude": -90, "maxLatitude": 90, "minLongitude": 170, "maxLongitude": -170},
+        {"minLatitude": "abc", "maxLatitude": 90, "minLongitude": -180, "maxLongitude": 180},
+    ]
+    for invalid_query in invalid_geographic_queries:
+        verify(anonymous, "GET", "/api/v1/properties?" + urlencode(invalid_query),
+               "Invalid geographic search bounds", 400, "VALIDATION_ERROR" if
+               invalid_query.get("minLatitude") != "abc" else "BAD_REQUEST")
+
     verify(buyer, "POST", route + "/conversations", "Client-supplied participant", 400, "VALIDATION_ERROR",
            field="buyerId", csrf=buyer_csrf, body={"buyerId": None},
            check=lambda data, headers: sql("select count(*) from conversations") == "0",
