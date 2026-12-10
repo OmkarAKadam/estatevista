@@ -15,6 +15,10 @@ Flyway V23 adds `user_external_identities`. Each row has a UUID primary key, `us
 
 V23 allows `users.password_hash` to be NULL for Google-only buyers and preserves existing hashes and user rows. The Google workflow stores identity metadata without access, refresh or ID tokens.
 
+## V3 Stage 3.2 account action tokens
+
+V24 extends the existing purpose constraint with `BUYER_ACTIVATION` and `BUYER_PASSWORD_RECOVERY` and adds a recent-issuance index on `(user_id, purpose, created_at DESC)`. Existing `ACCOUNT_ACTIVATION` rows, references, unique hashes, one-outstanding-token constraint and terminal-state checks are preserved. Redemption after expiry, use or revocation is rejected. Supersession keeps historical entries. Expired and terminal token digests are retained with security history, without a new purge job.
+
 # 1. Purpose
 
 This document defines the proposed relational database structure for EstateVista V2.

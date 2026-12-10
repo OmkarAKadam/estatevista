@@ -374,7 +374,7 @@ cross-stage relevance noted.)
 
 ### Stage 3.1 update for F-01
 
-V23 identity storage, optional Google OIDC and explicit buyer linking are implemented in Stage 3.1 and awaiting owner review. Live Google authentication requires an authorized Google OAuth client and test account. Password establishment for Google-only buyers and broader recovery remain in Stage 3.2. See the [V3 roadmap](V3_ROADMAP_AND_SCOPE.md#7-progress) and the [deployment configuration](../DEPLOYMENT_GUIDE.md#v3-stage-31-google-configuration).
+Stage 3.1 V23 identity storage, optional Google OIDC and explicit buyer linking passed real provider verification and were approved and closed by the owner. Stage 3.2 implements email-based password establishment for active Google-only buyers using their verified local address. See the [V3 roadmap](V3_ROADMAP_AND_SCOPE.md#7-progress) and the [deployment configuration](../DEPLOYMENT_GUIDE.md#v3-stage-32-transactional-email).
 
 ## 5. Duplicate-consolidation note
 

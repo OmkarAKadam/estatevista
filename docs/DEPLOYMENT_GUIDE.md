@@ -28,6 +28,22 @@ In Google Cloud Console, configure the Google Auth Platform branding and audienc
 
 Set both the CORS and WebSocket origins to the application's public origin for the single-origin deployment. Use an explicit base URL behind a proxy and keep the production cookie Secure, HttpOnly and SameSite=Lax. A disabled instance starts without Google credentials. Startup fails with a sanitized configuration error when Google is enabled with invalid settings. Setting `GOOGLE_AUTH_ENABLED=false` takes effect after restart. Google-only buyers then need Google sign-in restored before they can authenticate.
 
+## V3 Stage 3.2 transactional email
+
+EstateVista sends transactional mail through Brevo's HTTP API. Configure a verified sender and an API key permitted to send transactional mail. Set the following values in the local process environment or the deployed service settings. [Brevo send API](https://developers.brevo.com/reference/send-transac-email)
+
+| Variable | Value |
+|---|---|
+| `BREVO_ENABLED` | Defaults to `false`. Set `true` to enable email. |
+| `BREVO_API_KEY` | Secret API key. Use the provider's transactional-send permission. |
+| `BREVO_SENDER_NAME` and `BREVO_SENDER_EMAIL` | Display name and verified sender mailbox. |
+| `CONTACT_RECIPIENT_EMAIL` | Fixed recipient for public Contact messages. |
+| `EMAIL_PUBLIC_BASE_URL` | Exact application origin without a path or trailing slash. The local default is `http://localhost:8080`. Use the actual deployed HTTPS origin in production. |
+
+Buyer activation, invitations and password recovery use the packaged `/activate.html` page. The email carries a one-time code separately from the clickable URL so rewriting or logging the link does not include the code. Privileged accounts remain inactive until the recipient chooses a password. The owner can reissue an invitation after a delivery failure. An authorized operator can still recover the platform owner's capability through the existing trusted-console workflow.
+
+Brevo's HTTP 201 and a provider message identifier establish API acceptance. Confirm inbox receipt or check provider delivery events for delivery evidence. A provider outage, timeout, process restart or full local queue can leave a committed account pending. Use the activation resend or invitation reissue flow. Automatic retries are omitted because ambiguous requests may already have been accepted.
+
 ## 1. Approved architecture
 
 The owner approved the following Stage 9.3 infrastructure direction for the

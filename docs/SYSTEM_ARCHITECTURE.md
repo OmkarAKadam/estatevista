@@ -18,6 +18,10 @@ The packaged login and registration pages discover Google availability from the 
 
 The authenticated profile can initiate an explicit link after current-password confirmation. Linking preserves the local account and replaces its session. Identity writes and successful callback auditing commit with session issuance. See the [security architecture](SECURITY_ARCHITECTURE.md#v3-stage-31-google-authentication) and [deployment guide](DEPLOYMENT_GUIDE.md#v3-stage-31-google-configuration).
 
+## V3 Stage 3.2 email and account lifecycle
+
+Buyer and privileged account workflows issue purpose-scoped tokens in the same PostgreSQL transaction as the account change. After commit, a bounded process-local executor sends mail using a centralized Brevo client and shared HTML and plain-text layouts. Token digests and sanitized events are durable. Mail bodies and raw codes are kept out of application persistence. Pending accounts use resend or reissue when the process or provider cannot complete delivery. Contact submissions wait for the provider response so the UI can distinguish acceptance from uncertainty.
+
 # 1. Introduction
 
 ## 1.1 Purpose

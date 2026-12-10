@@ -19,7 +19,7 @@ V2 is the released Semester 7 local academic deliverable. V3 Stage 1 is approved
 | Security | Spring Security, Spring Session JDBC, CSRF, exact-origin CORS |
 | Realtime | WebSocket + STOMP |
 | Persistence | PostgreSQL 18, Spring Data JPA / Hibernate |
-| Migrations | Flyway (V1–V20) |
+| Migrations | Flyway (V1–V24) |
 | Media | Cloudinary adapter (opt-in) |
 | Tests | JUnit, Spring Boot Test, Node.js test runner, Playwright evidence |
 
@@ -40,6 +40,8 @@ EstateVista/
 Follow [Development setup](docs/DEVELOPMENT_SETUP.md) to migrate a dedicated PostgreSQL catalog and start the packaged application at `http://localhost:8080/`. Use the [data-seeding guide](docs/DATA_SEEDING_GUIDE.md) to add demonstration data.
 
 See the [Google Sign-In setup](docs/DEPLOYMENT_GUIDE.md#v3-stage-31-google-configuration) to enable optional Google authentication and register the exact OAuth callback.
+
+See the [transactional email setup](docs/DEPLOYMENT_GUIDE.md#v3-stage-32-transactional-email) for buyer activation, invitations, password recovery and the Contact form.
 
 ## Verification
 

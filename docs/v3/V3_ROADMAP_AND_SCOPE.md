@@ -98,8 +98,8 @@ No excluded item may be implemented without owner approval and evidence of a mat
 | Stage | Status | Notes |
 |---:|---|---|
 | 1. Project initialization and backend audit | **Approved and closed** | Baseline verified, consolidated V3 docs/audits produced; only a test-environment correction permitted by Stage 1 remediation; no app behavior changes |
-| 2. Backend validation and quality improvements | **Stage 2.1 approved/closed; Stage 2.2 implemented, final verification pending owner review** | Stage 2.1 + Stage 2.2 scope in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md); consolidated evidence in ignored `docs/validation/v3/stage-2/stage-2.2-report.md`. No formal Stage 2 owner approval is claimed. |
-| 3. Authentication and email integration | Stage 3.1 implemented, awaiting owner review | Google OIDC and explicit buyer linking. Evidence is in ignored `docs/validation/v3/stage-3/stage-3.1-report.md`. Stage 3.2 remains pending. |
+| 2. Backend validation and quality improvements | **Approved and closed** | Stage 2.1 and 2.2 scope in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md). Consolidated evidence is in ignored `docs/validation/v3/stage-2/stage-2.2-report.md`. |
+| 3. Authentication and email integration | Stage 3.1 approved and closed. Stage 3.2 implementation and local verification complete, awaiting owner review. | Optional Google OIDC, explicit buyer linking, Brevo transactional email, buyer activation, invitations, verified buyer password recovery and Contact. Live verification outcomes and limitations are recorded in `docs/validation/v3/stage-3/stage-3-completion-report.md`. |
 | 4. Map and location infrastructure | Not started |  |
 | 5. New feature development | Not started |  |
 | 6. Frontend design foundation | Not started |  |

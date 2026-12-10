@@ -1,6 +1,6 @@
 # EstateVista Data Seeding Guide
 
-Both seed commands populate a migrated, disposable catalog. Flyway owns the schema. The seeder refuses the production profile and production-looking catalogs. Use a verified disposable target and review the dry-run counts before applying a real run. Follow [development setup](DEVELOPMENT_SETUP.md) to create the catalog and apply V1–V20 before seeding.
+Both seed commands populate a migrated, disposable catalog. Flyway owns the schema. The seeder refuses the production profile and production-looking catalogs. Use a verified disposable target and review the dry-run counts before applying a real run. Follow [development setup](DEVELOPMENT_SETUP.md) to create the catalog and apply V1–V24 before seeding.
 
 | Target | `seed-demo` | `seed-full` |
 |---|---:|---:|

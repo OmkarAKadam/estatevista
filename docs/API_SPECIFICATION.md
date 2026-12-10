@@ -21,6 +21,19 @@
 
 Link start uses `401` for missing authentication, `403` for failed origin/CSRF or an ineligible role, `404` when disabled, `409` for conflicts or an unsupported account state, `422` for incorrect or missing password confirmation, and `429` with `Retry-After` when throttled. Callback throttling also returns `429` with `Retry-After`. Other callback failures use fixed outcome markers. Google unlinking has no endpoint.
 
+## V3 Stage 3.2 email API
+
+| Route | Request and outcome |
+|---|---|
+| `POST /api/v1/auth/register` | Existing buyer registration body. With email enabled, a generic `202` response covers both new and duplicate addresses. A new buyer must confirm their email before sign-in. |
+| `POST /api/v1/auth/activation/resend` and `/recovery/request` | Email-only requests. Return generic `202` responses when enabled and `503` when email is unavailable. |
+| `POST /api/v1/auth/activation/confirm` | One-time `token` only. Activates the pending buyer. |
+| `POST /api/v1/auth/recovery/complete` | `token` and `newPassword`. Resets or establishes the active verified buyer's password and revokes sessions. |
+| `POST /api/v1/auth/reset-password` | Existing privileged invitation redemption using `token` and `newPassword`. The assigned role is preserved. |
+| `POST /api/v1/contact` | `name`, `email`, `subject` and `message`. Returns `202` on provider acceptance or `503` when acceptance cannot be confirmed. |
+
+All email mutations follow the existing origin and CSRF rules, including the established registration CSRF exception. Abuse throttling returns `429`. Privileged account creation and invitation reissue keep existing authorization and password confirmation. Email-enabled responses contain no raw invitation code.
+
 # 1. Purpose
 
 This document defines the API contract between the EstateVista frontend and backend.
