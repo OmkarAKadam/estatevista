@@ -16,5 +16,6 @@ public record UserProfileResponse(
         String email,
         String phone,
         String role,
-        String accountStatus) {
+        String accountStatus,
+        boolean emailVerified) {
 }

@@ -1,6 +1,6 @@
 import { apiRequest } from "../core/api.js";
 import { ROLE_NAMES } from "./navigation.js";
-import { el, button, errorMessage, formProfile, labelKey, panel, profileFields, statusRegion } from "./ui.js";
+import { el, button, errorMessage, formProfile, labelKey, link, panel, profileFields, statusRegion } from "./ui.js";
 
 export async function mountProfile(context) {
   const { data } = await apiRequest("/users/me", { signal: context.signal });
@@ -54,19 +54,53 @@ export async function mountProfile(context) {
       }
     }
   });
-  const details = [
-    ["Email", data.email], ["Role", ROLE_NAMES[context.user.role]],
-    ["Account status", labelKey(data.accountStatus ?? context.user.accountStatus)]
-  ];
   context.show(el("div", { className: "workspace-profile" }, [
     panel("Personal information", [form]),
-    panel("Account details", [identity, el("dl", {}, details.map(([name, value]) => el("div", {}, [
-      el("dt", { text: name }), el("dd", { text: value })
-    ]))), ...(context.user.role === "BUYER"
-      ? [el("a", { text: "Set or reset your password by email", attributes: { href: "/account-email.html" } })]
-      : [])])
+    accountDetails(data, context.user, identity)
   ]));
   initGoogleLink(context);
+}
+
+function accountDetails(data, user, identity) {
+  const role = data.role ?? user.role;
+  const accountStatus = data.accountStatus ?? user.accountStatus;
+  const verification = typeof data.emailVerified === "boolean"
+    ? (data.emailVerified ? "Verified" : "Unverified")
+    : "Unavailable";
+  const details = [
+    ["Email", data.email],
+    ["Role", ROLE_NAMES[role] ?? (role ? labelKey(role) : "Unavailable")],
+    ["Account status", accountStatus ? labelKey(accountStatus) : "Unavailable"],
+    ["Email verification", verification]
+  ];
+  const security = el("section", { className: "workspace-profile__security", attributes: { "aria-labelledby": "profileSecurityTitle" } }, [
+    el("h3", { text: "Sign-in & Security", attributes: { id: "profileSecurityTitle" } }),
+    role === "BUYER" ? el("div", { className: "workspace-profile__method" }, [
+      el("h4", { text: "Password" }),
+      link("Set or reset password", "/account-email.html", "btn btn-outline-secondary")
+    ]) : null,
+    el("div", { className: "workspace-profile__method", attributes: { id: "googleLinkSection" } }, [
+      el("h4", { text: "Google Sign-In" }),
+      el("p", { text: "Checking Google Sign-In availability…", attributes: { id: "googleLinkStatus", "aria-live": "polite" } }),
+      el("form", { className: "workspace-profile__link-form", attributes: { id: "googleLinkForm", method: "post", hidden: "" } }, [
+        el("label", { className: "mgmt-field" }, [
+          el("span", { text: "Current password" }),
+          el("input", { className: "form-control", type: "password", attributes: {
+            id: "googleLinkPassword", name: "currentPassword", autocomplete: "current-password", required: ""
+          } })
+        ]),
+        button("Link Google account", null, { primary: true, submit: true })
+      ]),
+      el("p", { attributes: { id: "googleLinkMessage", role: "status", "aria-live": "polite" } })
+    ])
+  ]);
+  return panel("Account details", [
+    identity,
+    el("dl", { className: "workspace-profile__details" }, details.map(([name, value]) => el("div", {}, [
+      el("dt", { text: name }), el("dd", { text: value })
+    ]))),
+    security
+  ]);
 }
 
 export async function initGoogleLink(context) {
@@ -97,7 +131,11 @@ export async function initGoogleLink(context) {
   }
   try {
     const data = await apiRequest("/auth/oauth/google/status", { signal: context.signal });
-    if (!context.active() || data?.enabled !== true) return;
+    if (!context.active()) return;
+    if (data?.enabled !== true) {
+      status.textContent = "Google Sign-In is disabled.";
+      return;
+    }
     section.hidden = false;
     context.signal.addEventListener("abort", () => {
       section.hidden = true;
@@ -111,7 +149,7 @@ export async function initGoogleLink(context) {
       return;
     }
     if (!data.linkEligible) {
-      status.textContent = "Google linking is available only for eligible buyer accounts.";
+      status.textContent = "Google account linking is unavailable for this account.";
       form.hidden = true;
       return;
     }
@@ -151,6 +189,6 @@ export async function initGoogleLink(context) {
       }
     }, { signal: context.signal });
   } catch {
-    // leave hidden
+    if (context.active()) status.textContent = "Google Sign-In status could not be loaded.";
   }
 }

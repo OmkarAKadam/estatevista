@@ -114,6 +114,29 @@ class BrevoEmailClientTest {
         return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/v3/smtp/email");
     }
 
+    @Test
+    void everyTransactionalVariantUsesTheSharedLayout() {
+        String origin = "https://estatevista.example.test";
+        String code = "<fixture-code>";
+        for (var variant : EmailTemplates.Action.values()) {
+            var message = EmailTemplates.action(variant, "Preview buyer", origin, code);
+            assertSharedLayout(message);
+            assertThat(message.html()).contains("One-time code", "&lt;fixture-code&gt;")
+                    .containsPattern("Expires in (30 minutes|72 hours)")
+                    .containsPattern("href=\"https://estatevista\\.example\\.test/activate\\.html\\?action=(buyer|invite|recovery)\"");
+            assertThat(message.text()).contains("One-time code\n" + code);
+        }
+        var contact = EmailTemplates.contact("Preview sender", "sender@example.test", "<Topic>", "<Message>");
+        assertSharedLayout(contact);
+        assertThat(contact.html()).contains("&lt;Topic&gt;", "&lt;Message&gt;").doesNotContain("One-time code");
+        assertThat(contact.text()).contains("<Topic>", "<Message>");
+    }
+
+    private static void assertSharedLayout(EmailTemplates.Message message) {
+        assertThat(message.html()).contains("role=\"presentation\"", "max-width:600px", "bgcolor=\"#1E3A2E\"",
+                "bgcolor=\"#FFFFFF\"", "bgcolor=\"#FAF8F5\"", "This email was sent by EstateVista.");
+    }
+
     static BrevoProperties properties(boolean enabled, String key) {
         return new BrevoProperties(enabled, key, "EstateVista", SENDER, RECIPIENT, "http://localhost:8080");
     }

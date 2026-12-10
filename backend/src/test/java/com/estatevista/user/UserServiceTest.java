@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -63,6 +64,9 @@ class UserServiceTest {
         assertThat(profile.phone()).isEqualTo("+919876543210");
         assertThat(profile.role()).isEqualTo("BUYER");
         assertThat(profile.accountStatus()).isEqualTo("ACTIVE");
+        assertThat(profile.emailVerified()).isFalse();
+        user.setEmailVerifiedAt(Instant.parse("2026-12-01T00:00:00Z"));
+        assertThat(userService.getProfile(authentication).emailVerified()).isTrue();
     }
 
     @Test

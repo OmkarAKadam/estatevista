@@ -46,7 +46,7 @@ class UserControllerTest {
 
     private static final UUID USER_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final UserProfileResponse PROFILE = new UserProfileResponse(
-            USER_ID, "John", "Doe", "john@example.com", "+919876543210", "BUYER", "ACTIVE");
+            USER_ID, "John", "Doe", "john@example.com", "+919876543210", "BUYER", "ACTIVE", true);
 
     @Autowired
     private MockMvc mockMvc;
@@ -76,6 +76,7 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.data.id").value(USER_ID.toString()))
                 .andExpect(jsonPath("$.data.email").value("john@example.com"))
                 .andExpect(jsonPath("$.data.role").value("BUYER"))
+                .andExpect(jsonPath("$.data.emailVerified").value(true))
                 .andExpect(jsonPath("$.data.password").doesNotExist())
                 .andExpect(jsonPath("$.data.passwordHash").doesNotExist())
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("passwordHash"))));

@@ -129,6 +129,7 @@ public class UserService {
                 user.getEmail(),
                 user.getPhone(),
                 user.getRole().getName(),
-                user.getAccountStatus().name());
+                user.getAccountStatus().name(),
+                user.getEmailVerifiedAt() != null);
     }
 }
