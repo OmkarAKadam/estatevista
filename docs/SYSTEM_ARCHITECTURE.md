@@ -468,6 +468,7 @@ Responsible for:
 - Sorting.
 - Pagination.
 - Property detail retrieval.
+- Optional list/map discovery; geographic viewport; same-origin MapLibre + OpenFreeMap; identical-coordinate grouping; stored-coordinate detail; admin/agent location selection; see `docs/v3/V3_STAGE4_2_MAP_LOCATION.md`.
 
 ### Favorites Module
 

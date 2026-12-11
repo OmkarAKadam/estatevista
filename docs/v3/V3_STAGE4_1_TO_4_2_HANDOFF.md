@@ -2,9 +2,10 @@
 
 **Scope boundary:** Stage 4.1 implements backend coordinate persistence, API
 contracts, geographic filtering, seeder coordinates, security verification,
-migration and evidence. **No Stage 4.2 frontend or Stage 5 feature is
-implemented.** This document records what Stage 4.2 can rely on; it does not
-claim owner approval.
+migration and evidence. Stage 4.2 implementation + local verification are
+recorded in [V3_STAGE4_2_MAP_LOCATION.md](V3_STAGE4_2_MAP_LOCATION.md);
+no Stage 5 feature is implemented. This document preserves what Stage 4.2
+relied on; it does not claim formal owner approval.
 
 ## 1. Mapping-provider feasibility (verified 2026-12-10)
 
