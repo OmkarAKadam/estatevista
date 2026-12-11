@@ -425,6 +425,8 @@
       price: Number.isFinite(Number(detail.price)) ? Number(detail.price) : null,
       locality: text(location.locality),
       city: text(location.city),
+      location: location,
+      currencyCode: text(detail.currencyCode),
       areaValue: Number(detail.areaValue),
       areaUnit: text(detail.areaUnit),
       bedrooms: Number(residential.bedrooms),
@@ -643,6 +645,127 @@
     });
   }
 
+  var detailMapController = null;
+  var detailMapLoading = false;
+
+  function getMapApi() {
+    return window.EVPropertyMap || null;
+  }
+
+  function waitForMapApi(timeoutMs) {
+    var existing = getMapApi();
+    if (existing) return Promise.resolve(existing);
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        window.removeEventListener("ev-property-map-ready", onReady);
+        resolve(getMapApi());
+      }, timeoutMs || 4000);
+      function onReady() {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        window.removeEventListener("ev-property-map-ready", onReady);
+        resolve(getMapApi());
+      }
+      window.addEventListener("ev-property-map-ready", onReady);
+    });
+  }
+
+  function showDetailMapOverlay(title, message) {
+    var overlay = byId("detailMapOverlay");
+    var t = byId("detailMapOverlayTitle");
+    var m = byId("detailMapOverlayMessage");
+    if (t) t.textContent = title || "Map unavailable";
+    if (m) m.textContent = message || "";
+    if (overlay) overlay.hidden = false;
+  }
+
+  function hideDetailMapOverlay() {
+    var overlay = byId("detailMapOverlay");
+    if (overlay) overlay.hidden = true;
+  }
+
+  function destroyDetailMap() {
+    if (detailMapController) {
+      try { detailMapController.destroy(); } catch (_e) {}
+    }
+    detailMapController = null;
+    detailMapLoading = false;
+  }
+
+  function renderLocationMap(property) {
+    var summary = byId("detailLocationSummary");
+    var coordsNode = byId("detailLocationCoords");
+    var note = byId("detailLocationNote");
+    var canvas = byId("detailMap");
+    var section = byId("detailLocationSection");
+    if (!section || !canvas) return;
+
+    destroyDetailMap();
+    hideDetailMapOverlay();
+
+    var location = property && property.location ? property.location : {};
+    var lat = typeof location.latitude === "number" ? location.latitude : (typeof property.latitude === "number" ? property.latitude : null);
+    var lng = typeof location.longitude === "number" ? location.longitude : (typeof property.longitude === "number" ? property.longitude : null);
+    var hasCoords = typeof lat === "number" && Number.isFinite(lat) && typeof lng === "number" && Number.isFinite(lng);
+    var label = CARD ? CARD.locationLabel(property) : "";
+    if (summary) summary.textContent = label || "Location details are not available for this property.";
+
+    if (!hasCoords) {
+      if (coordsNode) { coordsNode.hidden = true; coordsNode.textContent = ""; }
+      if (note) note.textContent = "Exact map location was not provided for this listing. The address details above are still available.";
+      showDetailMapOverlay("Map location unavailable", "No coordinates were provided for this property, so no map pin is shown.");
+      canvas.setAttribute("aria-hidden", "true");
+      return;
+    }
+
+    canvas.removeAttribute("aria-hidden");
+    if (coordsNode) {
+      coordsNode.hidden = false;
+      coordsNode.textContent = lat.toFixed(7) + ", " + lng.toFixed(7);
+    }
+    if (note) note.textContent = "Map shows the saved listing location.";
+
+    if (detailMapLoading) return;
+    detailMapLoading = true;
+    waitForMapApi(4000).then(function (mapApi) {
+      if (!mapApi) {
+        detailMapLoading = false;
+        showDetailMapOverlay("Map unavailable", "The map component could not be loaded. Listing details are still available.");
+        return;
+      }
+      if (!mapApi.supportsWebGL()) {
+        detailMapLoading = false;
+        showDetailMapOverlay("Map unavailable", "This browser does not support the map view.");
+        return;
+      }
+      detailMapController = mapApi.createMapController({
+        container: canvas,
+        interactive: true
+      });
+      var initPromise = detailMapController.init();
+      var marker = mapApi.createPriceMarkerElement({ label: "Listed location", count: 1, selected: true });
+      detailMapController.addMarker({ lngLat: [lng, lat], element: marker, popupHtml: mapApi.buildPropertyPopupHtml(property, { detailHref: window.location.href }) });
+      detailMapController.setView([lng, lat], 14);
+      detailMapController.resize();
+      hideDetailMapOverlay();
+      return initPromise.then(function () {
+        detailMapLoading = false;
+        hideDetailMapOverlay();
+      }).catch(function () {
+        detailMapLoading = false;
+        if (detailMapController) { try { detailMapController.destroy(); } catch (_e) {} detailMapController = null; }
+        showDetailMapOverlay("Map unavailable", mapApi.describeProviderError ? mapApi.describeProviderError() : "The map could not be loaded right now.");
+      });
+    }).catch(function () {
+      detailMapLoading = false;
+      showDetailMapOverlay("Map unavailable", "The map could not be loaded right now.");
+    });
+  }
+
   function renderSpecs(property) {
     var specs = byId("detailSpecs");
     var status = CARD.statusBadge(property.status);
@@ -808,6 +931,7 @@
     renderSpecs(property);
     renderDescription(property);
     renderAmenities(property);
+    renderLocationMap(property);
     renderGallery(property, title);
     updateMeta(property);
     renderDetailFavorite(property);

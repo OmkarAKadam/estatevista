@@ -39,6 +39,7 @@ import {
   query,
   safeImageUrl
 } from "./dom.js";
+import { createPropertyLocationPicker } from "./property-location-picker.js";
 
 const pageBody = document.body;
 const mode = pageBody.dataset.managementMode === "edit" ? "edit" : "create";
@@ -335,6 +336,7 @@ async function loadCategories() {
 }
 
 let subtypeSequence = 0;
+let locationPicker = null;
 
 async function loadSubtypes(categoryId) {
   if (!refs.subtype) {
@@ -369,6 +371,9 @@ function fillFromDetail(property) {
   LOCATION_FIELDS.forEach((field) => {
     setControlValue(`location.${field}`, property.location?.[field]);
   });
+  if (locationPicker) {
+    locationPicker.refresh();
+  }
 
   const residential = property.residentialDetails || {};
   const commercial = property.commercialDetails || {};
@@ -478,6 +483,18 @@ function validateForm() {
     missing.focus();
     return false;
   }
+  const latRaw = controlValue("location.latitude");
+  const lngRaw = controlValue("location.longitude");
+  const latEmpty = latRaw === "" || latRaw === null;
+  const lngEmpty = lngRaw === "" || lngRaw === null;
+  if (latEmpty !== lngEmpty) {
+    const message = "Latitude and longitude must be provided together.";
+    if (latEmpty) setFieldError(control("location.latitude"), message);
+    if (lngEmpty) setFieldError(control("location.longitude"), message);
+    showFormError(message);
+    (latEmpty ? control("location.latitude") : control("location.longitude"))?.focus();
+    return false;
+  }
   return true;
 }
 
@@ -498,6 +515,14 @@ function topLevelPayload() {
   return payload;
 }
 
+function normalizeCoordinateValue(value) {
+  if (value === "" || value === null || value === undefined) return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return value;
+  // Round to 7 decimals to match backend scale and prevent float artifacts.
+  return Math.round(n * 10000000) / 10000000;
+}
+
 function locationPayload(onlyChanged = false) {
   const payload = {};
   LOCATION_FIELDS.forEach((field) => {
@@ -507,12 +532,18 @@ function locationPayload(onlyChanged = false) {
       return;
     }
     if (value === "" || value === null) {
-      if (!onlyChanged) {
+      // Stage 4.2: an explicit coordinate clear must send both nulls.
+      // Preserve existing PATCH omission behavior for other location text fields.
+      if (!onlyChanged || field === "latitude" || field === "longitude") {
         payload[field] = null;
       }
       return;
     }
-    payload[field] = field === "latitude" || field === "longitude" ? Number(value) : value;
+    if (field === "latitude" || field === "longitude") {
+      payload[field] = normalizeCoordinateValue(value);
+    } else {
+      payload[field] = value;
+    }
   });
   return payload;
 }
@@ -703,6 +734,7 @@ async function start() {
     active: "properties"
   });
   wireEvents();
+  locationPicker = createPropertyLocationPicker();
 
   if (isCreate) {
     void attachActiveAgentPicker(control("primaryAgentId"));

@@ -932,3 +932,39 @@
     animation: none;
   }
 }
+
+
+/* -----------------------------------------------------------------------------
+   10. Stage 4.2 location picker
+   -------------------------------------------------------------------------- */
+.ev-location-picker {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--ev-color-border);
+  border-radius: var(--ev-radius-md);
+  background: #fbfaf7;
+}
+.ev-location-picker__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.ev-location-picker__title { margin: 0; font-weight: 600; color: var(--ev-forest-900); }
+.ev-location-picker__hint { margin: 4px 0 0; font-size: var(--ev-text-sm); color: var(--ev-color-text-muted); max-width: 60ch; }
+.ev-location-picker__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ev-location-picker__status { margin: 0 0 10px; font-size: var(--ev-text-sm); color: var(--ev-color-text-muted); }
+.ev-map-shell { border: 1px solid var(--ev-color-border); border-radius: var(--ev-radius-lg); background: var(--ev-color-surface); overflow: hidden; }
+.ev-map-canvas-wrap { position: relative; min-height: 260px; }
+.ev-map-canvas { width: 100%; min-height: 300px; height: 340px; background: linear-gradient(180deg, #eef3ee 0%, #e6ece6 100%); }
+.ev-map-canvas--picker { min-height: 300px; }
+.ev-map-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(250, 247, 242, 0.84); }
+.ev-map-overlay[hidden] { display: none !important; }
+.ev-map-overlay__card { max-width: 28rem; padding: 18px; border: 1px solid var(--ev-color-border); border-radius: var(--ev-radius-md); background: var(--ev-white); text-align: center; }
+.ev-map-overlay__title { margin: 0 0 6px; font-weight: 600; color: var(--ev-forest-900); }
+.ev-map-overlay__message { margin: 0; font-size: var(--ev-text-sm); color: var(--ev-color-text-muted); }
+.ev-map-price-marker { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid rgba(24,48,40,.18); border-radius:999px; background:var(--ev-white); color:var(--ev-forest-900); font:inherit; font-size:12px; font-weight:700; line-height:1; box-shadow:0 2px 8px rgba(24,48,40,.16); cursor:pointer; }
+.ev-map-price-marker.is-selected { background:var(--ev-forest-900); color:var(--ev-white); }
+.ev-map-canvas .maplibregl-ctrl-attrib { font-size: 11px; line-height: 1.35; }

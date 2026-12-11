@@ -164,7 +164,7 @@ def run():
     anonymous = client()
     verify(anonymous, "GET", "/api/v1/health", "Application health and policy header", 200,
            check=lambda data, headers: data["status"] == "UP" and
-           headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()",
+           headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=(self)",
            check_label="UP and exact Permissions-Policy header")
     verify(anonymous, "GET", "/api/v1/users/me", "No session", 401, "UNAUTHORIZED")
     verify(anonymous, "POST", "/api/v1/auth/register", "Alphabetic phone", 400, "VALIDATION_ERROR",

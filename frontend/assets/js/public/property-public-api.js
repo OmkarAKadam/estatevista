@@ -110,6 +110,15 @@ function normalizeMeta(meta) {
  * @param {object} options supports `signal` for superseded-request cancellation
  * @returns {Promise<{items: object[], meta: object|null}>}
  */
+function toFiniteNumber(value) {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const text = String(value).trim();
+  if (!text || !/^-?\d+(\.\d+)?$/.test(text)) return null;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : null;
+}
+
 async function listPublishedProperties(criteria = {}, options = {}) {
   const query = new URLSearchParams();
   const page = nonnegativeInteger(criteria.page ?? 0, "page");
@@ -192,6 +201,32 @@ async function listPublishedProperties(criteria = {}, options = {}) {
       query.append("amenityIds", id);
     }
   });
+
+  // Stage 4.2: optional geographic bounds (all-or-none). Values are validated
+  // and passed through unchanged except numeric normalization; no geocoding.
+  const hasBound = ["minLatitude","maxLatitude","minLongitude","maxLongitude"].some((k) => criteria[k] !== undefined && criteria[k] !== null && criteria[k] !== "");
+  if (hasBound) {
+    const b = {
+      minLatitude: toFiniteNumber(criteria.minLatitude),
+      maxLatitude: toFiniteNumber(criteria.maxLatitude),
+      minLongitude: toFiniteNumber(criteria.minLongitude),
+      maxLongitude: toFiniteNumber(criteria.maxLongitude),
+    };
+    const present = ["minLatitude","maxLatitude","minLongitude","maxLongitude"].filter((k) => criteria[k] !== undefined && criteria[k] !== null && criteria[k] !== "");
+    if (present.length !== 4 || Object.values(b).some((v) => v === null)) {
+      throw invalid("minLatitude, maxLatitude, minLongitude, and maxLongitude must be provided together");
+    }
+    if (b.minLatitude < -90 || b.minLatitude > 90) throw invalid("minLatitude must be between -90 and 90");
+    if (b.maxLatitude < -90 || b.maxLatitude > 90) throw invalid("maxLatitude must be between -90 and 90");
+    if (b.minLongitude < -180 || b.minLongitude > 180) throw invalid("minLongitude must be between -180 and 180");
+    if (b.maxLongitude < -180 || b.maxLongitude > 180) throw invalid("maxLongitude must be between -180 and 180");
+    if (b.minLatitude > b.maxLatitude) throw invalid("minLatitude must not exceed maxLatitude");
+    if (b.minLongitude > b.maxLongitude) throw invalid("minLongitude must not exceed maxLongitude");
+    query.set("minLatitude", String(b.minLatitude));
+    query.set("maxLatitude", String(b.maxLatitude));
+    query.set("minLongitude", String(b.minLongitude));
+    query.set("maxLongitude", String(b.maxLongitude));
+  }
 
   const payload = await apiRequest(`/properties?${query.toString()}`, {
     signal: options.signal,

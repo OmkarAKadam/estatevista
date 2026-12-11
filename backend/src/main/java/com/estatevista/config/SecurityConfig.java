@@ -154,9 +154,19 @@ public class SecurityConfig {
                         // photographs from Cloudinary. Only that exact HTTPS host
                         // is added as an image source; no wildcard or unrelated
                         // directive is relaxed.
+                        // Stage 4.2: MapLibre GL JS is vendored same-origin; the worker
+                        // is loaded from the same origin. OpenFreeMap public tile/style/
+                        // glyph/sprite/TileJSON resources are fetched from the single
+                        // explicit provider origin. data:/blob: image sources support
+                        // MapLibre canvas/sprite rendering. No remote scripts, no
+                        // unsafe-eval, no wildcard origins, and no credentials are sent.
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; base-uri 'self'; object-src 'none'; "
-                                        + "img-src 'self' https://res.cloudinary.com; "
+                                        + "script-src 'self'; style-src 'self'; "
+                                        + "worker-src 'self'; child-src 'self'; "
+                                        + "img-src 'self' data: blob: https://res.cloudinary.com https://tiles.openfreemap.org; "
+                                        + "connect-src 'self' https://tiles.openfreemap.org; "
+                                        + "font-src 'self' data: https://tiles.openfreemap.org; "
                                         + "frame-ancestors 'none'; form-action 'self'"))
                         .httpStrictTransportSecurity(hsts -> hsts
                                 .includeSubDomains(true)
@@ -164,7 +174,7 @@ public class SecurityConfig {
                         .frameOptions(frame -> frame.deny())
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
                         .permissionsPolicyHeader(policy -> policy.policy(
-                                "camera=(), microphone=(), geolocation=()")))
+                                "camera=(), microphone=(), geolocation=(self)")))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(registrationPost).permitAll()
                         .requestMatchers(activationPost).permitAll()

@@ -7,6 +7,7 @@
   <meta name="description" content="View published property details served live by the EstateVista property API.">
   <link rel="icon" href="/assets/images/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/maplibre-gl/6.21.0/maplibre-gl.css">
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/property-details.css">
@@ -116,6 +117,28 @@
               <h2 id="detailAmenitiesHeading">Amenities</h2>
               <p id="detailAmenities"></p>
             </section>
+
+            <section class="property-detail__section property-detail__section--wide" id="detailLocationSection" aria-labelledby="detailLocationHeading">
+              <div class="property-location-map__head">
+                <div>
+                  <h2 id="detailLocationHeading">Location</h2>
+                  <p class="property-location-map__summary" id="detailLocationSummary">Map location is not available for this property.</p>
+                </div>
+                <p class="property-location-map__coords" id="detailLocationCoords" hidden></p>
+              </div>
+              <div class="ev-map-shell ev-map-shell--detail">
+                <div class="ev-map-canvas-wrap">
+                  <div id="detailMap" class="ev-map-canvas ev-map-canvas--detail" aria-label="Property location map" role="region"></div>
+                  <div class="ev-map-overlay" id="detailMapOverlay" hidden>
+                    <div class="ev-map-overlay__card">
+                      <p class="ev-map-overlay__title" id="detailMapOverlayTitle">Map unavailable</p>
+                      <p class="ev-map-overlay__message" id="detailMapOverlayMessage"></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="property-location-map__note" id="detailLocationNote">Exact map location is shown only when coordinates were provided for this listing.</p>
+            </section>
           </div>
         </div>
 
@@ -221,6 +244,7 @@
   <script src="assets/js/property-card.js" defer></script>
   <script type="module" src="assets/js/public/property-public-api.js"></script>
   <script src="assets/js/ui-skeletons.js" defer></script>
+  <script type="module" src="assets/js/maps/property-map.js"></script>
   <script src="assets/js/property-details.js" defer></script>
   <script type="module" src="assets/js/favorites/favorites-bridge.js"></script>
   <script type="module" src="assets/js/inquiries/inquiry-bridge.js"></script>

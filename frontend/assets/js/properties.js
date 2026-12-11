@@ -1,5 +1,5 @@
 /**
- * EstateVista — server-side property listing behaviour (Stages 5.3 and 5.6).
+ * EstateVista - server-side property listing behaviour (Stages 5.3 and 5.6).
  *
  * All discovery work is performed by GET /api/v1/properties. This page only:
  * validates and serialises criteria, synchronises shareable URL state, renders
@@ -77,6 +77,21 @@
   var lastErrorWasRateLimit = false;
   var lastErrorWasOffline = false;
 
+  // Stage 4.2 map state
+  var mapMode = "list"; // list | map
+  var mapController = null;
+  var mapReady = false;
+  var mapLoading = false;
+  var mapLastItems = [];
+  var mapViewportDirty = false;
+  var mapHasSearchedArea = false;
+  var mapPendingBounds = null;
+  var mapActiveBoundsQuery = null;
+  var mapInitError = "";
+  var mapRenderPending = false;
+  var mapSelectedId = null;
+  var MAP_MAX = 100;
+
   /* ---------------------------------------------------------------- helpers */
 
   function el(tag, className, content) {
@@ -90,6 +105,184 @@
     return node;
   }
 
+  function getMapApi() { return window.EVPropertyMap || null; }
+  function isMapMode() { return mapMode === "map"; }
+  function setMapStatus(message) { if (elements && elements.mapStatus) elements.mapStatus.textContent = message || ""; }
+  function showMapOverlay(title, message, showRetry) {
+    if (!elements) return;
+    if (elements.mapOverlayTitle) elements.mapOverlayTitle.textContent = title || "Map unavailable";
+    if (elements.mapOverlayMessage) elements.mapOverlayMessage.textContent = message || "";
+    if (elements.mapRetryBtn) elements.mapRetryBtn.hidden = showRetry === false;
+    if (elements.mapOverlay) elements.mapOverlay.hidden = false;
+  }
+  function hideMapOverlay() { if (elements && elements.mapOverlay) elements.mapOverlay.hidden = true; }
+  function setMapNote(message) {
+    if (!elements || !elements.mapResultNote) return;
+    if (message) { elements.mapResultNote.textContent = message; elements.mapResultNote.hidden = false; }
+    else { elements.mapResultNote.textContent = ""; elements.mapResultNote.hidden = true; }
+  }
+  function updateSearchAreaButton() {
+    if (!elements || !elements.mapSearchAreaBtn) return;
+    elements.mapSearchAreaBtn.hidden = !(isMapMode() && mapController && mapViewportDirty && !!mapPendingBounds);
+  }
+  function clearMapMarkers() { if (mapController) { try { mapController.clearMarkers(); } catch (_e) {} } }
+  function buildDetailHref(property) { return property && property.id ? ("property-details.html?id=" + encodeURIComponent(property.id)) : "property-details.html"; }
+  function markerLabel(property) {
+    var mapApi = getMapApi();
+    if (mapApi && typeof mapApi.formatPrice === "function") return mapApi.formatPrice(property.price, property.currencyCode);
+    return property && property.title ? String(property.title) : "Property";
+  }
+  function renderMapMarkers(items) {
+    if (!mapController) { mapRenderPending = true; return; }
+    clearMapMarkers();
+    var mapApi = getMapApi();
+    if (!mapApi) return;
+    var groups = mapApi.groupByCoordinate(Array.isArray(items) ? items : []);
+    var coords = [];
+    groups.forEach(function (group) {
+      var first = group.items[0];
+      var isCluster = group.items.length > 1;
+      var label = isCluster ? (group.items.length + " properties") : markerLabel(first);
+      var selected = !isCluster && mapSelectedId && first && first.id === mapSelectedId;
+      var el = mapApi.createPriceMarkerElement({ label: label, count: group.items.length, selected: selected });
+      var popupHtml = isCluster ? mapApi.buildClusterPopupHtml(group, { detailHref: buildDetailHref }) : mapApi.buildPropertyPopupHtml(first, { detailHref: buildDetailHref(first) });
+      mapController.addMarker({ lngLat: [group.longitude, group.latitude], element: el, popupHtml: popupHtml });
+      coords.push([group.longitude, group.latitude]);
+    });
+    mapRenderPending = false;
+    if (!mapHasSearchedArea && coords.length > 0) {
+      markProgrammaticMove(); mapController.fitBoundsToCoords(coords, { maxZoom: 14, padding: 40, singleZoom: 13 });
+    }
+  }
+  function syncMapFromResult(items, meta) {
+    mapLastItems = Array.isArray(items) ? items.slice() : [];
+    if (!isMapMode()) return;
+    var total = meta && Number.isInteger(meta.totalElements) ? meta.totalElements : mapLastItems.length;
+    var shownCount = mapLastItems.length;
+    var mapApi = getMapApi();
+    var mappable = mapLastItems.filter(function (p) { return mapApi ? mapApi.hasCoordinates(p) : (typeof p.latitude === "number" && typeof p.longitude === "number"); }).length;
+    if (total > shownCount) setMapNote("Showing the first " + shownCount + " of " + total + " matching properties on the map. Zoom in or narrow filters to see a smaller area.");
+    else if (total > 0 && mappable === 0) setMapNote("None of the properties in this result have map coordinates yet. The list is still accurate.");
+    else if (total > 0 && mappable < shownCount) setMapNote("Some properties in this result do not have map coordinates yet and are shown only in the list.");
+    else setMapNote("");
+    renderMapMarkers(mapLastItems);
+  }
+  // Programmatic moves may update pending bounds but never issue a request.
+  // No moveend suppression: a no-op fitBounds need not emit an event.
+  function markProgrammaticMove() { /* no-op; search is always user-triggered */ }
+  function onMapViewportChanged() {
+    if (!mapController) return;
+    var bounds = mapController.getBounds();
+    var mapApi = getMapApi();
+    if (!bounds || !mapApi) return;
+    var q = mapApi.boundsToQuery(bounds);
+    if (!q.ok) {
+      mapPendingBounds = null; mapViewportDirty = false; updateSearchAreaButton();
+      if (q.reason === "antimeridian") setMapStatus("This map area crosses the date line and cannot be used for search. Zoom back to a supported area.");
+      return;
+    }
+    var next = q.params;
+    var sameAsActive = mapActiveBoundsQuery && mapActiveBoundsQuery.minLatitude === next.minLatitude && mapActiveBoundsQuery.maxLatitude === next.maxLatitude && mapActiveBoundsQuery.minLongitude === next.minLongitude && mapActiveBoundsQuery.maxLongitude === next.maxLongitude;
+    mapPendingBounds = next;
+    mapViewportDirty = !sameAsActive;
+    updateSearchAreaButton();
+    if (mapViewportDirty) {
+      setMapStatus("Map moved. Select \"Search this area\" to update results for the visible map.");
+    } else if (mapActiveBoundsQuery) {
+      setMapStatus("Showing properties in the selected map area.");
+    }
+  }
+  function waitForMapApi(timeoutMs) {
+    var existing = getMapApi();
+    if (existing) return Promise.resolve(existing);
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () { if (done) return; done = true; window.removeEventListener("ev-property-map-ready", onReady); resolve(getMapApi()); }, timeoutMs || 4000);
+      function onReady() { if (done) return; done = true; clearTimeout(timer); window.removeEventListener("ev-property-map-ready", onReady); resolve(getMapApi()); }
+      window.addEventListener("ev-property-map-ready", onReady);
+    });
+  }
+
+  function ensureMap() {
+    if (mapController || mapLoading) return Promise.resolve();
+    return waitForMapApi(4000).then(function (mapApi) {
+    if (!mapApi) { showMapOverlay("Map unavailable", "The map component could not be loaded. The property list is still available.", false); return; }
+    if (!mapApi.supportsWebGL()) { showMapOverlay("Map unavailable", "This browser does not support the map view. You can still browse properties in the list.", false); return Promise.resolve(); }
+    mapLoading = true; setMapStatus("Loading map...");
+    mapController = mapApi.createMapController({ container: elements.mapCanvas, onMoveEnd: onMapViewportChanged, onError: function () { if (mapReady) setMapStatus("Some map tiles could not be loaded. You can continue browsing results."); } });
+    return mapController.init().then(function () {
+      mapReady = true; mapLoading = false; mapInitError = ""; hideMapOverlay();
+      setMapStatus("Map ready. Move the map and choose \"Search this area\" to update results.");
+      renderMapMarkers(mapLastItems);
+      var b = mapController.getBounds(); if (b) { var q = mapApi.boundsToQuery(b); if (q.ok) mapPendingBounds = q.params; }
+      updateSearchAreaButton();
+    }).catch(function () {
+      mapLoading = false; mapReady = false;
+      if (mapController) { try { mapController.destroy(); } catch (_e) {} }
+      mapController = null;
+      var mapApi2 = getMapApi();
+      showMapOverlay("Map unavailable", (mapApi2 && mapApi2.describeProviderError ? mapApi2.describeProviderError() : "The map could not be loaded right now. The property list is still available."), true);
+      setMapStatus("Map unavailable. The property list is still available.");
+    });
+    });
+  }
+  function setViewMode(nextMode, options) {
+    options = options || {};
+    var next = nextMode === "map" ? "map" : "list";
+    if (mapMode === next && !options.force) { if (next === "map" && mapController) mapController.resize(); return; }
+    mapMode = next;
+    if (elements.layout) elements.layout.dataset.view = mapMode;
+    if (elements.listPanel) elements.listPanel.hidden = false;
+    if (elements.mapPanel) elements.mapPanel.hidden = mapMode !== "map";
+    if (elements.viewListBtn) { elements.viewListBtn.classList.toggle("is-active", mapMode === "list"); elements.viewListBtn.setAttribute("aria-pressed", String(mapMode === "list")); }
+    if (elements.viewMapBtn) { elements.viewMapBtn.classList.toggle("is-active", mapMode === "map"); elements.viewMapBtn.setAttribute("aria-pressed", String(mapMode === "map")); }
+    if (mapMode === "map") {
+      ensureMap().then(function () { if (mapController) { mapController.resize(); if (mapRenderPending || mapLastItems.length) renderMapMarkers(mapLastItems); } });
+      if (state.page !== 0) state.page = 0;
+      if (options.reload !== false) load({ historyMode: options.historyMode || "replaceState" });
+    } else {
+      setMapNote("");
+      clearMapAreaSearch();
+      if (options.reload !== false) load({ historyMode: options.historyMode || "replaceState" });
+    }
+  }
+  function searchThisArea() {
+    if (!isMapMode() || !mapPendingBounds) return;
+    mapActiveBoundsQuery = { minLatitude: mapPendingBounds.minLatitude, maxLatitude: mapPendingBounds.maxLatitude, minLongitude: mapPendingBounds.minLongitude, maxLongitude: mapPendingBounds.maxLongitude };
+    mapHasSearchedArea = true; mapViewportDirty = false; updateSearchAreaButton(); state.page = 0;
+    setMapStatus("Searching this map area...");
+    load({ historyMode: "replaceState" });
+  }
+  function clearMapAreaSearch() { mapActiveBoundsQuery = null; mapHasSearchedArea = false; mapViewportDirty = false; updateSearchAreaButton(); }
+  function useMyLocation() {
+    var mapApi = getMapApi();
+    if (!mapApi) return;
+    setMapStatus("Requesting your location...");
+    if (elements.mapUseLocationBtn) elements.mapUseLocationBtn.disabled = true;
+    mapApi.requestCurrentPosition({ timeout: 10000, maximumAge: 300000, enableHighAccuracy: false }).then(function (result) {
+      if (elements.mapUseLocationBtn) elements.mapUseLocationBtn.disabled = false;
+      if (!result.ok) { setMapStatus(result.message || "Location could not be used."); return; }
+      if (!isMapMode()) setViewMode("map", { reload: false });
+      ensureMap().then(function () {
+        if (!mapController) return;
+        markProgrammaticMove(); mapController.setView([result.longitude, result.latitude], 13);
+        // Read bounds after the move settles; do not auto-fetch.
+        setTimeout(function () {
+          if (!mapController) return;
+          var bounds = mapController.getBounds();
+          var mapApi2 = getMapApi();
+          if (!bounds || !mapApi2) return;
+          var q = mapApi2.boundsToQuery(bounds);
+          if (q.ok) {
+            mapPendingBounds = q.params;
+            mapViewportDirty = true;
+            updateSearchAreaButton();
+            setMapStatus("Centered on your location. Select \"Search this area\" to show properties nearby.");
+          }
+        }, 0);
+      });
+    }).catch(function () { if (elements.mapUseLocationBtn) elements.mapUseLocationBtn.disabled = false; setMapStatus("Location could not be retrieved."); });
+  }
   function defaultState() {
     return {
       keyword: "",
@@ -1288,6 +1481,11 @@
     }
     next.page = 0;
     state = next;
+    // Criteria changed by user: leave map mode but clear area-bound search so
+    // the new criteria are applied globally until the user searches an area.
+    if (isMapMode()) {
+      clearMapAreaSearch();
+    }
     renderActiveFilters();
     load({ historyMode: "pushState" });
   }
@@ -1500,20 +1698,23 @@
     }
     lastMeta = meta;
 
-    if (meta.totalElements > 0 && meta.totalPages > 0 && state.page >= meta.totalPages) {
-      state.page = meta.totalPages - 1;
-      writeUrl("replaceState");
-      load();
-      return;
-    }
-    if (meta.totalElements === 0 && state.page !== 0) {
-      state.page = 0;
-      writeUrl("replaceState");
-      load();
-      return;
+    if (mapMode !== "map") {
+      if (meta.totalElements > 0 && meta.totalPages > 0 && state.page >= meta.totalPages) {
+        state.page = meta.totalPages - 1;
+        writeUrl("replaceState");
+        load();
+        return;
+      }
+      if (meta.totalElements === 0 && state.page !== 0) {
+        state.page = 0;
+        writeUrl("replaceState");
+        load();
+        return;
+      }
     }
 
-    var visible = renderCards(Array.isArray(result.items) ? result.items : []);
+    var items = Array.isArray(result.items) ? result.items : [];
+    var visible = renderCards(items);
     clearListingSkeleton();
     elements.grid.setAttribute("aria-busy", "false");
     elements.loading.hidden = true;
@@ -1524,6 +1725,7 @@
       elements.empty.hidden = false;
       elements.pagination.hidden = true;
       renderCount(meta, 0);
+      syncMapFromResult(items, meta);
       return;
     }
     if (visible === 0) {
@@ -1535,6 +1737,12 @@
     elements.empty.hidden = true;
     renderCount(meta, visible);
     renderPagination(meta);
+    if (isMapMode() && mapActiveBoundsQuery) {
+      setMapStatus("Showing properties in the selected map area.");
+    } else if (isMapMode()) {
+      setMapStatus("Showing properties for the current filters. Move the map and choose \"Search this area\" to narrow by location.");
+    }
+    syncMapFromResult(items, meta);
   }
 
   function load(options) {
@@ -1584,9 +1792,15 @@
       maxBedrooms: state.maxBedrooms,
       amenityIds: state.amenityIds.slice(),
       sort: state.sort,
-      page: state.page,
-      size: PAGE_SIZE
+      page: isMapMode() ? 0 : state.page,
+      size: isMapMode() ? MAP_MAX : PAGE_SIZE
     };
+    if (isMapMode() && mapActiveBoundsQuery) {
+      criteria.minLatitude = mapActiveBoundsQuery.minLatitude;
+      criteria.maxLatitude = mapActiveBoundsQuery.maxLatitude;
+      criteria.minLongitude = mapActiveBoundsQuery.minLongitude;
+      criteria.maxLongitude = mapActiveBoundsQuery.maxLongitude;
+    }
 
     api.listPublishedProperties(criteria, { signal: controller.signal })
       .then(function (result) {
@@ -1615,6 +1829,9 @@
     state = defaultState();
     lastMeta = null;
     clearFieldValidation();
+    if (isMapMode()) {
+      clearMapAreaSearch();
+    }
     populateForm();
     renderActiveFilters();
     load({ historyMode: "pushState" });
@@ -1761,6 +1978,26 @@
       });
     }
 
+    if (elements.viewListBtn) {
+      elements.viewListBtn.addEventListener("click", function () { setViewMode("list"); });
+    }
+    if (elements.viewMapBtn) {
+      elements.viewMapBtn.addEventListener("click", function () { setViewMode("map"); });
+    }
+    if (elements.mapSearchAreaBtn) {
+      elements.mapSearchAreaBtn.addEventListener("click", function () { searchThisArea(); });
+    }
+    if (elements.mapRetryBtn) {
+      elements.mapRetryBtn.addEventListener("click", function () {
+        if (mapController) { try { mapController.destroy(); } catch (_e) {} mapController = null; mapReady = false; }
+        hideMapOverlay();
+        ensureMap();
+      });
+    }
+    if (elements.mapUseLocationBtn) {
+      elements.mapUseLocationBtn.addEventListener("click", function () { useMyLocation(); });
+    }
+
     window.addEventListener("offline", function () {
       lastErrorWasOffline = true;
       requestSequence += 1;
@@ -1842,7 +2079,21 @@
       grid: document.getElementById("propertyGrid"),
       empty: document.getElementById("emptyResults"),
       pagination: document.getElementById("propertyPagination"),
-      paginationList: document.getElementById("paginationList")
+      paginationList: document.getElementById("paginationList"),
+      layout: document.getElementById("discoveryLayout"),
+      listPanel: document.getElementById("discoveryListPanel"),
+      mapPanel: document.getElementById("discoveryMapPanel"),
+      mapCanvas: document.getElementById("discoveryMap"),
+      mapStatus: document.getElementById("mapStatus"),
+      mapSearchAreaBtn: document.getElementById("mapSearchAreaBtn"),
+      mapUseLocationBtn: document.getElementById("mapUseLocationBtn"),
+      mapOverlay: document.getElementById("mapOverlay"),
+      mapOverlayTitle: document.getElementById("mapOverlayTitle"),
+      mapOverlayMessage: document.getElementById("mapOverlayMessage"),
+      mapRetryBtn: document.getElementById("mapRetryBtn"),
+      mapResultNote: document.getElementById("mapResultNote"),
+      viewListBtn: document.getElementById("viewListBtn"),
+      viewMapBtn: document.getElementById("viewMapBtn")
     };
 
     if (!elements.form || !elements.grid || !elements.keyword) {
@@ -1856,6 +2107,8 @@
     renderActiveFilters();
     wireForm();
     renderReferenceRetryState();
+    // Map view is opt-in. Keep list default on load/refresh; do not auto-run geolocation.
+    setViewMode("list", { reload: false, force: true });
     start();
   }
 

@@ -317,22 +317,38 @@ class SecurityFilterChainTest {
                         containsString("frame-ancestors 'none'")))
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andExpect(header().string("Permissions-Policy", containsString("camera=()")))
+                .andExpect(header().string("Permissions-Policy", containsString("microphone=()")))
+                .andExpect(header().string("Permissions-Policy", containsString("geolocation=(self)")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("X-Frame-Options", "DENY"));
     }
 
     @Test
-    void contentSecurityPolicyAllowsOnlyTheApprovedCloudinaryImageHost() throws Exception {
+    void contentSecurityPolicyAllowsOnlyApprovedImageAndMapSources() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/v1/health"))
                 .andExpect(status().isOk())
                 .andReturn();
 
         String policy = result.getResponse().getHeader("Content-Security-Policy");
-        assertThat(policy).contains("img-src 'self' https://res.cloudinary.com");
         assertThat(policy).contains("default-src 'self'");
+        assertThat(policy).contains("script-src 'self'");
+        assertThat(policy).contains("style-src 'self'");
+        assertThat(policy).doesNotContain("unsafe-inline");
+        assertThat(policy).contains("worker-src 'self'");
+        assertThat(policy).contains("child-src 'self'");
+        assertThat(policy).contains("img-src 'self' data: blob: https://res.cloudinary.com https://tiles.openfreemap.org");
+        assertThat(policy).contains("connect-src 'self' https://tiles.openfreemap.org");
+        assertThat(policy).contains("font-src 'self' data: https://tiles.openfreemap.org");
+        assertThat(policy).contains("object-src 'none'");
+        assertThat(policy).contains("frame-ancestors 'none'");
+        assertThat(policy).contains("form-action 'self'");
         assertThat(policy).doesNotContain("img-src *");
+        assertThat(policy).doesNotContain("script-src *");
+        assertThat(policy).doesNotContain("connect-src *");
+        assertThat(policy).doesNotContain("unsafe-eval");
         assertThat(policy).doesNotContain("https://*");
         assertThat(policy).doesNotContain("http://res.cloudinary.com");
+        assertThat(policy).doesNotContain("http://tiles.openfreemap.org");
     }
 
     @Test
