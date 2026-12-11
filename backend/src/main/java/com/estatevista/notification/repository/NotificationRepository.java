@@ -104,6 +104,9 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
     boolean existsByIdAndRecipient_IdAndResourceId(UUID id, UUID recipientId, UUID resourceId);
 
+    boolean existsByIdAndRecipient_IdAndResourceIdAndTypeAndResourceType(
+            UUID id, UUID recipientId, UUID resourceId, String type, String resourceType);
+
     /**
      * Idempotent individual read transition. The first committed timestamp wins
      * because already-read rows are excluded and existing timestamps are retained.

@@ -251,11 +251,8 @@ public final class OutboundDispatchAuthorizationService {
             case NotificationContract.EVENT_CREATED -> event.keySet().equals(NOTIFICATION_CREATED_KEYS)
                     && isInstant(event.get("createdAt"))
                     && id != null && resourceId != null
-                    && NotificationContract.NEW_MESSAGE.equals(event.get("notificationType"))
-                    && NotificationContract.NEW_MESSAGE_TITLE.equals(event.get("title"))
-                    && NotificationContract.CONVERSATION_RESOURCE.equals(event.get("resourceType"))
                     && Boolean.FALSE.equals(event.get("isRead"))
-                    && notifications.existsByIdAndRecipient_IdAndResourceId(id, record.userId(), resourceId);
+                    && isAuthorizedNotificationHint(event, id, record.userId(), resourceId);
             case NotificationContract.EVENT_READ -> event.keySet().equals(NOTIFICATION_READ_KEYS)
                     && id != null && isInstant(event.get("readAt"))
                     && Boolean.TRUE.equals(event.get("isRead"))
@@ -269,6 +266,20 @@ public final class OutboundDispatchAuthorizationService {
             return drop(boundary, record, "NOTIFICATION_EVENT_INVALID", destination);
         }
         return Decision.allow();
+    }
+
+    private boolean isAuthorizedNotificationHint(Map<String, Object> event, UUID id, UUID recipient, UUID resourceId) {
+        String type = string(event.get("notificationType"));
+        Object title = event.get("title");
+        Object resourceType = event.get("resourceType");
+        if (NotificationContract.NEW_MESSAGE.equals(type)) {
+            return NotificationContract.NEW_MESSAGE_TITLE.equals(title)
+                    && NotificationContract.CONVERSATION_RESOURCE.equals(resourceType)
+                    && notifications.existsByIdAndRecipient_IdAndResourceId(id, recipient, resourceId);
+        }
+        return NotificationContract.isWorkflowHint(type, title, resourceType)
+                && notifications.existsByIdAndRecipient_IdAndResourceIdAndTypeAndResourceType(
+                        id, recipient, resourceId, type, string(resourceType));
     }
 
     private static boolean isInstant(Object value) {

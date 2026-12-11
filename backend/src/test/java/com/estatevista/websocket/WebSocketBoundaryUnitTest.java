@@ -240,6 +240,21 @@ class WebSocketBoundaryUnitTest {
                 .isEqualTo(Outcome.DROP);
     }
 
+    @Test
+    void finalBoundaryAllowsOnlyMatchingRecipientOwnedWorkflowHints() {
+        Fixture fixture = fixture();
+        registry.addSubscription(fixture.record(), "/user/queue/notifications", "sub-notes");
+        var event = validNotificationCreatedJson().replace("NEW_MESSAGE", "VISIT_PROPOSED")
+                .replace("New message", "Alternative visit schedule proposed").replace("CONVERSATION", "PROPERTY_VISIT");
+        var frame = new Frame("/user/queue/notifications", "sub-notes", event);
+        assertThat(authorization.authorize(Boundary.TRANSPORT, fixture.record(), frame).outcome()).isEqualTo(Outcome.DROP);
+        when(notifications.existsByIdAndRecipient_IdAndResourceIdAndTypeAndResourceType(
+                any(), eq(fixture.userId()), any(), eq("VISIT_PROPOSED"), eq("PROPERTY_VISIT"))).thenReturn(true);
+        assertThat(authorization.authorize(Boundary.TRANSPORT, fixture.record(), frame).outcome()).isEqualTo(Outcome.ALLOW);
+        var altered = new Frame("/user/queue/notifications", "sub-notes", event.replace("schedule proposed", "private description"));
+        assertThat(authorization.authorize(Boundary.TRANSPORT, fixture.record(), altered).outcome()).isEqualTo(Outcome.DROP);
+    }
+
     private static String validNotificationCreatedJson() {
         return """
                 {"eventType":"NOTIFICATION_CREATED","id":"%s","notificationType":"NEW_MESSAGE",

@@ -2,6 +2,7 @@ package com.estatevista.notification.service;
 
 import java.util.UUID;
 
+import com.estatevista.notification.event.NotificationContract;
 import com.estatevista.notification.event.NotificationEvent;
 import com.estatevista.notification.repository.NotificationRepository;
 
@@ -22,6 +23,9 @@ public class WorkflowNotifications {
     @Transactional(propagation = Propagation.MANDATORY)
     public void send(UUID recipient, String type, String title, String message,
             String resource, UUID resourceId, String eventKey) {
+        if (!NotificationContract.isWorkflowHint(type, title, resource)) {
+            throw new IllegalArgumentException("Unrecognized workflow notification");
+        }
         UUID id = UUID.randomUUID();
         if (notifications.insertIfAbsent(id, recipient, type, title, message, resource, resourceId, eventKey) != 0) {
             publisher.publish(recipient, NotificationEvent.created(notifications.findById(id).orElseThrow()));
