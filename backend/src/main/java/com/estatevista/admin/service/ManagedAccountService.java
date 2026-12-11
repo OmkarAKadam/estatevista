@@ -89,6 +89,7 @@ public class ManagedAccountService {
     private final com.estatevista.auth.AccountSessionRevocation sessions;
     private final com.estatevista.authorization.AccountAuthorizationService accounts;
     private final com.estatevista.email.TransactionalEmailService delivery;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public ManagedAccountService(
             UserRepository users,
@@ -104,7 +105,8 @@ public class ManagedAccountService {
             AuditEventService audit,
             com.estatevista.auth.AccountSessionRevocation sessions,
             com.estatevista.authorization.AccountAuthorizationService accounts,
-            com.estatevista.email.TransactionalEmailService delivery) {
+            com.estatevista.email.TransactionalEmailService delivery,
+            org.springframework.context.ApplicationEventPublisher events) {
         this.users = users;
         this.roles = roles;
         this.profiles = profiles;
@@ -119,6 +121,7 @@ public class ManagedAccountService {
         this.sessions = sessions;
         this.accounts = accounts;
         this.delivery = delivery;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -289,6 +292,10 @@ public class ManagedAccountService {
 
         target.setAccountStatus(targetStatus);
         users.saveAndFlush(target);
+        if (targetStatus != AccountStatus.ACTIVE) {
+            events.publishEvent(com.estatevista.workflow.WorkflowAvailabilityChanged.account(
+                    target.getId(), "A participant's account became unavailable"));
+        }
         audit.recordAccountStatusChangedInTransaction(
                 target.getId(), actor.getId(), currentStatus.name(), targetStatus.name());
         revokeAfterCommit(target.getId());
@@ -338,6 +345,10 @@ public class ManagedAccountService {
         users.saveAndFlush(target);
         audit.recordAccountRoleChangedInTransaction(
                 target.getId(), actor.getId(), currentRole, targetRole);
+        if (OwnerAuthorizationService.ROLE_AGENT.equals(currentRole)) {
+            events.publishEvent(com.estatevista.workflow.WorkflowAvailabilityChanged.account(
+                    target.getId(), "The responsible agent's role changed"));
+        }
         revokeAfterCommit(target.getId());
         return toResponse(target, false);
     }

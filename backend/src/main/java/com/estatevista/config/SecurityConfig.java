@@ -276,6 +276,13 @@ public class SecurityConfig {
                                 "/api/v1/admin/properties/{propertyId}/assignment").hasRole("ADMIN")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/agents/me/**").hasRole("AGENT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/agents/{agentId}",
+                                "/api/v1/agents/{agentId}/properties").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/properties/{propertyId}/visits",
+                                "/api/v1/properties/{propertyId}/reports").hasRole("BUYER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/visits", "/api/v1/visits/{id}").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/visits/{id}").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/reports", "/api/v1/reports/{id}").hasRole("BUYER")
                         // Stage 4.2: explicit property routes. Unlisted property
                         // subpaths remain denied by anyRequest().denyAll().
                         .requestMatchers(HttpMethod.POST, "/api/v1/properties").hasRole("ADMIN")
@@ -334,6 +341,7 @@ public class SecurityConfig {
                                 "/login.html",
                                 "/properties.html",
                                 "/property-details.html",
+                                "/agent-profile.html",
                                 "/register.html",
                                 "/404.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/dashboard/**").permitAll()

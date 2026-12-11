@@ -9,6 +9,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 
@@ -488,6 +489,94 @@ def run():
     verify(other_recipient, "GET", "/api/v1/notifications/unread-count", "Other recipient read-all result", 200,
            check=lambda data, headers: data["data"]["count"] == 0, check_label="Zero other recipient unread")
     _ = other_notification_id
+    verify_stage_51(anonymous, buyer, buyer_csrf, agent, agent_csrf, admin, admin_csrf,
+                    other_recipient, route, property_id, agent_id)
+
+
+def verify_stage_51(guest, buyer, buyer_csrf, agent, agent_csrf, admin, admin_csrf,
+                    other_buyer, property_route, property_id, agent_id):
+    visit_route = property_route + "/visits"
+    report_route = property_route + "/reports"
+    profiles = f"/api/v1/agents/{agent_id}"
+    tomorrow = datetime.now(timezone(timedelta(hours=5, minutes=30))).date() + timedelta(days=1)
+    schedule = {"date": tomorrow.isoformat(), "time": "10:00", "message": "Visit fixture"}
+
+    verify(guest, "GET", profiles, "Stage 5.1 guest agent profile", 200,
+           check=lambda data, _: data["data"]["publishedPropertyCount"] == 1 and
+           not {"email", "phone", "passwordHash", "oauthId"} & data["data"].keys(),
+           check_label="Published count and safe fields")
+    own_profile = "/api/v1/agents/me/professional-profile"
+    edit = {"biography": "Disposable profile", "experienceYears": 4, "specialization": "BOTH",
+            "businessEmail": "example-business@example.invalid", "publishBusinessContacts": False}
+    verify(agent, "PUT", own_profile, "Stage 5.1 agent saves private business contact", 200, body=edit, csrf=agent_csrf)
+    verify(guest, "GET", profiles, "Stage 5.1 contact opt-out", 200,
+           check=lambda data, _: not data["data"].get("businessEmail"), check_label="Business email hidden")
+    verify(agent, "PUT", own_profile, "Stage 5.1 publish contact", 200,
+           csrf=agent_csrf, body={**edit, "publishBusinessContacts": True})
+    verify(guest, "GET", profiles, "Stage 5.1 contact opt-in", 200,
+           check=lambda data, _: data["data"]["businessEmail"] == edit["businessEmail"], check_label="Business email visible")
+    verify(agent, "PUT", own_profile, "Stage 5.1 invalid experience", 400, "VALIDATION_ERROR",
+           csrf=agent_csrf, body={**edit, "experienceYears": -1})
+
+    verify(guest, "GET", "/api/v1/visits", "Stage 5.1 guest has no visit history", 401, "UNAUTHORIZED")
+    verify(agent, "POST", visit_route, "Stage 5.1 agent cannot request a visit", 403, "FORBIDDEN",
+           body=schedule, csrf=agent_csrf)
+    verify(buyer, "POST", visit_route, "Stage 5.1 buyer needs CSRF", 403, "FORBIDDEN", body=schedule)
+    for invalid in [{**schedule, "time": "18:31"}, {**schedule, "date": "2000-01-01"},
+                    {**schedule, "date": (tomorrow + timedelta(days=31)).isoformat()}]:
+        verify(buyer, "POST", visit_route, "Stage 5.1 visit schedule bounds", 400, "BAD_REQUEST",
+               body=invalid, csrf=buyer_csrf)
+    result, _ = verify(buyer, "POST", visit_route, "Stage 5.1 buyer requests visit", 201,
+                       body=schedule, csrf=buyer_csrf)
+    visit = "/api/v1/visits/" + result["data"]["id"]
+    verify(buyer, "POST", visit_route, "Stage 5.1 active visit duplicate", 409, "CONFLICT", body=schedule, csrf=buyer_csrf)
+    verify(other_buyer, "GET", visit, "Stage 5.1 cross-buyer visit hidden", 404, "NOT_FOUND")
+    verify(agent, "GET", visit, "Stage 5.1 responsible agent sees visit", 200)
+    verify(admin, "PATCH", visit, "Stage 5.1 administrator cannot confirm", 409, "CONFLICT",
+           body={"action": "CONFIRM"}, csrf=admin_csrf)
+    proposed, _ = verify(agent, "PATCH", visit, "Stage 5.1 alternative awaits buyer", 200, csrf=agent_csrf,
+           body={"action": "PROPOSE", "date": schedule["date"], "time": "11:00"},
+           check=lambda data, _: data["data"]["status"] == "RESCHEDULE_PROPOSED" and not data["data"].get("scheduledAt"),
+           check_label="Proposed time is not confirmed")
+    verify(buyer, "PATCH", visit, "Stage 5.1 buyer accepts alternative", 200, csrf=buyer_csrf,
+           body={"action": "ACCEPT", "expectedProposedAt": proposed["data"]["proposedAt"]},
+           check=lambda data, _: data["data"]["status"] == "CONFIRMED", check_label="Confirmed sale appointment")
+
+    verify(agent, "POST", report_route, "Stage 5.1 agent cannot report", 403, "FORBIDDEN",
+           csrf=agent_csrf, body={"category": "DUPLICATE_LISTING"})
+    verify(buyer, "POST", report_route, "Stage 5.1 Other requires description", 400, "BAD_REQUEST",
+           csrf=buyer_csrf, body={"category": "OTHER"})
+    result, _ = verify(buyer, "POST", report_route, "Stage 5.1 submits a property report", 201,
+                       csrf=buyer_csrf, body={"category": "INCORRECT_LOCATION", "description": "Check locality"})
+    report_id = result["data"]["id"]
+    reports = "/api/v1/admin/reports/" + report_id
+    verify(other_buyer, "GET", "/api/v1/reports/" + report_id, "Stage 5.1 cross-buyer report hidden", 404, "NOT_FOUND")
+    verify(agent, "GET", reports, "Stage 5.1 report details restricted", 403, "FORBIDDEN")
+    verify(admin, "PATCH", reports, "Stage 5.1 administrator reviews report", 200, csrf=admin_csrf,
+           body={"action": "REVIEW"}, check=lambda data, _: data["data"]["status"] == "UNDER_REVIEW",
+           check_label="Review recorded")
+    verify(admin, "PATCH", reports, "Stage 5.1 unpublication needs reason", 400, "BAD_REQUEST",
+           csrf=admin_csrf, body={"action": "UNPUBLISH"})
+    verify(admin, "PATCH", reports, "Stage 5.1 unpublish through moderation", 200, csrf=admin_csrf,
+           body={"action": "UNPUBLISH", "reason": "Listing location could not be verified"},
+           check=lambda data, _: data["data"]["outcome"] == "UNPUBLISHED", check_label="Unpublication outcome")
+    verify(buyer, "GET", visit, "Stage 5.1 unavailable property cancels visit", 200,
+           check=lambda data, _: data["data"]["status"] == "CANCELLED", check_label="Cancelled visit is retained")
+    verify(buyer, "POST", visit_route, "Stage 5.1 hidden property cannot accept visits", 404, "NOT_FOUND",
+           csrf=buyer_csrf, body=schedule)
+    verify(buyer, "POST", report_route, "Stage 5.1 hidden property cannot accept reports", 404, "NOT_FOUND",
+           csrf=buyer_csrf, body={"category": "DUPLICATE_LISTING"})
+    verify(guest, "GET", profiles + "/properties", "Stage 5.1 unpublished listing hidden from profile", 200,
+           check=lambda data, _: data["meta"]["totalElements"] == 0, check_label="No public listings")
+    audit = "/api/v1/admin/audit-history"
+    verify(agent, "GET", audit, "Stage 5.1 agent cannot read history", 403, "FORBIDDEN")
+    verify(admin, "GET", audit + "?action=REPORT_UNPUBLISH&entityType=PROPERTY_REPORT",
+           "Stage 5.1 moderation audit appears in history", 200,
+           check=lambda data, _: any(item["entityId"] == report_id and item["context"]["propertyId"] == property_id
+                                    and "reason" not in item["context"] for item in data["data"]),
+           check_label="Safe moderation metadata")
+    verify(admin, "GET", audit + "?scope=SECURITY&size=1", "Stage 5.1 owner security history", 200)
+    verify(admin, "GET", audit + "?size=101", "Stage 5.1 audit pagination cap", 400, "BAD_REQUEST")
 
 
 if __name__ == "__main__":

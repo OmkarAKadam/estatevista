@@ -31,5 +31,6 @@ public record PropertyDetailResponse(
         Instant publishedAt,
         Instant createdAt,
         Instant updatedAt,
-        Instant archivedAt) {
+        Instant archivedAt,
+        UUID publicAgentId) {
 }

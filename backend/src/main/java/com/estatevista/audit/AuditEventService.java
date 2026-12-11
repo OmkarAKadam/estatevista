@@ -171,6 +171,24 @@ public class AuditEventService {
                 before, after, null);
     }
 
+    public void recordPropertyStatusChangeInTransaction(
+            UUID propertyId, UUID actorId, String fromStatus, String toStatus) {
+        writeInCurrentTransaction(ACTION_PROPERTY_STATUS_CHANGED, "PROPERTY", propertyId, actorId,
+                "{\"outcome\":\"SUCCESS\",\"fromStatus\":" + jsonToken(fromStatus) + "}",
+                "{\"outcome\":\"SUCCESS\",\"toStatus\":" + jsonToken(toStatus) + ",\"result\":\"ACCEPTED\"}");
+    }
+
+    public void recordModerationInTransaction(UUID actor, UUID report, UUID property, String action,
+            String previous, String current, String outcome, String reason) {
+        var json = tools.jackson.databind.json.JsonMapper.shared();
+        var before = json.createObjectNode().put("fromStatus", previous);
+        var after = json.createObjectNode().put("propertyId", property.toString()).put("toStatus", current);
+        if (outcome != null) after.put("outcome", outcome);
+        if (reason != null) after.put("reason", reason);
+        writeInCurrentTransaction("REPORT_" + action, "PROPERTY_REPORT", report, actor,
+                before.toString(), after.toString());
+    }
+
     /** Records a successful logical archive (never a physical deletion). */
     public void recordPropertyArchived(UUID propertyId, UUID actorId) {
         write(ACTION_PROPERTY_ARCHIVE, "PROPERTY", propertyId, actorId,

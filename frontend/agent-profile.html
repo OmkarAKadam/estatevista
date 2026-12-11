@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent profile | EstateVista</title>
+  <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/theme.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/workspace.css">
+</head>
+<body>
+  <a class="visually-hidden-focusable" href="#main">Skip to content</a>
+  <header class="site-header app-header" data-site-header></header>
+  <main class="container py-5" id="main">
+    <section data-agent-profile></section>
+    <p data-agent-status role="status">Loading agent profile…</p>
+    <button type="button" class="btn btn-secondary" data-agent-retry hidden>Try again</button>
+    <section aria-label="Published properties">
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" data-agent-listings></div>
+      <div data-agent-pagination></div>
+    </section>
+  </main>
+  <script src="/assets/js/property-card.js" defer></script>
+  <script type="module" src="/assets/js/workflows/agent-profile.js"></script>
+</body>
+</html>

@@ -133,6 +133,34 @@ class V25MigrationIntegrationTest {
                 BigDecimal.class, id)).isNull();
     }
 
+    @Test
+    void stageFourDataAndChecksumsSurviveStage51Upgrade() {
+        JdbcTemplate db = scratchAtV24("stage51");
+        migrate(scratchSchema, "25");
+        UUID property = insertProperty(db, scratchSchema, new BigDecimal("18.5204"), new BigDecimal("73.8567"));
+        UUID profile = UUID.randomUUID();
+        UUID audit = UUID.randomUUID();
+        db.update("insert into " + scratchSchema + ".agent_profiles (id, user_id, bio) values (?, ?, ?)",
+                profile, AGENT_ID, "Existing biography");
+        db.update("insert into " + scratchSchema + ".audit_logs (id, actor_id, action, entity_type, entity_id) "
+                + "values (?, ?, 'PROPERTY_CREATE', 'PROPERTY', ?)", audit, AGENT_ID, property);
+
+        Map<String, Integer> previous = checksums(db, scratchSchema);
+        migrate(scratchSchema, null);
+
+        assertThat(checksums(db, scratchSchema)).containsAllEntriesOf(previous).containsKeys("26", "27", "28");
+        assertThat(db.queryForObject("select bio from " + scratchSchema + ".agent_profiles where id = ?",
+                String.class, profile)).isEqualTo("Existing biography");
+        assertThat(db.queryForObject("select publish_business_contacts from " + scratchSchema
+                + ".agent_profiles where id = ?", Boolean.class, profile)).isFalse();
+        assertThat(db.queryForObject("select longitude from " + scratchSchema + ".properties where id = ?",
+                BigDecimal.class, property)).isEqualByComparingTo("73.8567");
+        assertThat(db.queryForObject("select entity_id from " + scratchSchema + ".audit_logs where id = ?",
+                UUID.class, audit)).isEqualTo(property);
+        assertThat(db.queryForObject("select count(*) from " + scratchSchema + ".property_visits", Long.class)).isZero();
+        assertThat(db.queryForObject("select count(*) from " + scratchSchema + ".property_reports", Long.class)).isZero();
+    }
+
     private JdbcTemplate scratchAtV24(String label) {
         scratchSchema = "v25_" + label + "_" + UUID.randomUUID().toString().replace("-", "");
         JdbcTemplate db = jdbc();

@@ -25,6 +25,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Entity
 @Table(name = "agent_profiles")
 public class AgentProfile {
+    public enum Specialization { RESIDENTIAL, COMMERCIAL, BOTH }
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -45,6 +46,25 @@ public class AgentProfile {
 
     @Column(name = "profile_image_url", columnDefinition = "text")
     private String profileImageUrl;
+
+    @Column(name = "experience_years")
+    private Short experienceYears;
+
+    @Column(name = "service_area", length = 150)
+    private String serviceArea;
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "specialization", length = 16)
+    private Specialization specialization;
+
+    @Column(name = "business_phone", length = 20)
+    private String businessPhone;
+
+    @Column(name = "business_email", length = 255)
+    private String businessEmail;
+
+    @Column(name = "publish_business_contacts", nullable = false)
+    private boolean publishBusinessContacts;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -103,6 +123,54 @@ public class AgentProfile {
 
     public void setProfileImageUrl(String profileImageUrl) {
         this.profileImageUrl = profileImageUrl;
+    }
+
+    public Short getExperienceYears() {
+        return experienceYears;
+    }
+
+    public void setExperienceYears(Short experienceYears) {
+        this.experienceYears = experienceYears;
+    }
+
+    public String getServiceArea() {
+        return serviceArea;
+    }
+
+    public void setServiceArea(String serviceArea) {
+        this.serviceArea = serviceArea;
+    }
+
+    public Specialization getSpecialization() {
+        return specialization;
+    }
+
+    public void setSpecialization(Specialization specialization) {
+        this.specialization = specialization;
+    }
+
+    public String getBusinessPhone() {
+        return businessPhone;
+    }
+
+    public void setBusinessPhone(String businessPhone) {
+        this.businessPhone = businessPhone;
+    }
+
+    public String getBusinessEmail() {
+        return businessEmail;
+    }
+
+    public void setBusinessEmail(String businessEmail) {
+        this.businessEmail = businessEmail;
+    }
+
+    public boolean isPublishBusinessContacts() {
+        return publishBusinessContacts;
+    }
+
+    public void setPublishBusinessContacts(boolean publishBusinessContacts) {
+        this.publishBusinessContacts = publishBusinessContacts;
     }
 
     public Instant getCreatedAt() {

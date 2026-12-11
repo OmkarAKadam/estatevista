@@ -368,6 +368,7 @@ public class DataSeedService {
                     List<ConversationRow> conversations =
                             seedConversations(options, published, accounts, state);
                     seedMessagesAndNotifications(options, conversations, accounts, state);
+                    seedBusinessWorkflows(published, accounts);
                 }
             } else {
                 state.warnings.add("Interactions disabled by --no-interactions.");
@@ -539,6 +540,50 @@ public class DataSeedService {
         return new AccountRow(id, true);
     }
 
+    private void seedBusinessWorkflows(List<PropertyRow> published, SeedAccounts accounts) {
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
+        var zone = java.time.ZoneId.of("Asia/Kolkata");
+        for (int i = 0; i < Math.min(published.size(), 4); i++) {
+            UUID property = published.get(i).id();
+            String status = List.of("PENDING", "CONFIRMED", "RESCHEDULE_PROPOSED", "COMPLETED").get(i);
+            var date = i == 3 ? today.minusDays(3) : today.plusDays(2 + i);
+            var start = Timestamp.from(date.atTime(11, 0).atZone(zone).toInstant());
+            var created = Timestamp.from(date.minusDays(i == 3 ? 1 : 2 + i).atStartOfDay(zone).toInstant());
+            jdbc.update("""
+                    insert into property_visits (id, property_id, buyer_id, agent_id, status,
+                        requested_at, proposed_at, scheduled_at, message, created_at, updated_at)
+                    select :id, id, :buyer, :agent, :status, :start, :proposed, :scheduled,
+                        'Is there a visitor entrance?', :created, :updated
+                    from properties where id = :property and primary_agent_id = :agent and status = 'PUBLISHED'
+                    on conflict do nothing
+                    """, new MapSqlParameterSource().addValue("id", SeedIds.uuid("visit:" + property))
+                    .addValue("property", property).addValue("buyer", accounts.buyerId())
+                    .addValue("agent", accounts.agentId()).addValue("status", status).addValue("start", start)
+                    .addValue("proposed", i == 2 ? Timestamp.from(date.atTime(14, 0).atZone(zone).toInstant()) : null)
+                    .addValue("scheduled", i == 1 || i == 3 ? start : null)
+                    .addValue("created", created)
+                    .addValue("updated", i == 3 ? Timestamp.from(start.toInstant().plusSeconds(1800)) : created));
+
+            if (i < 3) {
+                String reportStatus = List.of("PENDING", "UNDER_REVIEW", "DISMISSED").get(i);
+                var submitted = Timestamp.from(today.minusDays(3).atStartOfDay(zone).toInstant());
+                var reviewed = Timestamp.from(submitted.toInstant().plusSeconds(3600));
+                jdbc.update("""
+                        insert into property_reports (id, property_id, buyer_id, category, description,
+                            status, outcome, resolution_reason, created_at, reviewed_at, resolved_at, updated_at)
+                        values (:id, :property, :buyer, 'INCORRECT_LOCATION', 'Please check the locality shown.',
+                            :status, :outcome, :reason, :created, :reviewed, :resolved, :updated)
+                        on conflict do nothing
+                        """, new MapSqlParameterSource().addValue("id", SeedIds.uuid("report:" + property))
+                        .addValue("property", property).addValue("buyer", accounts.buyerId())
+                        .addValue("status", reportStatus).addValue("outcome", i == 2 ? "DISMISSED" : null)
+                        .addValue("reason", i == 2 ? "The listing locality was verified." : null)
+                        .addValue("created", submitted).addValue("reviewed", i > 0 ? reviewed : null)
+                        .addValue("resolved", i == 2 ? reviewed : null).addValue("updated", i == 0 ? submitted : reviewed));
+            }
+        }
+    }
+
     private void ensureAgentProfile(UUID agentId) {
         Long count = jdbc.queryForObject(
                 "select count(*) from agent_profiles where user_id = :userId",
@@ -551,9 +596,10 @@ public class DataSeedService {
         jdbc.update("""
                 insert into agent_profiles
                     (id, user_id, agency_name, license_number, bio, profile_image_url,
-                     created_at, updated_at)
+                     created_at, updated_at, experience_years, service_area, specialization)
                 values
-                    (:id, :userId, :agency, :license, :bio, null, :now, :now)
+                    (:id, :userId, :agency, :license, :bio, null, :now, :now,
+                     6, 'Pune and nearby areas', 'BOTH')
                 on conflict do nothing
                 """,
                 new MapSqlParameterSource()

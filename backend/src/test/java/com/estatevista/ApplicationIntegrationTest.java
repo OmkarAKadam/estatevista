@@ -69,9 +69,9 @@ class ApplicationIntegrationTest {
             assertThat(connection.isValid(2)).isTrue();
         }
 
-        assertThat(flyway.info().all()).hasSize(25);
+        assertThat(flyway.info().all()).hasSize(28);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("25");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("28");
         assertThat(flyway.info().current().getState().name()).isEqualTo("SUCCESS");
     }
 

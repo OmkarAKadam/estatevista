@@ -15,7 +15,8 @@ import org.springframework.data.repository.query.Param;
 /**
  * Persistence access for append-only audit history.
  */
-public interface AuditLogRepository extends JpaRepository<AuditLog, UUID> {
+public interface AuditLogRepository extends JpaRepository<AuditLog, UUID>,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<AuditLog> {
 
     /**
      * Bounded platform-activity projection. Only explicit property and inquiry

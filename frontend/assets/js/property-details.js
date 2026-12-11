@@ -135,6 +135,7 @@
       propertyId: propertyId || null,
       property: property || null
     };
+    window.dispatchEvent(new CustomEvent("estatevista:property-workflows", { detail: window.EVActiveProperty }));
     if (window.EVInquiryProperty && typeof window.EVInquiryProperty.setActiveProperty === "function") {
       window.EVInquiryProperty.setActiveProperty(propertyId, property);
     }
@@ -432,6 +433,7 @@
       bedrooms: Number(residential.bedrooms),
       bathrooms: Number(residential.bathrooms),
       amenities: amenities,
+      publicAgentId: text(detail.publicAgentId),
       images: orderedImages(detail, images)
     };
   }

@@ -8,13 +8,15 @@ import { mountOverview } from "./dashboard-page.js";
 import { mountNotifications } from "./notification-page.js";
 import { mountAccounts } from "./owner-page.js";
 import { mountProfile } from "./profile-page.js";
+import { mountVisits, mountReports, mountAudit, mountProfessional } from "./workflow-page.js";
 
 const view = document.querySelector("[data-stage-view]");
 const status = document.querySelector("[data-stage-status]");
 const retry = document.querySelector("[data-stage-retry]");
 const login = document.querySelector("[data-stage-login]");
 const { stagePage, stageRole } = document.body.dataset;
-const mounts = { overview: mountOverview, notifications: mountNotifications, users: mountAccounts, profile: mountProfile };
+const mounts = { overview: mountOverview, notifications: mountNotifications, users: mountAccounts, profile: mountProfile,
+  visits: mountVisits, reports: mountReports, audit: mountAudit, professional: mountProfessional };
 let lifetime;
 let revision;
 let mounted = false;

@@ -98,6 +98,7 @@ public class PropertySummaryMapper {
                 primaryImage == null ? null : primaryImage.getImageUrl(),
                 property.getStatus(),
                 property.getLatitude(),
-                property.getLongitude());
+                property.getLongitude(),
+                PropertyService.publicAgentId(property));
     }
 }

@@ -345,6 +345,8 @@
   border-top: 1px solid var(--ev-color-border);
 }
 
+.card-estate__agent { position: relative; z-index: 1; }
+
 .card-estate__cta {
   display: inline-flex;
   white-space: nowrap;
@@ -356,7 +358,9 @@
   transition: color var(--ev-transition-fast);
 }
 
-.card-estate:hover .card-estate__cta {
+.card-estate:hover .card-estate__agent { position: relative; z-index: 1; }
+
+.card-estate__cta {
   color: var(--ev-terracotta-700);
 }
 

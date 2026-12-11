@@ -41,12 +41,13 @@ public class SeedSchemaValidator {
             "conversations",
             "messages",
             "conversation_read_states",
-            "notifications");
+            "notifications", "property_visits", "property_reports");
 
     private static final Set<String> REQUIRED_COLUMNS = Set.of(
             "users.id", "users.role_id", "users.email", "users.password_hash",
             "users.account_status",
-            "agent_profiles.id", "agent_profiles.user_id",
+            "agent_profiles.id", "agent_profiles.user_id", "agent_profiles.specialization",
+            "agent_profiles.publish_business_contacts", "property_visits.status", "property_reports.status",
             "owner_authorizations.id", "owner_authorizations.user_id",
             "properties.id", "properties.title", "properties.slug",
             "properties.description", "properties.category_id", "properties.subtype_id",

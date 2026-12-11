@@ -20,6 +20,8 @@ import org.springframework.data.repository.query.Param;
  * Persistence access for registered accounts.
  */
 public interface UserRepository extends JpaRepository<User, UUID> {
+    @Query("select u.id from User u where u.role.name = :role and u.accountStatus = :status order by u.id")
+    List<UUID> findIdsByRoleAndStatus(@Param("role") String role, @Param("status") AccountStatus status);
 
     /**
      * Case-insensitive account lookup by email. The database enforces

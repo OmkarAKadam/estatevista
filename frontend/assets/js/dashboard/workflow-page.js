@@ -1,0 +1,229 @@
+import { apiRequest } from "../core/api.js";
+import { el, button, link, field, pagination, panel, statusRegion, errorMessage, labelKey } from "./ui.js";
+import { categories, formatIst, workflowError } from "../workflows/common.js";
+
+const visitStatuses = ["PENDING", "CONFIRMED", "RESCHEDULE_PROPOSED", "DECLINED", "CANCELLED", "COMPLETED"];
+const reportStatuses = ["PENDING", "UNDER_REVIEW", "RESOLVED", "DISMISSED"];
+const actionNames = {
+  ACCEPT: "Accept alternative", PROPOSE: "Propose alternative", COMPLETE: "Mark completed",
+  REVIEW: "Start review", WARN: "Warn agent and resolve", UNPUBLISH: "Unpublish and resolve"
+};
+
+const options = (values) => [["", "All"], ...values.map((value) => [value, labelKey(value)])];
+const propertyLink = (item) => link(item.propertyTitle || "View property", "/property-details.html?id=" + encodeURIComponent(item.propertyId));
+const line = (label, value) => value ? el("p", { text: label + " · " + value }) : null;
+
+function dateFilters() {
+  return [field("From (IST)", "from", { type: "date" }), field("Through (IST)", "to", { type: "date" })];
+}
+
+function query(form, page) {
+  const params = new URLSearchParams({ page });
+  for (const [key, value] of new FormData(form)) {
+    if (!value.trim()) continue;
+    if (key === "from" || key === "to") {
+      const date = new Date(value + "T00:00:00+05:30");
+      if (key === "to") date.setUTCDate(date.getUTCDate() + 1);
+      params.set(key, date.toISOString());
+    } else {
+      params.set(key, value.trim());
+    }
+  }
+  return params;
+}
+
+function makeList(context, { title, path, filters = [], render, summary }) {
+  const feedback = statusRegion();
+  const list = el("div", { className: "stage-list" });
+  const pages = el("div");
+  const form = el("form", { className: "stage-actions" }, [...filters, button("Apply filters", null, { submit: true })]);
+  let sequence = 0;
+
+  async function load(page = 0, notice = "") {
+    const current = ++sequence;
+    feedback.textContent = "Loading…";
+    list.replaceChildren();
+    pages.replaceChildren();
+    try {
+      const result = await apiRequest(path + "?" + query(form, page), { signal: context.signal });
+      if (!context.active() || sequence !== current) return;
+      feedback.textContent = notice || (result.data.length ? "" : "No matching records.");
+      list.replaceChildren(...result.data.map((item) => render(item, (message) => load(page, message), form, load)));
+      const navigation = pagination(result.meta, load);
+      if (navigation) pages.append(navigation);
+    } catch (error) {
+      if (context.active() && sequence === current) {
+        feedback.textContent = workflowError(error);
+        list.append(button("Try again", () => load(page)));
+      }
+    }
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void load();
+  });
+  context.show(...[el("h1", { text: title }), summary, filters.length ? form : null, feedback, list, pages].filter(Boolean));
+  return load();
+}
+
+function actions(item, path, context, refresh) {
+  if (!item.actions?.length) return null;
+  const feedback = statusRegion();
+  const form = el("form", { className: "stage-form" });
+  const select = field("Action", "action", {
+    choices: item.actions.map((action) => [action, actionNames[action] || labelKey(action)]), required: ""
+  });
+  const fields = el("div", { className: "stage-form" });
+  const submit = button("Apply action", null, { submit: true, primary: true });
+
+  function setFields() {
+    const action = form.elements.action.value;
+    const reason = ["WARN", "UNPUBLISH", "RESOLVE", "DISMISS", "DECLINE", "CANCEL"].includes(action);
+    fields.replaceChildren();
+    if (action === "PROPOSE") {
+      fields.append(field("Alternative date (IST)", "date", { type: "date", required: "" }),
+        field("Alternative time (IST)", "time", { type: "time", min: "09:00", max: "18:30", required: "" }));
+    }
+    if (reason) {
+      fields.append(field(action === "CANCEL" ? "Reason (optional)" : "Reason", "reason",
+        { multiline: true, maxlength: 500, required: action === "CANCEL" ? null : "" }));
+    }
+  }
+  form.append(select, fields, submit, feedback);
+  setFields();
+  select.addEventListener("change", setFields);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const payload = Object.fromEntries(new FormData(form));
+    if (payload.action === "ACCEPT") payload.expectedProposedAt = item.proposedAt;
+    submit.disabled = true;
+    feedback.textContent = "Saving…";
+    try {
+      await apiRequest(path + "/" + encodeURIComponent(item.id), {
+        method: "PATCH", body: JSON.stringify(payload), signal: context.signal
+      });
+      if (context.active()) await refresh("Action saved.");
+    } catch (error) {
+      if (context.active()) feedback.textContent = workflowError(error);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  return el("details", {}, [el("summary", { text: "Manage" }), form]);
+}
+
+export function mountVisits(context) {
+  const { role } = context.user;
+  const path = "/visits";
+  return makeList(context, {
+    title: { BUYER: "My Visits", AGENT: "Visit Requests", ADMIN: "Visit oversight" }[role],
+    path,
+    filters: [field("Visit status", "status", { choices: options(visitStatuses) }),
+      ...(role === "ADMIN" ? [field("Property ID", "propertyId", { maxlength: 36 })] : [])],
+    render: (item, refresh) => panel(
+      labelKey(item.status) + (item.expired ? " · Schedule elapsed" : ""), [
+        propertyLink(item), line("Requested", formatIst(item.requestedAt)),
+        line("Proposed", formatIst(item.proposedAt)),
+        line(item.status === "RESCHEDULE_PROPOSED" ? "Previous appointment" : "Appointment", formatIst(item.scheduledAt)),
+        line("Message", item.message), line("Reason", item.reason),
+        role === "ADMIN" ? line("Buyer ID", item.buyerId) : null,
+        role === "ADMIN" ? line("Agent ID", item.agentId) : null,
+        actions(item, path, context, refresh)
+      ])
+  });
+}
+
+export function mountReports(context) {
+  const admin = context.user.role === "ADMIN";
+  const path = admin ? "/admin/reports" : "/reports";
+  const summary = admin ? statusRegion() : null;
+  const pending = () => apiRequest(path + "?status=PENDING&size=1", { signal: context.signal }).then((result) => {
+    if (context.active()) summary.textContent = "Pending reports · " + result.meta.totalElements;
+  }).catch(() => {});
+  if (admin) void pending();
+  return makeList(context, {
+    title: admin ? "Property Reports" : "My Reports", path, summary,
+    filters: admin ? [
+      field("Report status", "status", { choices: options(reportStatuses) }),
+      field("Category", "category", { choices: [["", "All"], ...categories] }),
+      field("Property ID", "propertyId", { maxlength: 36 }), ...dateFilters()
+    ] : [],
+    render: (item, refresh, form, load) => panel(labelKey(item.status), [
+      propertyLink(item), line("Category", categories.find(([key]) => key === item.category)?.[1]),
+      line("Submitted", formatIst(item.createdAt)), line("Description", item.description),
+      line("Outcome", item.outcome && labelKey(item.outcome)), line("Resolution", item.resolutionReason),
+      admin ? line("Property status", labelKey(item.propertyStatus)) : null,
+      item.reporter ? line("Reporter", item.reporter.displayName + " (" + item.reporter.id + ")") : null,
+      admin ? button("Show reports for this property", () => {
+        form.reset();
+        form.elements.propertyId.value = item.propertyId;
+        void load();
+      }) : null,
+      admin ? actions(item, path, context, (notice) => {
+        void pending();
+        return refresh(notice);
+      }) : null
+    ])
+  });
+}
+
+export async function mountAudit(context) {
+  const owner = await apiRequest("/admin/users?size=1", { signal: context.signal }).then(() => true).catch(() => false);
+  if (!context.active()) return;
+  return makeList(context, {
+    title: "Audit History", path: "/admin/audit-history",
+    filters: [
+      ...(owner ? [field("History", "scope", { choices: [["ADMINISTRATIVE", "Administrative"], ["SECURITY", "Security"]],
+        value: "ADMINISTRATIVE" })] : []),
+      field("Actor ID", "actorId", { maxlength: 36 }),
+      field("Action", "action", { maxlength: 100, pattern: "[A-Z][A-Z0-9_]*" }),
+      field("Entity type", "entityType", { maxlength: 80, pattern: "[A-Z][A-Z0-9_]*" }), ...dateFilters()
+    ],
+    render: (item) => panel(labelKey(item.action), [
+      line("When", formatIst(item.createdAt)), line("Actor", item.actorName || "System or anonymous"),
+      line("Actor ID", item.actorId), line("Entity type", labelKey(item.entityType)), line("Entity ID", item.entityId),
+      ...Object.entries(item.context ?? {}).map(([key, value]) =>
+        line(key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase()), value))
+    ])
+  });
+}
+
+export async function mountProfessional(context) {
+  const path = "/agents/me/professional-profile";
+  const { data } = await apiRequest(path, { signal: context.signal });
+  if (!context.active()) return;
+  const feedback = statusRegion();
+  const submit = button("Save professional profile", null, { submit: true, primary: true });
+  const form = el("form", { className: "stage-form" }, [
+    field("Biography", "biography", { multiline: true, maxlength: 1000, value: data.biography }),
+    field("Years of experience", "experienceYears", { type: "number", min: 0, max: 80, value: data.experienceYears }),
+    field("Agency", "agencyName", { maxlength: 150, value: data.agencyName }),
+    field("Service area", "serviceArea", { maxlength: 150, value: data.serviceArea }),
+    field("Specialization", "specialization", { value: data.specialization,
+      choices: [["", "Select specialization"], ...options(["RESIDENTIAL", "COMMERCIAL", "BOTH"]).slice(1)] }),
+    field("Business phone", "businessPhone", { type: "tel", maxlength: 20, value: data.businessPhone }),
+    field("Business email", "businessEmail", { type: "email", maxlength: 255, value: data.businessEmail }),
+    el("label", {}, [el("input", { type: "checkbox", attributes: { name: "publishBusinessContacts",
+      checked: data.publishBusinessContacts } }), " Publish my business contact details"]),
+    submit, feedback
+  ]);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const raw = new FormData(form);
+    const payload = Object.fromEntries([...raw].map(([key, value]) => [key, value.trim() || null]));
+    payload.experienceYears = payload.experienceYears == null ? null : Number(payload.experienceYears);
+    payload.publishBusinessContacts = raw.has("publishBusinessContacts");
+    submit.disabled = true;
+    feedback.textContent = "Saving…";
+    try {
+      await apiRequest(path, { method: "PUT", body: JSON.stringify(payload), signal: context.signal });
+      if (context.active()) feedback.textContent = "Professional profile saved.";
+    } catch (error) {
+      if (context.active()) feedback.textContent = workflowError(error) || errorMessage(error);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  context.show(el("h1", { text: "Professional profile" }),
+    link("View public profile", "/agent-profile.html?id=" + encodeURIComponent(context.user.id)), form);
+}

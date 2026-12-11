@@ -87,10 +87,12 @@ export async function mountOverview(context) {
   const agent = role === "AGENT";
   const admin = role === "ADMIN";
   const request = (path) => apiRequest(path, { signal: context.signal });
-  const [overview, favorites, inquiries] = await Promise.all([
+  const [overview, favorites, inquiries, pendingVisits, confirmedVisits] = await Promise.all([
     request("/dashboard/" + role.toLowerCase()),
     buyer ? request("/favorites?page=0&size=3&sort=newest").catch(() => null) : null,
-    buyer ? request("/inquiries/me?page=0&size=3&sort=newest").catch(() => null) : null
+    buyer ? request("/inquiries/me?page=0&size=3&sort=newest").catch(() => null) : null,
+    !admin ? request("/visits?size=1&status=PENDING").catch(() => null) : null,
+    !admin ? request("/visits?size=1&status=CONFIRMED").catch(() => null) : null
   ]);
   if (!context.active()) return;
   const { data } = overview;
@@ -132,6 +134,13 @@ export async function mountOverview(context) {
     ];
     if (buyer) panels.push(...buyerPreviews(favorites, inquiries));
     else panels.push(panel("Assigned property lifecycle", [breakdown(properties.byStatus, PROPERTY)]));
+    if (pendingVisits && confirmedVisits) {
+      panels.push(panel(buyer ? "My Visits" : "Visit Requests", [
+        el("p", { text: "Pending · " + pendingVisits.meta.totalElements }),
+        el("p", { text: "Confirmed · " + confirmedVisits.meta.totalElements }),
+        link(buyer ? "View my visits" : "Manage visit requests", shortcuts.get("visits"))
+      ]));
+    }
   }
   panels.push(panel("Inquiry status", [breakdown(data.inquiries.byStatus, INQUIRY)]));
   panels.push(roleActivity(role, data.recentActivity));

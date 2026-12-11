@@ -10,17 +10,24 @@ export function roleLinks(role) {
     BUYER: [
       ["explore", "Explore properties", "/properties.html"],
       ["favorites", "Saved properties", "/favorites.html"],
+      ["visits", "My Visits", base + "visits.html"],
+      ["reports", "My Reports", base + "reports.html"],
       ["inquiries", "Inquiries", base + "inquiries.html"],
       ["conversations", "Messages", base + "conversations.html"]
     ],
     AGENT: [
       ["properties", "Assigned properties", base + "properties.html"],
+      ["visits", "Visit Requests", base + "visits.html"],
+      ["professional", "Professional profile", base + "professional-profile.html"],
       ["inquiries", "Inquiries", base + "inquiries.html"],
       ["conversations", "Messages", base + "conversations.html"]
     ],
     ADMIN: [
       ["properties", "Property management", base + "properties.html"],
       ["assignments", "Assignments", base + "property-assignments.html"],
+      ["visits", "Visit oversight", base + "visits.html"],
+      ["reports", "Property Reports", base + "reports.html"],
+      ["audit", "Audit History", base + "audit-history.html"],
       ["inquiries", "Inquiry oversight", base + "inquiries.html"]
     ]
   };
@@ -33,6 +40,10 @@ export function roleLinks(role) {
 }
 
 const ICON_PATHS = {
+  visits: "M4 5h16v15H4z M4 10h16 M8 3v4 M16 3v4",
+  reports: "M5 21V4h14l-3 5 3 5H5",
+  professional: "M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+  audit: "M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5",
   overview: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   explore: "m21 21-4.3-4.3 M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
   favorites: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z",

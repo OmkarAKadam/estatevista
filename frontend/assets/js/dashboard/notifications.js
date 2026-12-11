@@ -10,6 +10,16 @@ export function isNotificationHint(event) {
 }
 
 export function notificationLink(role, item) {
+  if (item.resourceType === "PROPERTY_VISIT" && ["BUYER", "AGENT", "ADMIN"].includes(role)) {
+    return "/dashboard/" + role.toLowerCase() + "/visits.html";
+  }
+  if (item.resourceType === "PROPERTY_REPORT" && ["BUYER", "ADMIN"].includes(role)) {
+    return "/dashboard/" + role.toLowerCase() + "/reports.html";
+  }
+  if (role === "AGENT" && item.resourceType === "PROPERTY" &&
+      ["REPORT_WARNING", "REPORT_UNPUBLISHED"].includes(item.type)) {
+    return "/dashboard/agent/properties.html";
+  }
   if (["BUYER", "AGENT"].includes(role) && item.type === "NEW_MESSAGE" &&
       item.resourceType === "CONVERSATION" &&
       typeof item.resourceId === "string" &&

@@ -83,7 +83,7 @@ export function initManagementShell({ role, active = "properties", owner = false
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
   const revision = getAuthRevision();
-  const entries = roleLinks(role).filter(([key]) => ["favorites", "inquiries", "properties", "assignments"].includes(key));
+  const entries = roleLinks(role).filter(([key]) => ["favorites", "inquiries", "properties", "assignments", "visits", "reports", "professional", "audit"].includes(key));
   const ownerLink = ["users", "Account management", "/dashboard/admin/users.html"];
   if (owner) entries.push(ownerLink);
 

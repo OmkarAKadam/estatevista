@@ -121,6 +121,7 @@ public class PropertyService {
     private final ResourceAuthorizationService resources;
     private final AuditEventService audit;
     private final PropertySummaryMapper summaryMapper;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public PropertyService(
             PropertyRepository propertyRepository,
@@ -135,7 +136,8 @@ public class PropertyService {
             AccountAuthorizationService accounts,
             ResourceAuthorizationService resources,
             AuditEventService audit,
-            PropertySummaryMapper summaryMapper) {
+            PropertySummaryMapper summaryMapper,
+            org.springframework.context.ApplicationEventPublisher events) {
         this.propertyRepository = propertyRepository;
         this.categoryRepository = categoryRepository;
         this.subtypeRepository = subtypeRepository;
@@ -149,6 +151,7 @@ public class PropertyService {
         this.resources = resources;
         this.audit = audit;
         this.summaryMapper = summaryMapper;
+        this.events = events;
     }
 
     // ------------------------------------------------------------------
@@ -295,8 +298,12 @@ public class PropertyService {
             applyLifecycleStatus(property, target, actor);
             propertyRepository.saveAndFlush(property);
 
-            audit.recordPropertyStatusChange(property.getId(), actor.id(),
-                    auditStatus(from), auditStatus(target), "ACCEPTED", true);
+            if (from == PropertyStatus.PUBLISHED && target != PropertyStatus.PUBLISHED) {
+                events.publishEvent(com.estatevista.workflow.WorkflowAvailabilityChanged.property(
+                        propertyId, "The property is no longer published"));
+            }
+            audit.recordPropertyStatusChangeInTransaction(
+                    property.getId(), actor.id(), auditStatus(from), auditStatus(target));
             return toDetail(property, loadAmenities(property));
         } catch (ApiException exception) {
             audit.recordPropertyStatusChange(property.getId(), actor.id(),
@@ -334,6 +341,8 @@ public class PropertyService {
         property.setPrimaryAgent(agent);
         property.setUpdatedBy(referenceUser(actor.id()));
         propertyRepository.saveAndFlush(property);
+        events.publishEvent(com.estatevista.workflow.WorkflowAvailabilityChanged.property(
+                propertyId, "The property was reassigned"));
 
         audit.recordPropertyAssignment(property.getId(), actor.id(), previousAgentId, agent.getId());
         return toDetail(property, loadAmenities(property));
@@ -353,6 +362,8 @@ public class PropertyService {
         property.setArchivedAt(Instant.now());
         property.setUpdatedBy(referenceUser(actor.id()));
         propertyRepository.saveAndFlush(property);
+        events.publishEvent(com.estatevista.workflow.WorkflowAvailabilityChanged.property(
+                propertyId, "The property was archived"));
 
         audit.recordPropertyArchived(property.getId(), actor.id());
         return toDetail(property, loadAmenities(property));
@@ -467,6 +478,24 @@ public class PropertyService {
                 .and(Sort.by(Sort.Direction.DESC, "id")));
         Specification<Property> spec = PropertyDiscoverySpecifications.related(source);
         return PagedResponse.of(summarize(propertyRepository.findAll(spec, pageable)));
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponse<PropertySummaryResponse> listPublicAgent(UUID agentId, int page, int size) {
+        Pageable pageable = pageable(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        Specification<Property> spec = (root, query, cb) -> cb.and(
+                cb.equal(root.get("status"), PropertyStatus.PUBLISHED),
+                cb.equal(root.get("primaryAgent").get("id"), agentId),
+                cb.equal(root.get("primaryAgent").get("accountStatus"), com.estatevista.user.entity.AccountStatus.ACTIVE),
+                cb.equal(root.get("primaryAgent").get("role").get("name"), ROLE_AGENT));
+        return PagedResponse.of(summarize(propertyRepository.findAll(spec, pageable)));
+    }
+
+    static UUID publicAgentId(Property property) {
+        User agent = property.getPrimaryAgent();
+        return property.getStatus() == PropertyStatus.PUBLISHED && agent != null
+                && agent.getAccountStatus() == com.estatevista.user.entity.AccountStatus.ACTIVE
+                && ROLE_AGENT.equals(agent.getRole().getName()) ? agent.getId() : null;
     }
 
     @Transactional(readOnly = true)
@@ -600,7 +629,8 @@ public class PropertyService {
                 property.getPublishedAt(),
                 property.getCreatedAt(),
                 property.getUpdatedAt(),
-                property.getArchivedAt());
+                property.getArchivedAt(),
+                publicAgentId(property));
     }
 
     private List<Amenity> loadAmenities(Property property) {

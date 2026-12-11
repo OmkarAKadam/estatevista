@@ -25,5 +25,6 @@ public record PropertySummaryResponse(
         String primaryImageUrl,
         PropertyStatus status,
         BigDecimal latitude,
-        BigDecimal longitude) {
+        BigDecimal longitude,
+        UUID publicAgentId) {
 }
