@@ -89,7 +89,7 @@ class ApplicationIntegrationTest {
                     select ?, id, 'Existing', 'Administrator', 'stage84-upgrade@example.com', 'disposable-fixture', 'ACTIVE'
                     from %s.roles where name = 'ADMIN'
                     """.formatted(schema, schema), existingAdmin);
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(6);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(9);
             latest.validate();
             assertThat(jdbc.queryForObject("select id from " + schema + ".users", java.util.UUID.class))
                     .isEqualTo(existingAdmin);

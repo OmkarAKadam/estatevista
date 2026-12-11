@@ -78,7 +78,7 @@ class GoogleOAuthPersistenceIntegrationTest {
             assertThat(v22.migrate().migrationsExecuted).isEqualTo(22);
             insertBuyer(schema, user, "disposable-hash");
             insertBuyer(schema, other, "disposable-hash");
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(3);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(6);
             latest.validate();
             assertThat(jdbc.queryForObject("select password_hash from " + schema + ".users where id = ?",
                     String.class, user)).isEqualTo("disposable-hash");

@@ -212,7 +212,7 @@ class EmailLifecycleIntegrationTest {
             jdbc.update("insert into " + schema + ".account_action_tokens(id,user_id,purpose,token_hash,expires_at) "
                     + "values (?,?,'ACCOUNT_ACTIVATION',?,now()+interval '1 hour')",
                     UUID.randomUUID(), historicalUser, "a".repeat(64));
-            assertThat(current.migrate().migrationsExecuted).isEqualTo(2);
+            assertThat(current.migrate().migrationsExecuted).isEqualTo(5);
             current.validate();
             assertThat(jdbc.queryForObject("select purpose from " + schema + ".account_action_tokens where user_id=?",
                     String.class, historicalUser)).isEqualTo("ACCOUNT_ACTIVATION");

@@ -235,6 +235,14 @@ class DataSeederIntegrationTest {
                 .isEqualTo(6);
         assertThat(countSeedRows("select count(*) from conversations where property_id in (:ids)"))
                 .isEqualTo(3);
+        assertThat(countSeedRows("select count(distinct status) from property_visits where property_id in (:ids)"))
+                .isEqualTo(4);
+        assertThat(countSeedRows("select count(distinct status) from property_reports where property_id in (:ids)"))
+                .isEqualTo(3);
+        assertThat(count("""
+                select count(*) from agent_profiles where specialization = 'BOTH'
+                  and experience_years = 6 and publish_business_contacts = false
+                """)).isOne();
         assertThat(countSeedRows("""
                 select count(*) from messages
                 where conversation_id in (
@@ -261,6 +269,8 @@ class DataSeederIntegrationTest {
         assertThat(demoAgain.messagesCreated()).isZero();
         assertThat(demoAgain.notificationsCreated()).isZero();
         assertThat(storage.uploads()).hasSize(139);
+        assertThat(countSeedRows("select count(*) from property_visits where property_id in (:ids)")).isEqualTo(4);
+        assertThat(countSeedRows("select count(*) from property_reports where property_id in (:ids)")).isEqualTo(3);
 
         SeedSummary full = seeder.run(new SeedOptions(
                 SeedMode.FULL, false, 100, 20, 15, 8, 80, 30,
@@ -269,6 +279,8 @@ class DataSeederIntegrationTest {
                 imageRoot));
         assertThat(full.propertiesCreated()).isEqualTo(60);
         assertThat(full.publishedActual()).isEqualTo(90);
+        assertThat(countSeedRows("select count(*) from property_visits where property_id in (:ids)")).isEqualTo(4);
+        assertThat(countSeedRows("select count(*) from property_reports where property_id in (:ids)")).isEqualTo(3);
         assertThat(full.draftsActual()).isEqualTo(10);
         assertThat(full.imagesUploaded()).isEqualTo(221);
         assertThat(full.favoritesCreated()).isEqualTo(12);

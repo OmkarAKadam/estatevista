@@ -9,6 +9,8 @@ import com.estatevista.authorization.PlatformRole;
 import com.estatevista.common.exception.ApiException;
 import com.estatevista.common.exception.ErrorCode;
 import com.estatevista.common.response.ApiResponse;
+import com.estatevista.common.validation.PhoneNumberPolicy;
+import com.estatevista.common.validation.ValidPhoneNumber;
 import com.estatevista.property.PropertyService;
 import com.estatevista.property.dto.PagedResponse;
 import com.estatevista.property.dto.PropertySummaryResponse;
@@ -36,7 +38,7 @@ public class ProfessionalProfileController {
     public record Edit(@Size(max = 1000) String biography, @Min(0) @Max(80) Short experienceYears,
             @Size(max = 150) String agencyName, @Size(max = 150) String serviceArea,
             AgentProfile.Specialization specialization,
-            @Pattern(regexp = "^$|^\\+?[0-9][0-9 ()-]{5,18}[0-9]$") @Size(max = 20) String businessPhone,
+            @ValidPhoneNumber @Size(max = PhoneNumberPolicy.MAX_LENGTH) String businessPhone,
             @Email @Size(max = 255) String businessEmail, boolean publishBusinessContacts) {}
     public record PublicProfile(UUID id, String displayName, String photoUrl, Instant memberSince,
             long publishedPropertyCount, String biography, Short experienceYears, String agencyName,

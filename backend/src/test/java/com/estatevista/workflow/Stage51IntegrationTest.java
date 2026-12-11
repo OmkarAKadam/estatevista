@@ -36,6 +36,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -49,6 +51,7 @@ class Stage51IntegrationTest {
     @Autowired ReportService reports;
     @Autowired ProfessionalProfileController profiles;
     @Autowired MockMvc mvc;
+    @Autowired PlatformTransactionManager transactions;
 
     private final List<UUID> users = new ArrayList<>();
     private final List<UUID> listings = new ArrayList<>();
@@ -208,13 +211,33 @@ class Stage51IntegrationTest {
         reports.change(admin, independent.id(), new ReportService.Change(ReportService.Action.UNPUBLISH, "Listing unavailable"));
         assertThat(visits.get(buyer, visit).status().name()).isEqualTo("CANCELLED");
         assertThatThrownBy(() -> reports.create(buyer, property, input)).isInstanceOf(ApiException.class);
-        for (int i = 0; i < 4; i++) reports.create(buyer, listing(agent), input);
+        for (int i = 0; i < 3; i++) reports.create(buyer, listing(agent), input);
         UUID next = listing(agent);
-        assertThatThrownBy(() -> reports.create(buyer, next, input))
-                .isInstanceOfSatisfying(ApiException.class,
-                        failure -> assertThat(failure.getErrorCode()).isEqualTo(ErrorCode.TOO_MANY_REQUESTS));
+        UUID competing = listing(agent);
+        assertThat(race(() -> reports.create(buyer, next, input), () -> reports.create(buyer, competing, input)))
+                .containsExactlyInAnyOrder("OK", ErrorCode.TOO_MANY_REQUESTS.name());
         jdbc.update("update property_reports set created_at = now() - interval '25 hours' where id = ?", report.id());
-        assertThat(reports.create(buyer, next, input).id()).isNotNull();
+        assertThat(reports.create(buyer, listing(agent), input).id()).isNotNull();
+    }
+
+    @Test
+    void moderationRollbackPreservesPropertyVisitReportAuditAndNotificationState() {
+        var report = reports.create(buyer, property, new ReportService.Create(Category.INCORRECT_LOCATION, null));
+        UUID visit = visits.create(buyer, property, new VisitService.Create(tomorrow, LocalTime.NOON, null)).id();
+        new TransactionTemplate(transactions).executeWithoutResult(transaction -> {
+            reports.change(admin, report.id(), new ReportService.Change(ReportService.Action.UNPUBLISH, "Fixture reason"));
+            transaction.setRollbackOnly();
+        });
+        assertThat(reports.get(buyer, report.id(), false).status().name()).isEqualTo("PENDING");
+        assertThat(visits.get(buyer, visit).status().name()).isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject("select status from properties where id = ?", String.class, property))
+                .isEqualTo("PUBLISHED");
+        assertThat(jdbc.queryForObject("select count(*) from audit_logs where entity_id in (?, ?)",
+                Integer.class, property, report.id())).isZero();
+        assertThat(jdbc.queryForObject("""
+                select count(*) from notifications where resource_id in (?, ?, ?)
+                  and type in ('VISIT_CANCELLED', 'REPORT_RESOLVED', 'REPORT_UNPUBLISHED')
+                """, Integer.class, property, visit, report.id())).isZero();
     }
 
     @Test

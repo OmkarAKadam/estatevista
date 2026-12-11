@@ -490,11 +490,11 @@ def run():
            check=lambda data, headers: data["data"]["count"] == 0, check_label="Zero other recipient unread")
     _ = other_notification_id
     verify_stage_51(anonymous, buyer, buyer_csrf, agent, agent_csrf, admin, admin_csrf,
-                    other_recipient, route, property_id, agent_id)
+                    other_recipient, other_recipient_csrf, route, property_id, agent_id)
 
 
 def verify_stage_51(guest, buyer, buyer_csrf, agent, agent_csrf, admin, admin_csrf,
-                    other_buyer, property_route, property_id, agent_id):
+                    other_buyer, other_buyer_csrf, property_route, property_id, agent_id):
     visit_route = property_route + "/visits"
     report_route = property_route + "/reports"
     profiles = f"/api/v1/agents/{agent_id}"
@@ -517,6 +517,12 @@ def verify_stage_51(guest, buyer, buyer_csrf, agent, agent_csrf, admin, admin_cs
            check=lambda data, _: data["data"]["businessEmail"] == edit["businessEmail"], check_label="Business email visible")
     verify(agent, "PUT", own_profile, "Stage 5.1 invalid experience", 400, "VALIDATION_ERROR",
            csrf=agent_csrf, body={**edit, "experienceYears": -1})
+    for patch in [{"biography": "x" * 1001}, {"businessEmail": "invalid"},
+                  {"businessPhone": "1---("}]:
+        verify(agent, "PUT", own_profile, "Stage 5.1 invalid professional profile field", 400, "VALIDATION_ERROR",
+               csrf=agent_csrf, body={**edit, **patch})
+    verify(agent, "PUT", own_profile, "Stage 5.1 clear public contact", 200,
+           csrf=agent_csrf, body={**edit, "publishBusinessContacts": True, "businessEmail": None})
 
     verify(guest, "GET", "/api/v1/visits", "Stage 5.1 guest has no visit history", 401, "UNAUTHORIZED")
     verify(agent, "POST", visit_route, "Stage 5.1 agent cannot request a visit", 403, "FORBIDDEN",
@@ -526,6 +532,20 @@ def verify_stage_51(guest, buyer, buyer_csrf, agent, agent_csrf, admin, admin_cs
                     {**schedule, "date": (tomorrow + timedelta(days=31)).isoformat()}]:
         verify(buyer, "POST", visit_route, "Stage 5.1 visit schedule bounds", 400, "BAD_REQUEST",
                body=invalid, csrf=buyer_csrf)
+    verify(buyer, "POST", visit_route, "Stage 5.1 reject oversized visit message", 400, "VALIDATION_ERROR",
+           body={**schedule, "message": "x" * 501}, csrf=buyer_csrf)
+    verify(buyer, "POST", visit_route, "Stage 5.1 reject malformed visit time", 400, "BAD_REQUEST",
+           body={**schedule, "time": "99:99"}, csrf=buyer_csrf)
+    for action, reviewer, reviewer_csrf in [("DECLINE", agent, agent_csrf),
+                                             ("CANCEL", buyer, buyer_csrf), ("CANCEL", agent, agent_csrf)]:
+        interim, _ = verify(buyer, "POST", visit_route, "Stage 5.1 submit replacement visit", 201,
+                            body=schedule, csrf=buyer_csrf)
+        interim_route = "/api/v1/visits/" + interim["data"]["id"]
+        if action == "DECLINE":
+            verify(agent, "PATCH", interim_route, "Stage 5.1 decline requires reason", 400, "BAD_REQUEST",
+                   body={"action": action}, csrf=agent_csrf)
+        verify(reviewer, "PATCH", interim_route, "Stage 5.1 visit " + action.lower(), 200,
+               body={"action": action, "reason": "Requested time unavailable"}, csrf=reviewer_csrf)
     result, _ = verify(buyer, "POST", visit_route, "Stage 5.1 buyer requests visit", 201,
                        body=schedule, csrf=buyer_csrf)
     visit = "/api/v1/visits/" + result["data"]["id"]
@@ -546,6 +566,14 @@ def verify_stage_51(guest, buyer, buyer_csrf, agent, agent_csrf, admin, admin_cs
            csrf=agent_csrf, body={"category": "DUPLICATE_LISTING"})
     verify(buyer, "POST", report_route, "Stage 5.1 Other requires description", 400, "BAD_REQUEST",
            csrf=buyer_csrf, body={"category": "OTHER"})
+    verify(buyer, "POST", report_route, "Stage 5.1 unknown category rejected", 400, "BAD_REQUEST",
+           csrf=buyer_csrf, body={"category": "UNKNOWN"})
+    verify(buyer, "POST", report_route, "Stage 5.1 oversized report rejected", 400, "VALIDATION_ERROR",
+           csrf=buyer_csrf, body={"category": "OTHER", "description": "x" * 1001})
+    unrelated, _ = verify(other_buyer, "POST", report_route, "Stage 5.1 independent reporter", 201,
+                          csrf=other_buyer_csrf, body={"category": "DUPLICATE_LISTING"})
+    verify(admin, "PATCH", "/api/v1/admin/reports/" + unrelated["data"]["id"],
+           "Stage 5.1 dismissal", 200, csrf=admin_csrf, body={"action": "DISMISS", "reason": "Separate listing"})
     result, _ = verify(buyer, "POST", report_route, "Stage 5.1 submits a property report", 201,
                        csrf=buyer_csrf, body={"category": "INCORRECT_LOCATION", "description": "Check locality"})
     report_id = result["data"]["id"]
