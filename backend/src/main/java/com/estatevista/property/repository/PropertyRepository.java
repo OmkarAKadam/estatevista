@@ -9,6 +9,10 @@ import com.estatevista.property.entity.Property;
 import com.estatevista.property.entity.PropertyStatus;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -20,6 +24,10 @@ import org.springframework.data.repository.query.Param;
  */
 public interface PropertyRepository
         extends JpaRepository<Property, UUID>, JpaSpecificationExecutor<Property> {
+
+    @Override
+    @EntityGraph(attributePaths = {"primaryAgent", "primaryAgent.role"})
+    Page<Property> findAll(Specification<Property> spec, Pageable pageable);
 
     /** Single-query visibility check for public detail reads. */
     Optional<Property> findByIdAndStatus(UUID id, PropertyStatus status);

@@ -41,6 +41,8 @@ public interface FavoriteRepository extends JpaRepository<Favorite, UUID> {
             + "join fetch f.property p "
             + "join fetch p.category "
             + "join fetch p.subtype "
+            + "join fetch p.primaryAgent agent "
+            + "join fetch agent.role "
             + "where f.buyer.id = :buyerId",
             countQuery = "select count(f) from Favorite f where f.buyer.id = :buyerId")
     Page<Favorite> findPageByBuyer(

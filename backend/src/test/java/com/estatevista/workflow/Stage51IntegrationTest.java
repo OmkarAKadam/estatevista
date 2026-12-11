@@ -24,7 +24,7 @@ import com.estatevista.workflow.visit.VisitService;
 import com.estatevista.workflow.visit.VisitService.Action;
 import com.estatevista.workflow.report.PropertyReport.Category;
 import com.estatevista.workflow.report.ReportService;
-import com.estatevista.user.ProfessionalProfileController;
+import com.estatevista.user.ProfessionalProfileService;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +49,7 @@ class Stage51IntegrationTest {
     @Autowired VisitService visits;
     @Autowired PropertyService properties;
     @Autowired ReportService reports;
-    @Autowired ProfessionalProfileController profiles;
+    @Autowired ProfessionalProfileService profiles;
     @Autowired MockMvc mvc;
     @Autowired PlatformTransactionManager transactions;
 
@@ -246,14 +246,14 @@ class Stage51IntegrationTest {
         mvc.perform(get(route)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.publishedPropertyCount").value(1))
                 .andExpect(jsonPath("$.data.email").doesNotExist());
-        var draft = new ProfessionalProfileController.Edit("Biography", (short) 3, null, null,
+        var draft = new ProfessionalProfileService.Edit("Biography", (short) 3, null, null,
                 null, "+91 98765 43210", "business@example.invalid", false);
         profiles.update(agent, draft);
         mvc.perform(get(route)).andExpect(status().isOk()).andExpect(jsonPath("$.data.businessEmail").doesNotExist());
-        profiles.update(agent, new ProfessionalProfileController.Edit(draft.biography(), draft.experienceYears(),
+        profiles.update(agent, new ProfessionalProfileService.Edit(draft.biography(), draft.experienceYears(),
                 null, null, null, draft.businessPhone(), draft.businessEmail(), true));
         mvc.perform(get(route)).andExpect(status().isOk()).andExpect(jsonPath("$.data.businessEmail").value(draft.businessEmail()));
-        profiles.update(agent, new ProfessionalProfileController.Edit(null, null, null, null, null, null, null, true));
+        profiles.update(agent, new ProfessionalProfileService.Edit(null, null, null, null, null, null, null, true));
         mvc.perform(get(route)).andExpect(status().isOk()).andExpect(jsonPath("$.data.businessEmail").doesNotExist());
         jdbc.update("update users set account_status = 'SUSPENDED' where id = ?", UUID.fromString(agent.getName()));
         mvc.perform(get(route)).andExpect(status().isNotFound());

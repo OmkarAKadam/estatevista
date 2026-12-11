@@ -180,7 +180,9 @@ class BusinessSchemaIntegrationTest {
                 AuditLog.class,
                 OwnerAuthorization.class,
                 AccountActionToken.class,
-                UserExternalIdentity.class);
+                UserExternalIdentity.class,
+                com.estatevista.workflow.report.PropertyReport.class,
+                com.estatevista.workflow.visit.PropertyVisit.class);
     }
 
     @Test

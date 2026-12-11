@@ -105,6 +105,18 @@ class EndpointAuthorizationTest {
     private NotificationService notificationService;
 
     @MockitoBean
+    private com.estatevista.workflow.visit.VisitService visitService;
+
+    @MockitoBean
+    private com.estatevista.workflow.report.ReportService reportService;
+
+    @MockitoBean
+    private com.estatevista.user.ProfessionalProfileService professionalProfileService;
+
+    @MockitoBean
+    private com.estatevista.audit.AuditHistoryService auditHistoryService;
+
+    @MockitoBean
     private com.estatevista.admin.service.ManagedAccountService managedAccountService;
 
     @MockitoBean
