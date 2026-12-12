@@ -4057,3 +4057,9 @@ Visit APIs resolve role and ownership from database-backed sessions. Buyers see 
 The public agent projection is available only for active AGENT accounts and lists published properties only. Authentication email, private phone, credentials and administrative account data are outside the projection. Publishing separate business contact fields requires explicit opt-in.
 
 Administrative audit history is read-only. An active owner capability is required for SECURITY scope and privileged account audit rows. Ordinary administrators can read property, inquiry-status and report moderation history. Audit responses allowlist context values and omit raw JSON, free-text reasons, correlation IDs and network addresses. Existing session, CSRF, Origin, CSP and provider policies apply to these routes.
+
+## Stage 5.2 public discovery privacy
+
+Detail and image reads for the public discovery interfaces omit session credentials, so an agent or administrator's browser has the same visibility as a guest for those requests. Related and search queries filter by published status at the server. The browser validates local IDs, re-fetches listing data and removes definitively unpublished records when encountered. Browser storage contains property IDs and view timestamps. Favorites remain account-scoped through the existing authenticated endpoint. Neither browsing history nor calculator inputs are persisted on the server.
+
+Sharing links carry the canonical origin and property ID. Preview metadata is constructed through DOM attribute setters after public retrieval. The image gallery accepts same-origin asset references or HTTPS Cloudinary URLs, and the existing CSP still governs which sources can load.
