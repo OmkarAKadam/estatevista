@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="assets/css/favorites.css">
   <link rel="stylesheet" href="/assets/css/property-management.css">
   <link rel="stylesheet" href="/assets/css/workspace.css">
+  <link rel="stylesheet" href="/assets/css/discovery-engagement.css">
 </head>
 <body class="mgmt-shell" data-workspace-role="BUYER" data-workspace-active="favorites">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
@@ -87,6 +88,10 @@
         </noscript>
       </div>
     </section>
+    <aside class="discovery-bar" data-compare-bar hidden aria-label="Comparison">
+      <a data-compare-count href="/compare.html">Compare properties</a>
+      <span data-compare-feedback role="status"></span>
+    </aside>
   </main>
 
   </div>
@@ -97,5 +102,6 @@
   <script type="module" src="assets/js/favorites/favorites-page.js"></script>
   <script type="module" src="assets/js/auth/auth-init.js"></script>
   <script type="module" src="/assets/js/dashboard/workspace-page.js"></script>
+  <script type="module" src="/assets/js/discovery/compare-entry.js"></script>
 </body>
 </html>

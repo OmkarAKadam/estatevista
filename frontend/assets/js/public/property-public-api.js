@@ -11,6 +11,7 @@
  * and the backend `meta` object is preserved as the pagination source of truth.
  */
 import {
+  ApiError,
   apiRequest,
   describeApiFailure,
   parseRetryAfter,
@@ -242,13 +243,17 @@ async function getPublishedDetail(id, options = {}) {
   const property = unwrap(
     await apiRequest(`/properties/${encodeURIComponent(requireUuid(id, "property identifier"))}`, {
       signal: options.signal,
-      publicRead: true
+      publicRead: true,
+      publicOnly: true
     })
   );
   if (!property || typeof property !== "object") {
     const error = new Error("Missing property detail");
     error.name = "InvalidApiResponseError";
     throw error;
+  }
+  if (property.status !== "PUBLISHED") {
+    throw new ApiError("This property is no longer available.", { status: 404 });
   }
   return property;
 }
@@ -258,7 +263,8 @@ async function listPublishedImages(id, options = {}) {
     unwrap(
       await apiRequest(`/properties/${encodeURIComponent(requireUuid(id, "property identifier"))}/images`, {
         signal: options.signal,
-        publicRead: true
+        publicRead: true,
+        publicOnly: true
       })
     )
   );

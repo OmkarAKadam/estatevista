@@ -635,16 +635,17 @@ export async function apiRequest(path, options = {}) {
     }
   }
 
+  const publicRead = isEligiblePublicRead(method, path, options, hasBody, isFormData);
   const init = {
     method,
     headers,
     body: options.body,
-    credentials: "include",
+    credentials: publicRead && options.publicOnly === true ? "omit" : "include",
     cache: options.cache ?? "no-store",
     keepalive: options.keepalive === true
   };
 
-  if (isEligiblePublicRead(method, path, options, hasBody, isFormData)) {
+  if (publicRead) {
     return publicReadRequest(path, init, options);
   }
 

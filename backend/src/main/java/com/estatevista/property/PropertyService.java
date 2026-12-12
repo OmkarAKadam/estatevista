@@ -471,13 +471,22 @@ public class PropertyService {
 
     @Transactional(readOnly = true)
     public PagedResponse<PropertySummaryResponse> related(UUID propertyId, int page, int size) {
+        Sort newest = Sort.by(Sort.Direction.DESC, "createdAt", "id");
+        Pageable pageable = pageable(page, size, newest);
         Property source = propertyRepository
                 .findByIdAndStatus(propertyId, PropertyStatus.PUBLISHED)
                 .orElseThrow(PropertyService::notFound);
-        Pageable pageable = pageable(page, size, Sort.by(Sort.Direction.DESC, "createdAt")
-                .and(Sort.by(Sort.Direction.DESC, "id")));
         Specification<Property> spec = PropertyDiscoverySpecifications.related(source);
-        return PagedResponse.of(summarize(propertyRepository.findAll(spec, pageable)));
+        List<Property> candidates = propertyRepository.findBy(spec, query -> query.sortBy(newest).limit(96).all());
+        // The stable stream sort keeps newest-first order for equal scores.
+        List<Property> ranked = candidates.stream()
+                .sorted(java.util.Comparator.comparingInt((Property item) -> PropertyRelevance.score(source, item))
+                        .reversed())
+                .limit(6)
+                .toList();
+        List<Property> selected = ranked.stream().skip(pageable.getOffset()).limit(size).toList();
+        return PagedResponse.of(summarize(new org.springframework.data.domain.PageImpl<>(
+                selected, pageable, ranked.size())));
     }
 
     @Transactional(readOnly = true)

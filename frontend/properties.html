@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/discovery.css">
+  <link rel="stylesheet" href="/assets/css/discovery-engagement.css">
 </head>
 <body>
   <a class="ev-skip-link" href="#main">Skip to main content</a>
@@ -234,6 +235,21 @@
         </div>
       </div>
     </section>
+    <section class="container ev-container discovery-panel" data-recent-properties hidden aria-label="Recently Viewed">
+      <h2>Recently Viewed</h2>
+      <button type="button" class="btn btn-outline-secondary" data-clear-recent>Clear recent history</button>
+      <p role="status" aria-live="polite"></p>
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" data-discovery-grid></div>
+    </section>
+    <section class="container ev-container discovery-panel" data-suggested-properties hidden aria-label="Recommended Properties">
+      <h2>Recommended Properties</h2>
+      <p role="status" aria-live="polite"></p>
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" data-discovery-grid></div>
+    </section>
+    <aside class="discovery-bar" data-compare-bar hidden aria-label="Comparison">
+      <a data-compare-count href="/compare.html">Compare properties</a>
+      <span data-compare-feedback role="status"></span>
+    </aside>
   </main>
 
   <footer class="site-footer">
@@ -295,5 +311,7 @@
   <script src="assets/js/properties.js" defer></script>
   <script type="module" src="assets/js/favorites/favorites-bridge.js"></script>
   <script type="module" src="assets/js/auth/auth-init.js"></script>
+  <script type="module" src="/assets/js/discovery/compare-entry.js"></script>
+  <script type="module" src="/assets/js/discovery/suggestions.js"></script>
 </body>
 </html>

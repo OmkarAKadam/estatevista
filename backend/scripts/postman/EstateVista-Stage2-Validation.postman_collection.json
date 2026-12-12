@@ -104,6 +104,22 @@
     {
       "key": "stage51Date",
       "value": ""
+    },
+    {
+      "key": "stage52SourceId",
+      "value": ""
+    },
+    {
+      "key": "stage52MatchId",
+      "value": ""
+    },
+    {
+      "key": "stage52HiddenId",
+      "value": ""
+    },
+    {
+      "key": "stage52RentalId",
+      "value": ""
     }
   ],
   "item": [
@@ -4337,6 +4353,110 @@
                   }
                 }
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stage 5.2 ranked related properties",
+      "description": "Use disposable published sale, published rental without alternatives, and hidden fixture IDs.",
+      "item": [
+        {
+          "name": "Ranked compatible recommendations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{stage52SourceId}}/related?size=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Six compatible public alternatives\", () => { const rows = pm.response.json().data; pm.expect(rows).to.have.length(6); pm.expect(rows[0].id).to.eql(pm.environment.get(\"stage52MatchId\")); pm.expect(rows.every(p => p.status === \"PUBLISHED\" && p.listingType === \"SALE\" && p.id !== pm.environment.get(\"stage52SourceId\"))).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid related page size",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{stage52SourceId}}/related?size=101"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unpublished reference",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{stage52HiddenId}}/related"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No compatible alternatives",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/properties/{{stage52RentalId}}/related"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No fabricated alternatives\", () => pm.expect(pm.response.json().data).to.eql([]));"
+                ]
+              }
             }
           ]
         }

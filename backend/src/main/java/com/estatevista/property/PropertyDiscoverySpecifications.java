@@ -112,21 +112,18 @@ final class PropertyDiscoverySpecifications {
     }
 
     static Specification<Property> related(Property source) {
-        UUID categoryId = source.getCategory().getId();
         UUID subtypeId = source.getSubtype().getId();
-        String locality = source.getLocality();
         String city = source.getCity();
         return (root, query, cb) -> {
+            root.fetch("category");
+            root.fetch("subtype");
+            root.fetch("primaryAgent").fetch("role");
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("status"), PropertyStatus.PUBLISHED));
             predicates.add(cb.notEqual(root.get("id"), source.getId()));
+            predicates.add(cb.equal(root.get("listingType"), source.getListingType()));
             List<Predicate> matches = new ArrayList<>();
-            matches.add(cb.equal(root.get("category").get("id"), categoryId));
             matches.add(cb.equal(root.get("subtype").get("id"), subtypeId));
-            if (StringUtils.hasText(locality)) {
-                matches.add(cb.equal(cb.lower(root.<String>get("locality")),
-                        locality.trim().toLowerCase(Locale.ROOT)));
-            }
             if (StringUtils.hasText(city)) {
                 matches.add(cb.equal(cb.lower(root.<String>get("city")),
                         city.trim().toLowerCase(Locale.ROOT)));

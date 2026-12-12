@@ -615,6 +615,14 @@
     footer.appendChild(cta);
 
     body.appendChild(footer);
+    if (document.querySelector?.("[data-compare-bar]") && (property.status || "").toLowerCase() === "published"
+        && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) {
+      var compare = el("button", "btn btn-sm btn-outline-secondary discovery-compare-action", "Add to Compare");
+      compare.type = "button";
+      compare.setAttribute("data-compare-id", id);
+      compare.setAttribute("aria-pressed", "false");
+      body.appendChild(compare);
+    }
     card.appendChild(body);
     column.appendChild(card);
 

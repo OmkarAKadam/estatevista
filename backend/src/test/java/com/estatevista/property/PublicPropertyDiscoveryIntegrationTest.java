@@ -435,6 +435,35 @@ class PublicPropertyDiscoveryIntegrationTest {
     // ------------------------------------------------------------------
 
     @Test
+    void relatedRanksByWeightedRelevanceAndCapsCompatibleResults() throws Exception {
+        User agent = persistUser("AGENT", "recommendation-agent");
+        User admin = persistUser("ADMIN", "recommendation-admin");
+        String city = unique("Recommendation City");
+        String locality = unique("Recommendation Locality");
+        Instant publishedAt = Instant.now().minusSeconds(120);
+        Property source = seedProperty(agent, admin, PropertyStatus.PUBLISHED, city, locality,
+                "Reference home", new BigDecimal("1000"), ListingType.SALE, VILLA_SUBTYPE_ID,
+                true, (short) 2, publishedAt, List.of(), false, null);
+        Property strong = seedProperty(agent, admin, PropertyStatus.PUBLISHED, city, locality,
+                "Matching home", new BigDecimal("1250"), ListingType.SALE, VILLA_SUBTYPE_ID,
+                true, (short) 2, publishedAt, List.of(), false, null);
+        Property rental = seedProperty(agent, admin, PropertyStatus.PUBLISHED, city, locality,
+                "Rental excluded", new BigDecimal("1000"), ListingType.RENT, VILLA_SUBTYPE_ID,
+                true, (short) 2, publishedAt, List.of(), false, null);
+        for (int index = 0; index < 8; index++) {
+            seedProperty(agent, admin, PropertyStatus.PUBLISHED, city, "Other locality",
+                    "Broader home " + index, new BigDecimal("1700"), ListingType.SALE, VILLA_SUBTYPE_ID,
+                    true, (short) 2, publishedAt, List.of(), false, null);
+        }
+        String endpoint = "/api/v1/properties/" + source.getId() + "/related?size=100";
+        List<UUID> ranked = ids(getJson(endpoint).at("/data"));
+        assertThat(ranked).hasSize(6).startsWith(strong.getId()).doesNotContain(source.getId(), rental.getId());
+        assertThat(ids(getJson(endpoint).at("/data"))).containsExactlyElementsOf(ranked);
+        mockMvc.perform(get("/api/v1/properties/{id}/related", source.getId()).param("size", "101"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void publicDiscoveryExcludesEveryNonPublishedStatus() throws Exception {
         User agent = persistUser("AGENT", "agent");
         User creator = persistUser("ADMIN", "creator");

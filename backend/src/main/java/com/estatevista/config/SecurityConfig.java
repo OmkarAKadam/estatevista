@@ -341,6 +341,7 @@ public class SecurityConfig {
                                 "/login.html",
                                 "/properties.html",
                                 "/property-details.html",
+                                "/compare.html",
                                 "/agent-profile.html",
                                 "/register.html",
                                 "/404.html").permitAll()

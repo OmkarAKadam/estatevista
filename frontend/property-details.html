@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="assets/css/inquiries.css">
   <link rel="stylesheet" href="assets/css/chat.css">
   <link rel="stylesheet" href="/assets/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/css/discovery-engagement.css">
 </head>
 <body>
   <a class="ev-skip-link" href="#main">Skip to main content</a>
@@ -42,6 +43,11 @@
                        alt="Property photograph" width="1200" height="900" decoding="async">
                 </div>
                 <div class="property-gallery__thumbs" id="detailThumbs" role="group" aria-label="Property image thumbnails"></div>
+                <div class="discovery-toolbar" aria-label="Gallery controls">
+                  <button class="btn btn-outline-secondary" type="button" data-gallery-step="-1" hidden>Previous image</button>
+                  <button class="btn btn-outline-secondary" type="button" data-gallery-step="1" hidden>Next image</button>
+                  <button class="btn btn-outline-secondary" type="button" data-gallery-open hidden>Open image gallery</button>
+                </div>
                 <figcaption class="property-gallery__caption" id="detailImageCaption"></figcaption>
               </figure>
             </div>
@@ -59,9 +65,11 @@
                 <button class="btn btn-primary" type="button" data-inquiry-focus>Enquire about this home</button>
                 <button class="btn btn-secondary ev-chat-action" type="button" data-chat-message-agent hidden>Message agent</button>
                 <a class="btn btn-secondary" href="properties.html">Back to properties</a>
+                <span data-compare-detail></span>
                 <span id="detailFavoriteHost" class="property-detail__favorite"></span>
                 <span class="ev-chat-property-feedback" data-chat-property-feedback role="status" aria-live="polite" hidden></span>
               </div>
+              <div class="discovery-toolbar" data-share-property hidden></div>
             </div>
           </div>
 
@@ -119,6 +127,7 @@
               <p id="detailAmenities"></p>
             </section>
 
+            <section class="property-detail__section property-detail__section--wide" data-emi hidden></section>
             <div class="property-detail__section property-detail__section--wide" id="propertyWorkflowActions" hidden></div>
             <section class="property-detail__section property-detail__section--wide" id="detailLocationSection" aria-labelledby="detailLocationHeading">
               <div class="property-location-map__head">
@@ -189,6 +198,24 @@
         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" id="relatedGrid"></div>
       </div>
     </section>
+    <dialog class="discovery-gallery-dialog" data-gallery-dialog aria-label="Property image gallery">
+      <div class="discovery-toolbar">
+        <button class="btn btn-outline-secondary" type="button" data-gallery-close>Close gallery</button>
+        <button class="btn btn-outline-secondary" type="button" data-gallery-zoom aria-pressed="false">Zoom in</button>
+      </div>
+      <div class="discovery-gallery-viewport" data-gallery-viewport tabindex="0" aria-label="Property photograph">
+        <img alt="">
+      </div>
+      <div class="discovery-toolbar">
+        <button class="btn btn-outline-secondary" type="button" data-gallery-step="-1" hidden>Previous image</button>
+        <span data-gallery-count role="status"></span>
+        <button class="btn btn-outline-secondary" type="button" data-gallery-step="1" hidden>Next image</button>
+      </div>
+    </dialog>
+    <aside class="discovery-bar" data-compare-bar hidden aria-label="Comparison">
+      <a data-compare-count href="/compare.html">Compare properties</a>
+      <span data-compare-feedback role="status"></span>
+    </aside>
   </main>
 
   <footer class="site-footer">
@@ -254,5 +281,8 @@
   <script type="module" src="assets/js/workflows/property-actions.js"></script>
   <script type="module" src="assets/js/chat/chat-property.js"></script>
   <script type="module" src="assets/js/auth/auth-init.js"></script>
+  <script type="module" src="/assets/js/discovery/compare-entry.js"></script>
+  <script type="module" src="/assets/js/discovery/detail-engagement.js"></script>
+  <script type="module" src="/assets/js/discovery/gallery.js"></script>
 </body>
 </html>

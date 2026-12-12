@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/assets/css/theme.css">
   <link rel="stylesheet" href="/assets/css/components.css">
   <link rel="stylesheet" href="/assets/css/workspace.css">
+  <link rel="stylesheet" href="/assets/css/discovery-engagement.css">
 </head>
 <body>
   <a class="visually-hidden-focusable" href="#main">Skip to content</a>
@@ -21,8 +22,13 @@
       <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" data-agent-listings></div>
       <div data-agent-pagination></div>
     </section>
+    <aside class="discovery-bar" data-compare-bar hidden aria-label="Comparison">
+      <a data-compare-count href="/compare.html">Compare properties</a>
+      <span data-compare-feedback role="status"></span>
+    </aside>
   </main>
   <script src="/assets/js/property-card.js" defer></script>
   <script type="module" src="/assets/js/workflows/agent-profile.js"></script>
+  <script type="module" src="/assets/js/discovery/compare-entry.js"></script>
 </body>
 </html>

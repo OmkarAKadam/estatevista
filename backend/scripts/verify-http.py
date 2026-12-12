@@ -491,6 +491,7 @@ def run():
     _ = other_notification_id
     verify_stage_51(anonymous, buyer, buyer_csrf, agent, agent_csrf, admin, admin_csrf,
                     other_recipient, other_recipient_csrf, route, property_id, agent_id)
+    verify_stage_52(anonymous, property_id)
 
 
 def verify_stage_51(guest, buyer, buyer_csrf, agent, agent_csrf, admin, admin_csrf,
@@ -605,6 +606,45 @@ def verify_stage_51(guest, buyer, buyer_csrf, agent, agent_csrf, admin, admin_cs
            check_label="Safe moderation metadata")
     verify(admin, "GET", audit + "?scope=SECURITY&size=1", "Stage 5.1 owner security history", 200)
     verify(admin, "GET", audit + "?size=101", "Stage 5.1 audit pagination cap", 400, "BAD_REQUEST")
+
+
+def verify_stage_52(guest, base_id):
+    # Created only after the existing regression so its fixture expectations remain stable.
+    sql(f"""insert into properties
+        (id, title, slug, description, category_id, subtype_id, listing_type, price,
+         currency_code, area_value, area_unit, city, locality, state, country, status,
+         primary_agent_id, created_by, published_at)
+        select gen_random_uuid(), 'Discovery fixture ' || fixture, 'discovery-fixture-' || fixture,
+               p.description, p.category_id, p.subtype_id,
+               case when fixture = 9 then 'RENT' else 'SALE' end,
+               case when fixture in (0, 1, 9, 10) then 5000000 else 9000000 + fixture end,
+               'INR', 1000, 'SQ_FT', p.city,
+               case when fixture in (0, 1) then p.locality else 'Outer locality' end,
+               p.state, p.country, case when fixture = 10 then 'DRAFT' else 'PUBLISHED' end,
+               p.primary_agent_id, p.created_by, case when fixture <> 10 then now() end
+        from properties p cross join generate_series(0, 10) as s(fixture)
+        where p.id = '{base_id}'""")
+    fixture = dict(line.split("|") for line in sql(
+        "select slug, id from properties where slug like 'discovery-fixture-%'").splitlines())
+    source = fixture["discovery-fixture-0"]
+    match = fixture["discovery-fixture-1"]
+    rental = fixture["discovery-fixture-9"]
+    hidden = fixture["discovery-fixture-10"]
+    endpoint = f"/api/v1/properties/{source}/related"
+    first, _ = verify(guest, "GET", endpoint + "?size=100", "Stage 5.2 maximum and ranking", 200,
+                      check=lambda payload, _: len(payload.get("data", [])) == 6
+                      and payload["data"][0]["id"] == match
+                      and {source, rental, hidden}.isdisjoint({item["id"] for item in payload["data"]}),
+                      check_label="Six compatible public results with best match first")
+    verify(guest, "GET", endpoint + "?size=100", "Stage 5.2 stable ordering", 200,
+           check=lambda payload, _: payload.get("data") == first.get("data"),
+           check_label="Identical order across reads")
+    verify(guest, "GET", endpoint + "?size=101", "Stage 5.2 excessive page size", 400, "VALIDATION_ERROR")
+    verify(guest, "GET", f"/api/v1/properties/{hidden}/related",
+           "Stage 5.2 unpublished reference", 404, "NOT_FOUND")
+    verify(guest, "GET", f"/api/v1/properties/{rental}/related",
+           "Stage 5.2 no compatible alternatives", 200,
+           check=lambda payload, _: payload.get("data") == [], check_label="Empty compatible results")
 
 
 if __name__ == "__main__":

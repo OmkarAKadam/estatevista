@@ -372,6 +372,7 @@
           ? {
               url: url,
               alt: text(image.altText),
+              primary: image.isPrimary === true,
               index: index,
               order: Number.isFinite(order) ? order : index
             }
@@ -438,25 +439,6 @@
     };
   }
 
-  function imageAssets(property) {
-    var raw = Array.isArray(property.images) ? property.images : [];
-    var seen = [];
-    var assets = [];
-
-    raw.forEach(function (item) {
-      var path = CARD.resolveImagePath(item && item.url);
-
-      if (seen.indexOf(path) === -1) {
-        seen.push(path);
-        assets.push({ url: path, alt: text(item.alt) });
-      }
-    });
-
-    return assets.length > 0
-      ? assets
-      : [{ url: CARD.PLACEHOLDER_IMAGE, alt: "Property photograph unavailable" }];
-  }
-
   function areaLabel(property) {
     var value = Number(property.areaValue);
     if (!Number.isFinite(value) || value <= 0) {
@@ -474,145 +456,6 @@
     }
 
     return unit ? amount + " " + unit.replace(/_/g, " ").toLowerCase() : amount;
-  }
-
-  function setMainImage(source, alt) {
-    var image = byId("detailMainImage");
-
-    if (!image) {
-      return;
-    }
-
-    image.onerror =
-      source === CARD.PLACEHOLDER_IMAGE
-        ? null
-        : function onImageError() {
-            image.onerror = null;
-            image.src = CARD.PLACEHOLDER_IMAGE;
-            image.alt = "Property photograph unavailable";
-          };
-
-    image.src = source;
-    image.alt = alt;
-  }
-
-  function renderGallery(property, title) {
-    var assets = imageAssets(property);
-    var thumbs = byId("detailThumbs");
-    var caption = byId("detailImageCaption");
-    var buttons = [];
-
-    if (!thumbs) {
-      return;
-    }
-
-    thumbs.replaceChildren();
-    thumbs.hidden = assets.length < 2;
-
-    function imageAlt(index) {
-      var asset = assets[index];
-
-      if (asset.url === CARD.PLACEHOLDER_IMAGE) {
-        return "Property photograph unavailable";
-      }
-      if (asset.alt) {
-        return asset.alt;
-      }
-      if (assets.length === 1) {
-        return "Photograph of " + title;
-      }
-
-      return "Photograph of " + title + ", image " + (index + 1) + " of " + assets.length;
-    }
-
-    function captionFor(index) {
-      if (assets[index].url === CARD.PLACEHOLDER_IMAGE) {
-        return "No photograph is available for this property.";
-      }
-
-      return (
-        "Image " + (index + 1) + " of " + assets.length +
-        " \u00B7 Photograph supplied for this listing."
-      );
-    }
-
-    function selectImage(index) {
-      setMainImage(assets[index].url, imageAlt(index));
-
-      if (caption) {
-        caption.textContent = captionFor(index);
-      }
-
-      buttons.forEach(function (button, buttonIndex) {
-        button.setAttribute("aria-pressed", buttonIndex === index ? "true" : "false");
-      });
-    }
-
-    if (assets.length < 2) {
-      selectImage(0);
-      thumbs.onkeydown = null;
-      return;
-    }
-
-    assets.forEach(function (asset, index) {
-      var button = el("button", "property-gallery__thumb");
-      var thumbImage = document.createElement("img");
-
-      button.type = "button";
-      button.setAttribute("aria-pressed", index === 0 ? "true" : "false");
-      button.setAttribute(
-        "aria-label",
-        "Show image " + (index + 1) + " of " + assets.length +
-          (asset.url === CARD.PLACEHOLDER_IMAGE ? " (placeholder image)" : "")
-      );
-
-      thumbImage.src = asset.url;
-      thumbImage.alt = "";
-      thumbImage.width = 160;
-      thumbImage.height = 120;
-      thumbImage.loading = "lazy";
-      thumbImage.decoding = "async";
-      thumbImage.addEventListener("error", function onThumbError() {
-        thumbImage.removeEventListener("error", onThumbError);
-        thumbImage.src = CARD.PLACEHOLDER_IMAGE;
-      });
-
-      button.appendChild(thumbImage);
-      button.addEventListener("click", function () {
-        selectImage(index);
-      });
-
-      thumbs.appendChild(button);
-      buttons.push(button);
-    });
-
-    /* Assigning replaces any prior handler on retry; it does not accumulate. */
-    thumbs.onkeydown = function (event) {
-      var key = event.key;
-      var next = -1;
-
-      if (key === "ArrowRight" || key === "ArrowDown") {
-        next = (buttons.indexOf(document.activeElement) + 1) % buttons.length;
-      } else if (key === "ArrowLeft" || key === "ArrowUp") {
-        next =
-          (buttons.indexOf(document.activeElement) - 1 + buttons.length) %
-          buttons.length;
-      } else if (key === "Home") {
-        next = 0;
-      } else if (key === "End") {
-        next = buttons.length - 1;
-      }
-
-      if (next === -1) {
-        return;
-      }
-
-      event.preventDefault();
-      buttons[next].focus();
-      selectImage(next);
-    };
-
-    selectImage(0);
   }
 
   function renderFacts(property) {
@@ -934,7 +777,6 @@
     renderDescription(property);
     renderAmenities(property);
     renderLocationMap(property);
-    renderGallery(property, title);
     updateMeta(property);
     renderDetailFavorite(property);
     publishActiveProperty(activeId, property);
@@ -1065,7 +907,7 @@
       SKELETONS.related(skeleton);
     }
 
-    activeApi.getRelatedProperties(id, { size: 3, signal: controller.signal })
+    activeApi.getRelatedProperties(id, { size: 6, signal: controller.signal })
       .then(function (related) {
         if (sequence !== requestSequence || localSequence !== relatedSequence) {
           return;
