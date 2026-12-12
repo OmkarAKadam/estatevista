@@ -393,6 +393,11 @@ register remains the authoritative findings and Stage 2 scope proposal.*
 ## Stage 5.1 disposition of transferred findings
 
 F-10 and V3-06's read-access obligation are implemented through the paginated read-only `GET /api/v1/admin/audit-history` API and the administrator Audit History page. The administrative projection uses established owner boundaries for privileged account records and security events. F-05 audit retention remains a separate operational obligation. The Stage 4 V25 coordinate preflight guidance is corrected in the database and deployment documents. Stage 5.1 verification and outstanding findings are recorded in `docs/validation/stage-5.1-report.md`.
+
 ## Stage 5.2 verification findings
 
-The public discovery and engagement workflows passed local verification and await owner review. Browser acceptance identified overlapping click targets around recent-history removal. The final layout fix passed the extended Edge suite. Property sharing supplies browser-rendered metadata. Crawlers that skip JavaScript receive generic metadata from the static document. Stage 5.3 retains consolidated Stage 5 acceptance.
+The owner approved and closed Stage 5.2 following local verification. Browser acceptance identified overlapping click targets around recent-history removal. The layout fix passed the extended Edge suite. Property sharing supplies browser-rendered metadata. Crawlers that skip JavaScript receive generic metadata from the static document.
+
+## Stage 5.3 closure findings
+
+Demo and Full previously seeded pending, under-review and dismissed reports. The seeder now adds a stable resolved report fixture and preserves the existing reports on reruns. The consolidated verification and redesign handoff are recorded in `docs/validation/stage-5-report.md`. Full-collection Newman and release security remain assigned to Stage 9. Hosted and external-provider verification remains assigned to Stages 9–10.

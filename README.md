@@ -6,7 +6,7 @@ frontend. Buyers discover properties, save favorites, submit inquiries and chat
 with assigned agents; agents manage listings and respond to inquiries;
 administrators manage accounts, properties, assignments and platform activity.
 
-V2 is the released Semester 7 local academic deliverable. V3 Stages 1–4, 5.0 and 5.1 are approved and closed. Stage 5.2 adds property discovery and engagement workflows. Hosted verification remains open. See the [V2 release record](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) and [V3 roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md).
+V2 is the released Semester 7 local academic deliverable. The owner approved and closed V3 Stages 1–4, 5.0, 5.1 and 5.2. Stage 5.3 consolidates local verification and the frontend redesign handoff for owner review. Hosted verification remains open. See the [V2 release record](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) and [V3 roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md).
 
 ---
 
@@ -55,7 +55,7 @@ cd ..\frontend
 node --test tests/*.test.mjs
 ```
 
-Final V3 Stage 1 verification passed 733 backend tests and 80 frontend tests. The initial backend run and later clean-cluster run are recorded separately in the [Stage 1 disposition](docs/v3/V3_ROADMAP_AND_SCOPE.md#stage-1-disposition).
+The local Stage 5 completion report is `docs/validation/stage-5-report.md`. The initial Stage 1 backend run and its clean-cluster follow-up are recorded in the [Stage 1 disposition](docs/v3/V3_ROADMAP_AND_SCOPE.md#stage-1-disposition).
 
 ## Demonstration accounts
 
