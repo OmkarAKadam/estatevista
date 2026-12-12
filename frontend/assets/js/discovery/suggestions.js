@@ -20,7 +20,8 @@ function renderCards(host, items, remove) {
         void render();
       });
       action.setAttribute("aria-label", "Remove " + property.title + " from recent history");
-      card.append(action);
+      action.classList.add("discovery-compare-action");
+      card.querySelector(".card-estate__body").append(action);
     }
     grid.append(card);
   }
@@ -83,9 +84,11 @@ async function recommend(viewed, favorites) {
 
 async function render() {
   const current = ++revision;
+  recentHost.querySelector("[data-discovery-grid]").replaceChildren();
   recentHost.hidden = recent.read().length === 0;
   recentHost.querySelector("[role=status]").textContent = "Loading recently viewed properties…";
   if (suggestionHost) {
+    suggestionHost.querySelector("[data-discovery-grid]").replaceChildren();
     suggestionHost.hidden = false;
     suggestionHost.querySelector("[role=status]").textContent = "Loading recommendations…";
   }

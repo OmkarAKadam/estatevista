@@ -8,6 +8,21 @@ const details = document.querySelector("#propertyDetail");
 const bar = document.querySelector("[data-compare-bar]");
 const counter = bar?.querySelector("[data-compare-count]");
 const feedback = bar?.querySelector("[data-compare-feedback]");
+const inlineFeedback = document.createElement("span");
+inlineFeedback.className = "discovery-compare-feedback";
+inlineFeedback.id = "compare-action-feedback";
+let lastControl;
+
+function showFeedback(button, message) {
+  if (feedback) feedback.textContent = message;
+  if (lastControl !== button) {
+    lastControl?.removeAttribute("aria-describedby");
+    lastControl = button;
+    button.setAttribute("aria-describedby", inlineFeedback.id);
+    button.after(inlineFeedback);
+  }
+  inlineFeedback.textContent = message;
+}
 
 function refresh() {
   const ids = comparison.read();
@@ -40,43 +55,43 @@ document.addEventListener("click", async (event) => {
   if (!id || pending) return;
   pending = true;
   button.disabled = true;
-  if (feedback) feedback.textContent = "Checking listings…";
+  showFeedback(button, "Checking listings…");
   refresh();
   try {
     const before = comparison.read();
     if (before.includes(id)) {
       comparison.write(before.filter((entry) => entry !== id));
-      if (feedback) feedback.textContent = "Property removed from comparison.";
+      showFeedback(button, "Property removed from comparison.");
       return;
     }
     const results = await Promise.allSettled([...before, id].map((entry) => api.getPublishedDetail(entry)));
     const candidate = results.at(-1);
     if (candidate.status === "rejected") {
-      if (feedback) feedback.textContent = definitivelyUnavailable(candidate.reason)
-        ? "This property is unavailable." : "Could not check this property. Try again.";
+      showFeedback(button, definitivelyUnavailable(candidate.reason)
+        ? "This property is unavailable." : "Could not check this property. Try again.");
       return;
     }
     const kept = [];
     for (let index = 0; index < before.length; index++) {
       const result = results[index];
       if (result.status === "rejected" && !definitivelyUnavailable(result.reason)) {
-        if (feedback) feedback.textContent = "Could not verify your selection. Try again.";
+        showFeedback(button, "Could not verify your selection. Try again.");
         return;
       }
       if (result.status === "fulfilled") kept.push(result.value);
     }
     if (comparison.read().join() !== before.join()) {
-      if (feedback) feedback.textContent = "Your selection changed. Try again.";
+      showFeedback(button, "Your selection changed. Try again.");
       return;
     }
     comparison.write(kept.map((property) => property.id));
     if (kept.length >= COMPARE_LIMIT) {
-      if (feedback) feedback.textContent = "You can compare up to three properties.";
+      showFeedback(button, "You can compare up to three properties.");
     } else if (!compatible(candidate.value, candidate.value) || kept.some((item) => !compatible(item, candidate.value))) {
-      if (feedback) feedback.textContent = "Choose properties with the same listing purpose and category.";
+      showFeedback(button, "Choose properties with the same listing purpose and category.");
     } else {
       comparison.write([...kept.map((property) => property.id), id]);
-      if (feedback) feedback.textContent = "Property added to comparison.";
+      showFeedback(button, "Property added to comparison.");
     }
   } finally {
     pending = false;

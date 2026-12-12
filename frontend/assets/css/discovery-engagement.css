@@ -4,8 +4,8 @@
 .discovery-fields label { flex: 1 1 11rem; }
 .discovery-fields dd { font-weight: 700; }
 .discovery-compare-action { position: relative; z-index: 2; align-self: start; }
+.discovery-compare-feedback { font-size: .875rem; }
 .discovery-bar {
-  position: sticky; bottom: 0; z-index: 4;
   background: #fff; border-block-start: 1px solid #d9ded6; padding: 0.55rem 1rem;
   display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center;
 }
