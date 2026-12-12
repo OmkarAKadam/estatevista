@@ -1616,3 +1616,28 @@ The Stage 8 decision register ?6.1 governs the owner-only routes under `/api/v1/
 The collection accepts `POST` to provision an agent or administrator. Item `GET` returns safe metadata, and item `PATCH` edits first name, last name and phone. Item subroutes `PATCH /status`, `PATCH /role` and `PATCH /owner` accept only their respective new value and `currentPassword`. `POST /activation` on an item reissues an uninitialized account's token and requires `currentPassword`. Creation and reissuance return `account`, `activationToken` and `activationExpiresAt` under `data` once with `Cache-Control: no-store`.
 
 The recipient sends `token` and `newPassword` as JSON to `POST /api/v1/auth/reset-password`, with a cookie and matching CSRF header from `GET /api/v1/auth/csrf` and an allowed Origin or Referer. The request body is the sole token transport. This endpoint initializes pending privileged accounts, consumes the token, and returns 200 without authenticating the recipient. Invalid, expired, revoked and consumed tokens return the same invalid-token response.
+
+## Stage 5.1 business workflow contracts
+
+These routes use the existing `/api/v1` prefix, success and error envelopes, session authorization, Origin policy and CSRF header. Lists return `data` and `meta` siblings. Pagination starts at zero, defaults to 20 and accepts up to 100 rows. Workflow history sorts by creation time and ID, both descending. Date filters accept ISO-8601 instants with inclusive `from` and exclusive `to`.
+
+| Method and path | Access | Contract |
+|---|---|---|
+| POST `/properties/{id}/visits` | Buyer | `date` (ISO date), `time` (HH:mm IST), optional `message` (500 characters). Returns 201. |
+| GET `/visits`, `/visits/{id}` | Buyer, agent, admin | Own, assigned, or all respectively. List supports `status` and `propertyId`. |
+| PATCH `/visits/{id}` | Authorized participant or admin | `action` is CONFIRM, DECLINE, PROPOSE, ACCEPT, CANCEL or COMPLETE. PROPOSE requires a date and time. ACCEPT requires `expectedProposedAt` from the latest visit response. DECLINE requires `reason` and CANCEL accepts an optional reason, up to 500 characters. |
+| POST `/properties/{id}/reports` | Buyer | `category` and optional `description` (1,000 characters, required for OTHER). Returns 201. |
+| GET `/reports`, `/reports/{id}` | Buyer | Own report history and resolution. |
+| GET `/admin/reports`, `/admin/reports/{id}` | Admin | Includes reporter name and ID. List filters by `status`, `category`, `propertyId`, `from`, and `to`. |
+| PATCH `/admin/reports/{id}` | Admin | `action` is REVIEW, RESOLVE, DISMISS, WARN or UNPUBLISH. Final actions require a buyer-visible `reason` of up to 500 characters. |
+| GET `/agents/{id}`, `/agents/{id}/properties` | Public | Eligible agent profile and paginated published property summaries. Property details and summaries expose `publicAgentId` when eligible. |
+| GET, PUT `/agents/me/professional-profile` | Agent | Own settings. PUT replaces the professional fields below. Null clears optional fields and omitted contact opt-in defaults to false. |
+| GET `/admin/audit-history` | Admin | Filters by `actorId`, exact uppercase `action` and `entityType`, and `from`/`to`. `scope` defaults to ADMINISTRATIVE. SECURITY requires an active owner capability. |
+
+Visit `requestedAt`, `proposedAt` and `scheduledAt` represent the requested, proposed and confirmed start instants. Visits and administrative report responses include allowable `actions`. Private detail resources return a generic 404 for foreign IDs. State conflicts and active duplicates return 409. A buyer who has already submitted five reports in the past 24 hours receives 429.
+
+Report category values are MISLEADING_INFORMATION, FRAUDULENT_LISTING, INAPPROPRIATE_IMAGES, DUPLICATE_LISTING, NO_LONGER_AVAILABLE, INCORRECT_LOCATION and OTHER. Report statuses are PENDING, UNDER_REVIEW, RESOLVED and DISMISSED. A terminal report separately records RESOLVED, DISMISSED, WARNING or UNPUBLISHED as its outcome.
+
+Professional settings accept `biography` (1,000 characters), `experienceYears` (0–80), `agencyName` and `serviceArea` (150 characters each), `specialization` (RESIDENTIAL, COMMERCIAL or BOTH), `businessPhone`, `businessEmail`, and `publishBusinessContacts`. Public responses include display name, existing supported photo, membership date, actual published count and the approved professional fields. Business contacts appear only with opt-in.
+
+Audit entries expose actor name and ID, action, target type and ID, event time, and allowlisted context. Request IDs, IP addresses, free-text reasons and arbitrary stored JSON are excluded from this response. The report detail endpoint provides the recorded resolution to its buyer and administrators.

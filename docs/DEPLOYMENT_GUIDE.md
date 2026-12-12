@@ -278,3 +278,7 @@ P-12 remains open. Run these checks on isolated hosted staging after owner autho
 | Single serving JVM | Disable scaling and automatic promotion. Prove the old JVM has stopped serving and releasing protected socket traffic before its replacement accepts requests, during deploy, maintenance and rollback. Record timestamps/process evidence and plan a maintenance window. Never infer non-overlap from replica count alone. |
 | Health and metrics | Use authorized probes. Verify minimal public health responses, no public operational details or metrics and restricted diagnostic access. Check service health, database use, timeouts and abnormal revocation/denial rates after release or rollback. |
 | Audit and recovery | Record credential-safe evidence for successful login, role and owner changes, expiry, rate limits, and rollback. Protect historic lifecycle revision events. Confirm the selected restore procedure and production owner rehearsal under the separately approved runbooks. |
+
+## Stage 5.1 and historical coordinate upgrades
+
+For environments still below V25, run the historical property-coordinate query documented in [Database Design](DATABASE_DESIGN.md#v3-stage-41-property-coordinates). It must return zero rows. Use a verified source and owner-authorized data correction for any incompatible row. Separately run normal Flyway validation to verify applied migration history and checksums. V26 through V28 add visits, reports and professional profile settings. Stage 5.1 uses the existing single-origin configuration.

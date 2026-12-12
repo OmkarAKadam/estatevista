@@ -431,3 +431,9 @@ A functional requirement is considered implemented only when:
 6. Its acceptance criteria pass testing.
 
 ---
+## V3 Stage 5.1 business workflows
+
+- Buyers can request visits on eligible published listings. Agents manage their assigned visits, buyers accept proposed schedules, and administrators supervise and cancel. The property domain design governs timing, conflict prevention and historical visibility.
+- Buyers can report published listings and track their own reports. Administrators can review, dismiss, resolve, warn the responsible agent or unpublish the property through the existing lifecycle. Reporter identity is restricted to the buyer and administrators.
+- Active agents can publish professional information and opt in to sharing separate business contact details. Guests can view published profiles and their current published listings.
+- Administrators can read filtered and paginated audit history. Existing owner checks govern privileged account and security events. This implements the read-access portion of FR-AUDIT-004 for V3.

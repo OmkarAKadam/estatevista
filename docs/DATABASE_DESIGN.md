@@ -25,6 +25,24 @@ V24 extends the existing purpose constraint with `BUYER_ACTIVATION` and `BUYER_P
 
 Before `ALTER TABLE ... ADD CONSTRAINT`, V25 scans `properties`. If any historical row has exactly one non-null coordinate, migration **fails conservatively** and asks an operator to supply a verified pair or clear both; it neither invents replacement coordinates nor discards meaningful valid data. Existing paired valid coordinates, both-null coordinates, address/locality/postal fields and all other property data are preserved. Existing per-column checks already reject out-of-range, NaN, infinity and (for malformed SQL input) invalid numeric values. PostgreSQL `NUMERIC(10,7)` retains 7 fractional digits; EstateVista service/DTO validation rejects extra precision and non-finite/malformed input rather than silently rounding. PostgreSQL's numeric type can round extra fractional digits on direct SQL inserts, but that rounding is not an EstateVista API/service/migration path; all EstateVista writes reject it. Fresh and populated V24→V25 upgrades are tested on disposable schemas; Flyway checksums for V1–V24 remain unchanged.
 
+Run this historical-coordinate preflight before a database crosses V25.
+
+```sql
+SELECT id, latitude, longitude
+FROM properties
+WHERE (latitude IS NULL) <> (longitude IS NULL);
+```
+
+Expected result is zero rows. If it returns any rows, stop and review each record against an authoritative location source before migration. The query checks stored property coordinates. Flyway validation separately checks migration history and checksums.
+
+## V3 Stage 5.1 business workflow schema
+
+V26 creates `property_visits` with restricted foreign keys for property, buyer and responsible agent, six allowed statuses, requested/proposed/confirmed instants, bounded text, event revision and timestamps. A partial unique index limits active records to one per buyer and property. History indexes support buyer and agent timelines. A filtered agent/scheduled-time index supports overlap checks under the agent row lock.
+
+V27 creates `property_reports` with restricted foreign keys, seven categories, four statuses and separate terminal moderation outcomes. It checks the required Other description and final resolution reason and timestamps. A partial unique index protects active submissions, and buyer, property and status history indexes support quotas and review lists.
+
+V28 extends `agent_profiles` with experience, service area, specialization and separately stored business contacts. Opt-in defaults to false on both existing and new records. V28 also indexes `audit_logs` for deterministic newest-first reads. V1–V25 are preserved.
+
 # 1. Purpose
 
 This document defines the proposed relational database structure for EstateVista V2.

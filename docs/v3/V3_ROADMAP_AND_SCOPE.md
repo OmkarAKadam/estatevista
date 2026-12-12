@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | V3 Roadmap and Scope |
-| Status | **Stage 1 approved and closed by the owner** |
+| Status | **Stages 1–4 and Stage 5.0 approved and closed by the owner** |
 | Baseline | `v2.0.0-s7` (`0b0a914540974f60ccbbc9b9608794768af1b515`) |
 | Target release | `v3.0.0` |
 | Stage 1 branch | `v3-stage-1-initialization-audit` |
@@ -81,8 +81,8 @@ No excluded item may be implemented without owner approval and evidence of a mat
 ## 5. Stage sequencing rules
 - Stages execute in order unless the owner approves a documented dependency-driven reorder.
 - A stage is only "started" after owner review/approval of the previous stage's completion report (or explicit owner instruction).
-- Stage 1 is approved and closed. The owner assigned Stage 2.1. Stage 2.2 and
-  subsequent stages await owner instruction.
+- The owner closed Stages 1–4 and Stage 5.0 requirements planning and assigned Stage 5.1.
+- Stage 5.2 and later implementation remain subject to the sequencing gate.
 - Findings may be recorded for later stages, but fixes belong to the stage where they are approved.
 
 ## 6. V3 definition of done (release-level)
@@ -99,9 +99,9 @@ No excluded item may be implemented without owner approval and evidence of a mat
 |---:|---|---|
 | 1. Project initialization and backend audit | **Approved and closed** | Baseline verified, consolidated V3 docs/audits produced; only a test-environment correction permitted by Stage 1 remediation; no app behavior changes |
 | 2. Backend validation and quality improvements | **Approved and closed** | Stage 2.1 and 2.2 scope in [V3_FINDINGS_AND_STAGE2_SCOPE.md](V3_FINDINGS_AND_STAGE2_SCOPE.md). Consolidated evidence is in ignored `docs/validation/v3/stage-2/stage-2.2-report.md`. |
-| 3. Authentication and email integration | Stage 3.1 approved and closed. Stage 3.2 implementation and local verification complete, awaiting owner review. | Optional Google OIDC, explicit buyer linking, Brevo transactional email, buyer activation, invitations, verified buyer password recovery and Contact. The final visual refinement applies Verdant Atelier to all six transactional emails and groups password and Google Sign-In controls inside Profile. Live verification outcomes and limitations are recorded in `docs/validation/v3/stage-3/stage-3-completion-report.md`. |
-| 4. Map and location infrastructure | Stage 4.1 + Stage 4.2 implemented + locally verified on `v3-stage-4-map-location`; no formal owner approval | Backend paired optional coordinates; Flyway V25; geographic viewport + existing filters; deterministic Demo/Full coordinates; pinned same-origin MapLibre 6.21.0; OpenFreeMap Liberty; discovery map + grouped markers; `Search this area`; detail maps; admin/agent location picker; explicit geolocation; minimal CSP/Permissions-Policy; [V3_STAGE4_2_MAP_LOCATION.md](V3_STAGE4_2_MAP_LOCATION.md); evidence `docs/validation/v3/stage-4/`. No Stage 5. |
-| 5. New feature development | Not started |  |
+| 3. Authentication and email integration | **Approved and closed** | Optional Google OIDC, explicit buyer linking, Brevo transactional email, buyer activation, invitations, verified buyer password recovery and Contact. The final visual refinement applies Verdant Atelier to all six transactional emails and groups password and Google Sign-In controls inside Profile. Live verification outcomes and limitations are recorded in `docs/validation/v3/stage-3/stage-3-completion-report.md`. |
+| 4. Map and location infrastructure | **Approved and closed** at `4e3d2adc94e83782478fb4c61403a34aacfbc5b5` | Backend paired optional coordinates; Flyway V25; geographic viewport + existing filters; deterministic Demo/Full coordinates; pinned same-origin MapLibre 6.21.0; OpenFreeMap Liberty; discovery map + grouped markers; `Search this area`; detail maps; admin/agent location picker; explicit geolocation; minimal CSP/Permissions-Policy; [V3_STAGE4_2_MAP_LOCATION.md](V3_STAGE4_2_MAP_LOCATION.md); evidence `docs/validation/v3/stage-4/`. No Stage 5. |
+| 5. New feature development | Stage 5.0 approved and closed. Stage 5.1 passed local verification and awaits owner review. | Stage 5.1 delivers visits, reporting and moderation, public agent profiles, and administrator audit history. Verified implementation is `0c3490f`. Local evidence is in `docs/validation/stage-5.1-report.md`. |
 | 6. Frontend design foundation | Not started |  |
 | 7. Public website redesign | Not started |  |
 | 8. Authenticated interface redesign | Not started |  |

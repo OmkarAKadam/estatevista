@@ -6,7 +6,7 @@ frontend. Buyers discover properties, save favorites, submit inquiries and chat
 with assigned agents; agents manage listings and respond to inquiries;
 administrators manage accounts, properties, assignments and platform activity.
 
-V2 is the released Semester 7 local academic deliverable. V3 Stage 1 is approved and closed. Stage 2 is not started. Hosted verification remains open. See the [V2 release record](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) and [V3 roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md).
+V2 is the released Semester 7 local academic deliverable. V3 Stages 1–4 and Stage 5.0 are approved and closed. Stage 5.1 business workflows passed local verification and await owner review. Hosted verification remains open. See the [V2 release record](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) and [V3 roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md).
 
 ---
 

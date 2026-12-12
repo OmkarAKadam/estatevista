@@ -251,3 +251,7 @@ refresh only changes existing records. A normal Full run can add conversation
 rows to a legacy Full dataset. To give those additional threads messages, set
 `--messages` above the previous count, since the original messages stay in
 their original threads.
+
+## Stage 5.1 workflow fixtures
+
+Demo and Full runs with interactions populate up to four published seed properties with pending, confirmed, reschedule-proposed and completed visits. Up to three receive pending, under-review and dismissed reports. Fixtures use stable IDs and preserve existing rows on reruns. Future visit times are relative to the first run, so an older local seed may show elapsed requests. New seeded agent profiles include fictional experience, service area and specialization, with business contact publishing disabled. Seeder writes do not emit workflow notifications or imply real administrative actions.

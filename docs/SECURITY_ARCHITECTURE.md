@@ -4049,3 +4049,11 @@ Inquiry and conversation ownership uses the historical assignment. Buyer and ass
 ## Frontend authentication integration
 
 The credentialed API client keeps the session-bound CSRF token in memory and reads it from the `X-CSRF-TOKEN` response header. It bootstraps with `GET /api/v1/auth/csrf` and sends the header on protected mutations. Registration uses the documented origin-validated exemption. The login/logout recovery path can re-bootstrap a stale token once. Other feature mutations follow their endpoint-specific retry contract. The authentication module shares initial session detection across page initializers and uses a revision counter to reject stale responses after login or logout. Redirect targets must pass the same-origin check. Browser role guards support navigation while the application enforces authorization server-side.
+
+## Stage 5.1 resource access
+
+Visit APIs resolve role and ownership from database-backed sessions. Buyers see their own visits, agents see visits originally addressed to them while they remain assigned, and administrators oversee all visits. Reports are private to their buyer and administrators. Agents receive moderation notices with only the listing identity and fixed text. Report descriptions, reporter identity and administrative resolution reasons are omitted from agent notifications. User-controlled text is rendered as text in the frontend.
+
+The public agent projection is available only for active AGENT accounts and lists published properties only. Authentication email, private phone, credentials and administrative account data are outside the projection. Publishing separate business contact fields requires explicit opt-in.
+
+Administrative audit history is read-only. An active owner capability is required for SECURITY scope and privileged account audit rows. Ordinary administrators can read property, inquiry-status and report moderation history. Audit responses allowlist context values and omit raw JSON, free-text reasons, correlation IDs and network addresses. Existing session, CSRF, Origin, CSP and provider policies apply to these routes.
