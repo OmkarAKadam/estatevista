@@ -238,7 +238,13 @@ class DataSeederIntegrationTest {
         assertThat(countSeedRows("select count(distinct status) from property_visits where property_id in (:ids)"))
                 .isEqualTo(4);
         assertThat(countSeedRows("select count(distinct status) from property_reports where property_id in (:ids)"))
-                .isEqualTo(3);
+                .isEqualTo(4);
+        assertThat(countSeedRows("""
+                select count(*) from property_reports where property_id in (:ids)
+                  and status = 'RESOLVED' and outcome = 'RESOLVED'
+                  and created_at <= reviewed_at and reviewed_at <= resolved_at and resolved_at <= updated_at
+                  and char_length(resolution_reason) > 0
+                """)).isEqualTo(1);
         assertThat(count("""
                 select count(*) from agent_profiles where specialization = 'BOTH'
                   and experience_years = 6 and publish_business_contacts = false
@@ -270,7 +276,7 @@ class DataSeederIntegrationTest {
         assertThat(demoAgain.notificationsCreated()).isZero();
         assertThat(storage.uploads()).hasSize(139);
         assertThat(countSeedRows("select count(*) from property_visits where property_id in (:ids)")).isEqualTo(4);
-        assertThat(countSeedRows("select count(*) from property_reports where property_id in (:ids)")).isEqualTo(3);
+        assertThat(countSeedRows("select count(*) from property_reports where property_id in (:ids)")).isEqualTo(4);
 
         SeedSummary full = seeder.run(new SeedOptions(
                 SeedMode.FULL, false, 100, 20, 15, 8, 80, 30,
@@ -280,7 +286,7 @@ class DataSeederIntegrationTest {
         assertThat(full.propertiesCreated()).isEqualTo(60);
         assertThat(full.publishedActual()).isEqualTo(90);
         assertThat(countSeedRows("select count(*) from property_visits where property_id in (:ids)")).isEqualTo(4);
-        assertThat(countSeedRows("select count(*) from property_reports where property_id in (:ids)")).isEqualTo(3);
+        assertThat(countSeedRows("select count(*) from property_reports where property_id in (:ids)")).isEqualTo(4);
         assertThat(full.draftsActual()).isEqualTo(10);
         assertThat(full.imagesUploaded()).isEqualTo(221);
         assertThat(full.favoritesCreated()).isEqualTo(12);
@@ -332,6 +338,7 @@ class DataSeederIntegrationTest {
         assertThat(fullAgain.conversationsCreated()).isZero();
         assertThat(fullAgain.messagesCreated()).isZero();
         assertThat(fullAgain.notificationsCreated()).isZero();
+        assertThat(countSeedRows("select count(*) from property_reports where property_id in (:ids)")).isEqualTo(4);
         assertThat(storage.uploads()).hasSize(360);
     }
 

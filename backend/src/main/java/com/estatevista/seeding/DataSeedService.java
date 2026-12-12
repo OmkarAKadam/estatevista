@@ -564,11 +564,16 @@ public class DataSeedService {
                     .addValue("created", created)
                     .addValue("updated", i == 3 ? Timestamp.from(start.toInstant().plusSeconds(1800)) : created));
 
-            if (i < 3) {
-                String reportStatus = List.of("PENDING", "UNDER_REVIEW", "DISMISSED").get(i);
-                var submitted = Timestamp.from(today.minusDays(3).atStartOfDay(zone).toInstant());
-                var reviewed = Timestamp.from(submitted.toInstant().plusSeconds(3600));
-                jdbc.update("""
+            String reportStatus = List.of("PENDING", "UNDER_REVIEW", "DISMISSED", "RESOLVED").get(i);
+            boolean terminal = i >= 2;
+            String reason = switch (reportStatus) {
+                case "DISMISSED" -> "The listing locality was verified.";
+                case "RESOLVED" -> "The listing locality was corrected.";
+                default -> null;
+            };
+            var submitted = Timestamp.from(today.minusDays(3).atStartOfDay(zone).toInstant());
+            var reviewed = Timestamp.from(submitted.toInstant().plusSeconds(3600));
+            jdbc.update("""
                         insert into property_reports (id, property_id, buyer_id, category, description,
                             status, outcome, resolution_reason, created_at, reviewed_at, resolved_at, updated_at)
                         values (:id, :property, :buyer, 'INCORRECT_LOCATION', 'Please check the locality shown.',
@@ -576,11 +581,10 @@ public class DataSeedService {
                         on conflict do nothing
                         """, new MapSqlParameterSource().addValue("id", SeedIds.uuid("report:" + property))
                         .addValue("property", property).addValue("buyer", accounts.buyerId())
-                        .addValue("status", reportStatus).addValue("outcome", i == 2 ? "DISMISSED" : null)
-                        .addValue("reason", i == 2 ? "The listing locality was verified." : null)
+                        .addValue("status", reportStatus).addValue("outcome", terminal ? reportStatus : null)
+                        .addValue("reason", reason)
                         .addValue("created", submitted).addValue("reviewed", i > 0 ? reviewed : null)
-                        .addValue("resolved", i == 2 ? reviewed : null).addValue("updated", i == 0 ? submitted : reviewed));
-            }
+                        .addValue("resolved", terminal ? reviewed : null).addValue("updated", i == 0 ? submitted : reviewed));
         }
     }
 
