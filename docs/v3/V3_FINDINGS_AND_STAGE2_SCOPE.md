@@ -401,3 +401,7 @@ The owner approved and closed Stage 5.2 following local verification. Browser ac
 ## Stage 5.3 closure findings
 
 Demo and Full previously seeded pending, under-review and dismissed reports. The seeder now adds a stable resolved report fixture and preserves the existing reports on reruns. The consolidated verification and redesign handoff are recorded in `docs/validation/stage-5-report.md`. Full-collection Newman and release security remain assigned to Stage 9. Hosted and external-provider verification remains assigned to Stages 9–10.
+
+## Stages 6–8 A-IV disposition
+
+A-IV corrected the inverted radius token, aligned shared foundation contrast and feedback roles, consolidated four shimmer animations, and provided shared typography, layout and icon utilities. The inventory findings for shell overrides, navigation and footer drift, pagination, dialogs, page-level colours and map CSS carry forward to global component and page redesign. Stage 9 retains application-wide accessibility and cross-browser verification. See the [decision record](V3_DECISION_RECORD.md#5-verdant-atelier-frontend-foundation) and the local verification report at `docs/validation/v3-redesign-a-iv-report.md`. Owner visual review is pending.

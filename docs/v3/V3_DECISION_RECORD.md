@@ -38,9 +38,77 @@
 - No secrets in repo/docs/logs; env vars only.
 - Existing tests must not be weakened to pass.
 
-## 5. Stage 6 deferral
-- Detailed frontend styling system/components/imagery/borders/shadows/animation decisions are deferred to Stage 6.
-- Preserve Verdant Atelier identity: Deep Forest `#1E3A2E`, Alabaster Linen `#FAF8F5`, Muted Bronze `#6D5C39`; typography Cormorant Garamond, Crimson Pro, Manrope; finalized wordmark/favicon assets.
+## 5. Verdant Atelier frontend foundation
+
+The owner approved A-I inventory, A-II visual design and A-III architecture and interactions. A-IV implements those decisions for adoption during the redesign. The finalized EstateVista wordmark and favicon retain their original colours and artwork.
+
+### Colour, borders and elevation
+
+| Role | Tokens and values |
+|---|---|
+| Brand | Deep Forest `--ev-forest-900` `#1E3A2E`, Alabaster Linen `--ev-ivory-50` `#FAF8F5`, Muted Bronze `--ev-bronze` `#6D5C39` |
+| Supporting | Forest Green `--ev-forest-700` `#2E5141`, Soft Sage `--ev-sage-300` `#9DB5A5`, Warm Sand `--ev-sand-100` `#F0EAE0` |
+| Neutral | White `--ev-white` `#FFFFFF`, Hairline `--ev-hairline` `#E2DCD2`, Slate `--ev-slate-600` `#5F6660`, Charcoal `--ev-charcoal-900` `#1C1C1A` |
+| Success | `--ev-success` `#2F6F4F` on `#EDF2EC` |
+| Warning | `--ev-warning` `#94651C`, with stronger warning text `#764F12` on `#F8EEDB` |
+| Danger | `--ev-danger` `#983E35` on `#F8EBE8`, with pressed destructive action `#762B24` |
+| Information | `--ev-info` `#355F80` on `#EAF1F6` |
+
+Use semantic `--ev-color-*` roles for surfaces, text, borders, hover, selected, disabled, focus and feedback. Use the darker control border for essential UI boundaries and hairline for decorative dividers. Use bronze and forest for ordinary links and actions. Legacy terracotta primitives remain available for existing branded accents where used. Feedback uses explicit language and, where helpful, outline icons. Use bronze focus outlines on light surfaces and linen on dark surfaces.
+
+Radii derive from `--ev-radius-xs/sm/md/lg/pill` (4/8/12/16/999px). Forest-tinted `--ev-shadow-xs` gives minimal elevation, `--ev-shadow-sm` supports card hover and `--ev-shadow-md` is for raised menus, dialogs and overlays.
+
+### Typography
+
+Use local normal-style WOFF2 files. The font axes support Manrope 200–800, Cormorant Garamond 300–700 and Crimson Pro 200–900. Cormorant Garamond serves display headings, Crimson Pro serves editorial prose, and Manrope serves functional copy, navigation, controls, prices, tables and workspaces. Add an `ev-type-*` class to the appropriate semantic heading or text element. Existing page headings retain their legacy scale until page adoption.
+
+| Role / class suffix | Desktop | Mobile |
+|---|---:|---:|
+| Hero / `hero` | 64–80px | 40–48px |
+| Public page / `page` | 48–56px | 32–40px |
+| Section / `section` | 36–44px | 28–32px |
+| Editorial subheading / `editorial-heading` | 26–32px | 24–28px |
+| Editorial description / `editorial` | 20–22px | 18–20px |
+| Dashboard / `dashboard` | 28–32px | 24–28px |
+| Card / `card` | 18–20px | 16–18px |
+| Standard body | 16px | 16px |
+| Navigation and buttons / `action` | 14–15px | 14–15px |
+| Tables / `table` | 14px | 14px |
+| Labels and metadata / `label`, `ev-meta` | 12–14px | 12–14px |
+
+Sizes use relative units and fluid scaling. Heading line height is 1.15 for display and 1.35 for functional headings. Body and editorial copy use 1.6 with an editorial measure of 68ch.
+
+### Layout and stylesheets
+
+The no-build stack keeps local Bootstrap 5.3.3 CSS, then `theme.css` (tokens, font faces, base styles, layout and type utilities) and `components.css` (shared components and interaction/motion utilities). Load layout, feature and page sheets after the foundation. Preserve the existing deliberate final `workspace.css` overrides on workspaces until shell consolidation. Keep product markup, CSS and vanilla ES modules self-hosted, with external styles and scripts.
+
+Use the 4/8/12/16/24/32/48/64/96px spacing tokens, a 24px grid gap, 16–20px mobile gutters and the existing `clamp(40px, 6vw, 96px)` section padding. `ev-container` caps standard pages at 1240px. Add `ev-container--wide` for discovery up to 1440px or `ev-container--bleed` to a page-level container for full width. Use `ev-content--auth` for an auth region up to 30rem and fluid width for workspaces. `ev-grid` wraps equal tracks with an optional `--ev-grid-min` set in an external stylesheet. Retain Bootstrap's breakpoints below 576px, then at 576, 768, 992, 1200 and 1400px.
+
+### Component contracts
+
+| Use | Foundation classes |
+|---|---|
+| Actions | Bootstrap `btn` with `btn-primary`, `btn-secondary`, `btn-accent`, `btn-ghost`, `btn-danger` or `btn-on-dark`. Use `btn-sm` and `btn-lg` for size |
+| Fields | `form-label`, `form-control`, `form-select`, `ev-field-help`, `ev-field-error` and `ev-field-success`. Link feedback via `aria-describedby`, mark errors with `aria-invalid` |
+| Selection and status | `ev-chip` on a button with `aria-pressed`; `ev-badge` with a named semantic modifier and meaningful status text |
+| Grouping | `ev-section-heading`, `ev-divider`, `ev-surface` with optional `--card` or `--raised`, `ev-empty-state` with a heading and context |
+| Feedback and loading | `ev-notice` with `--success`, `--warning`, `--danger`, `--info`, and optional `--inline`; `ev-skeleton` shapes or `ev-skeleton-shimmer`. Hide decorative loading shapes from assistive technology and expose a text status. |
+
+Use native labels, buttons, links and form control semantics. Reserve live regions for dynamic feedback and alerts for urgent updates. Target WCAG 2.2 AA with 4.5:1 contrast on normal text, 3:1 on large text and essential UI indicators, visible keyboard focus, approximately 44px targets, appropriate alt text, 200% text resizing and narrow-width wrapping. Application-wide conformance verification belongs to Stage 9.
+
+### Icons, imagery and motion
+
+Use the trusted `createIcon` registry in `assets/js/ui-icons.js` for new Lucide-style outline icons. It creates a current-colour SVG from fixed local paths, with a 24px view box and 1.75px default stroke. `ev-icon--inline` gives 18px and `ev-icon--feature` gives 40px. Pair decorative icons with adjacent text, or supply a label for a meaningful standalone icon. The dashboard navigation wrapper retains its established dimensions and stroke. The Google mark belongs to authentication-component redesign.
+
+Use realistic Indian residential and commercial photography with natural daylight, warm interiors, natural materials and greenery. Avoid strong filters and generic luxury imagery. Preferred aspects are 16:9 or wider for the homepage hero, 4:3 for standard property cards, 4:3 or square for compact previews, 4:5 for category cards, 3:2 or 4:5 for editorial imagery, 1:1 for agents and portrait or adaptive full height for auth. Apply `ev-image-cover` or `ev-image-contain` in a sized image wrapper. Existing photos, placeholders, Cloudinary and brand assets remain in use.
+
+Use 150ms for button/icon feedback and colour, 240ms for cards and menus, 280ms for dialogs, 300ms for sidebar and mobile-menu entry, 420ms for section reveal, 700ms for hero entry and 80ms for stagger. The opt-in `ev-motion-fade/rise/scale/slide` classes use these duration modifiers. `ev-hover-elevate` and `ev-press` provide subtle feedback. Loading uses one shared `ev-shimmer` keyframe across public, inquiry, chat and management skeletons. The IntersectionObserver adds a reveal class to already-visible content. Reduced-motion mode disables foundation entrances, movement feedback and shimmer. Use restrained motion in authenticated views.
+
+### Review and subsequent adoption
+
+Run `node frontend/dev-server.mjs` from the repository root and open [the local showcase](http://localhost:5500/dev/design-foundation.html). The showcase serves its assets locally, applies a strict development CSP and needs no backend. Maven copies only allowlisted production paths from `frontend/`. The showcase lives outside that allowlist in `frontend/dev/`.
+
+Global component adoption, navigation and footer consistency, workspace shells, pagination, dialogs, map style consolidation, property cards, tables, messaging, gallery and the 41 page compositions remain in the subsequent redesign phases. Keep product behavior and security contracts during adoption. Follow the [roadmap and owner review gates](V3_ROADMAP_AND_SCOPE.md#7-progress).
 
 ## 6. Decision control
 - Approved decisions may be reconsidered only with evidence of a material technical conflict, documented impact, and owner approval.

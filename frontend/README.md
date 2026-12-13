@@ -6,15 +6,20 @@ Static HTML, CSS and vanilla JavaScript ES modules serve the public property cat
 
 Start the backend using [Development setup](../docs/DEVELOPMENT_SETUP.md). Open the packaged frontend at `http://localhost:8080/`, or run `node dev-server.mjs` from `frontend/` and open `http://localhost:5500/`. Both development origins need matching backend configuration. Use the packaged origin to verify the release routing and CSP.
 
+## Component showcase
+
+Run `node frontend/dev-server.mjs` from the repository root, or `node dev-server.mjs` from this directory. Open [Verdant Atelier Design Foundation](http://localhost:5500/dev/design-foundation.html). The showcase uses the same application assets and runs without an API connection. See the [V3 decision record](../docs/v3/V3_DECISION_RECORD.md#5-verdant-atelier-frontend-foundation) for the shared class and token reference.
+
 ## Project structure
 
 | Path | Purpose |
 |---|---|
 | `*.html` | Public pages, account entry and error pages |
-| `buyer/`, `agent/`, `admin/` | Role workspaces |
+| `dashboard/{buyer,agent,admin}/` | Role workspaces |
 | `assets/css/` | Design tokens, shared components and page styles |
 | `assets/js/` | API client, auth, catalogue, shared UI and workspace modules |
-| `vendor/` | Pinned Bootstrap and STOMP assets and attributions |
+| `vendor/` | Pinned Bootstrap, MapLibre, STOMP, local font assets and attributions |
+| `dev/` | Local setup check and component showcase, outside the production resource allowlist |
 | `tests/` | Node regression tests and optional browser checks |
 
 Run `node --test tests/*.test.mjs` from `frontend/`. The [testing strategy](../docs/TESTING_STRATEGY.md#frontend-and-release-verification) covers browser verification.
@@ -25,4 +30,4 @@ Run `node --test tests/*.test.mjs` from `frontend/`. The [testing strategy](../d
 - [API specification](../docs/API_SPECIFICATION.md) and [session policy](../docs/SECURITY_ARCHITECTURE.md#current-session-policy-and-verification-obligations)
 - [Deployment guide](../docs/DEPLOYMENT_GUIDE.md) and [V3 roadmap](../docs/v3/V3_ROADMAP_AND_SCOPE.md)
 
-V3 Stage 1 is approved and closed. Stage 2 is not started. Hosted behavior, broader browser/device coverage and genuine persisted BFCache restoration remain verification obligations.
+V3 Stages 1–5 are approved and closed. The A-IV frontend foundation awaits owner review. Hosted behavior, broader browser/device coverage and genuine persisted BFCache restoration remain verification obligations.
