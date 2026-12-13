@@ -44,7 +44,7 @@ export function signalNotificationChange() {
   current?.refresh(true);
 }
 
-export function mountNotificationIndicator(link, user, badge = null) {
+export function mountNotificationIndicator(link, user, badge = null, { realtime = true } = {}) {
   if (current?.link === link) return current.dispose;
   current?.dispose();
   const revision = getAuthRevision();
@@ -129,7 +129,7 @@ export function mountNotificationIndicator(link, user, badge = null) {
   document.addEventListener("visibilitychange", visibility);
   window.addEventListener("pagehide", dispose);
   current = { link, refresh, dispose };
-  if (user.role === "BUYER" || user.role === "AGENT") {
+  if (realtime && (user.role === "BUYER" || user.role === "AGENT")) {
     socket = joinChatConnection({
       onEvent: (event) => { if (isNotificationHint(event)) refresh(true); },
       onReconnect: () => refresh(true),

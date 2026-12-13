@@ -1,3 +1,4 @@
+import { mountPublicNavigation } from "./public-navigation.js";
 import { overviewUrl, roleLinks } from "../dashboard/navigation.js";
 import { mountNotificationIndicator } from "../dashboard/notifications.js";
 import { element } from "../management/dom.js";
@@ -6,6 +7,7 @@ const publicLinks = [["Home", "/index.html"], ["Browse Properties", "/properties
 let primary;
 let account;
 let disposeNotifications;
+let renderPublic;
 
 function route(path) {
   return path.endsWith("/") ? path + "index.html" : path;
@@ -90,6 +92,11 @@ function buildHeader() {
 }
 
 export function renderSiteNavigation(state) {
+  if (!primary && !renderPublic) {
+    const header = document.querySelector("[data-public-header]");
+    if (header) renderPublic = mountPublicNavigation(header);
+  }
+  if (renderPublic) return renderPublic(state);
   const firstRender = !primary;
   if (firstRender && !buildHeader()) return;
   const links = publicLinks.map(([label, href]) => navItem(navLink(label, href)));

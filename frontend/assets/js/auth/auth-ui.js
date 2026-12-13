@@ -15,7 +15,8 @@ async function handleLogoutClick(button) {
   const container = button.closest("[data-auth-nav]");
   const error = container ? container.querySelector("[data-auth-error]") : null;
   const target = (container && container.dataset.authHomeHref) || "/index.html";
-  const originalLabel = button.textContent;
+  const label = button.querySelector("[data-auth-logout-label]") ?? button;
+  const originalLabel = label.textContent;
 
   if (error) {
     error.hidden = true;
@@ -23,14 +24,14 @@ async function handleLogoutClick(button) {
   }
 
   button.disabled = true;
-  button.textContent = "Logging out…";
+  label.textContent = "Logging out…";
 
   try {
     await logout();
     window.location.assign(target);
   } catch {
     button.disabled = false;
-    button.textContent = originalLabel;
+    label.textContent = originalLabel;
 
     if (error) {
       error.textContent =
@@ -64,7 +65,12 @@ export function initAuthNavigation() {
 
   subscribe(renderSiteNavigation);
   window.addEventListener("pageshow", (event) => {
-    if (event.persisted && !isProtectedPage(location.pathname)) void checkSession();
+    if (!event.persisted || isProtectedPage(location.pathname)) return;
+    void checkSession().then((result) => {
+      if (result === "valid" && document.querySelector("[data-public-header]")) {
+        renderSiteNavigation(getAuthState());
+      }
+    });
   });
   renderSiteNavigation(getAuthState());
 

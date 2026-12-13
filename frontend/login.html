@@ -9,12 +9,33 @@
   <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/public-chrome.css">
   <link rel="stylesheet" href="assets/css/auth.css">
 </head>
-<body>
+<body id="page-top">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
 
-  <header class="site-header app-header" data-site-header></header>
+  <header class="site-header public-header" data-site-header data-public-header="compact">
+    <nav class="site-nav public-nav ev-container ev-container--wide" aria-label="Primary">
+      <a class="site-brand" href="/index.html"><img class="site-brand__wordmark" src="/assets/images/brand/estatevista-wordmark.svg" alt="EstateVista" width="1063" height="266"></a>
+      <div class="public-nav__toolbar"></div>
+      <a class="public-nav__fallback" href="#primaryNav">Menu</a>
+      <button class="public-nav__toggle site-nav__toggle" type="button" aria-label="Open navigation menu" aria-controls="primaryNav" aria-expanded="false">
+        <span class="site-nav__bar" aria-hidden="true"></span>
+      </button>
+      <div class="public-nav__panel" id="primaryNav">
+        <ul class="public-nav__links">
+          <li><a href="/index.html">Home</a></li>
+          <li><a href="/properties.html">Properties</a></li>
+        </ul>
+        <div class="public-nav__account" data-auth-nav>
+          <a href="/login.html" aria-current="page">Log in</a>
+          <a class="btn btn-primary btn-sm" href="/register.html">Register</a>
+        </div>
+        <a class="public-nav__fallback public-nav__fallback--close" href="#page-top">Close menu</a>
+      </div>
+    </nav>
+  </header>
 
   <main id="main" tabindex="-1">
     <section class="auth-page">
@@ -80,52 +101,13 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container ev-container">
-      <div class="row gy-5">
-        <div class="col-lg-4">
-          <a class="site-footer__brand" href="index.html">
-            <img class="site-footer__wordmark" src="/assets/images/brand/estatevista-wordmark.svg" alt="EstateVista" width="1063" height="266">
-          </a>
-          <p class="site-footer__about">A fictional property discovery project exploring how residential listings can be presented with clarity, restraint and good photography.</p>
-          <p class="site-footer__note">Demonstration site. No listing, price, person or contact detail on this site is real.</p>
-        </div>
-
-        <div class="col-6 col-lg-2">
-          <h2 class="site-footer__heading">Explore</h2>
-          <ul class="site-footer__links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="properties.html">Properties</a></li>
-            <li><a href="about.html">About us</a></li>
-            <li><a href="contact.html">Contact us</a></li>
-          </ul>
-        </div>
-
-        <div class="col-6 col-lg-3">
-          <h2 class="site-footer__heading">Discover</h2>
-          <ul class="site-footer__links">
-            <li><a href="properties.html?type=apartment">Apartments</a></li>
-            <li><a href="properties.html?type=villa">Villas</a></li>
-            <li><a href="properties.html?type=independent%20house">Independent houses</a></li>
-            <li><a href="properties.html">All properties</a></li>
-          </ul>
-        </div>
-
-        <div class="col-lg-3">
-          <h2 class="site-footer__heading">Contact</h2>
-          <address class="site-footer__contact">
-            14 Meridian Court<br>
-            Indiranagar, Bengaluru 560038<br>
-            <a href="mailto:hello@estatevista.example">hello@estatevista.example</a><br>
-            <a href="tel:+918045671200">+91 80 4567 1200</a>
-          </address>
-        </div>
-      </div>
-
-      <div class="site-footer__bottom">
-        <p>© <span data-current-year>2026</span> EstateVista. Fictional content, built for demonstration.</p>
-        <p>HTML · CSS · vanilla JavaScript · Bootstrap 5</p>
-      </div>
+  <footer class="site-footer site-footer--compact ev-focus-on-dark" data-public-footer>
+    <div class="ev-container site-footer__compact-row">
+      <a class="site-footer__brand" href="/index.html"><img class="site-footer__wordmark" src="/assets/images/brand/estatevista-wordmark.svg" alt="EstateVista" width="1063" height="266"></a>
+      <p>© <span data-current-year>2026</span> EstateVista</p>
+      <nav aria-label="Footer">
+        <ul class="site-footer__links"><li><a href="/index.html">Home</a></li><li><a href="/properties.html">Browse properties</a></li></ul>
+      </nav>
     </div>
   </footer>
 

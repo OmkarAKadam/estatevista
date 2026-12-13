@@ -9,11 +9,32 @@
   <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
   <link rel="stylesheet" href="/assets/css/theme.css">
   <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/public-chrome.css">
   <link rel="stylesheet" href="/assets/css/auth.css">
 </head>
-<body>
+<body id="page-top">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
-  <header class="site-header app-header" data-site-header></header>
+  <header class="site-header public-header" data-site-header data-public-header="compact">
+    <nav class="site-nav public-nav ev-container ev-container--wide" aria-label="Primary">
+      <a class="site-brand" href="/index.html"><img class="site-brand__wordmark" src="/assets/images/brand/estatevista-wordmark.svg" alt="EstateVista" width="1063" height="266"></a>
+      <div class="public-nav__toolbar"></div>
+      <a class="public-nav__fallback" href="#primaryNav">Menu</a>
+      <button class="public-nav__toggle site-nav__toggle" type="button" aria-label="Open navigation menu" aria-controls="primaryNav" aria-expanded="false">
+        <span class="site-nav__bar" aria-hidden="true"></span>
+      </button>
+      <div class="public-nav__panel" id="primaryNav">
+        <ul class="public-nav__links">
+          <li><a href="/index.html">Home</a></li>
+          <li><a href="/properties.html">Properties</a></li>
+        </ul>
+        <div class="public-nav__account" data-auth-nav>
+          <a href="/login.html">Log in</a>
+          <a class="btn btn-primary btn-sm" href="/register.html">Register</a>
+        </div>
+        <a class="public-nav__fallback public-nav__fallback--close" href="#page-top">Close menu</a>
+      </div>
+    </nav>
+  </header>
   <main id="main" class="auth-page" tabindex="-1">
     <div class="container ev-container">
       <div class="auth-shell">
@@ -57,6 +78,16 @@
       </div>
     </div>
   </main>
+
+  <footer class="site-footer site-footer--compact ev-focus-on-dark" data-public-footer>
+    <div class="ev-container site-footer__compact-row">
+      <a class="site-footer__brand" href="/index.html"><img class="site-footer__wordmark" src="/assets/images/brand/estatevista-wordmark.svg" alt="EstateVista" width="1063" height="266"></a>
+      <p>© <span data-current-year>2026</span> EstateVista</p>
+      <nav aria-label="Footer">
+        <ul class="site-footer__links"><li><a href="/index.html">Home</a></li><li><a href="/properties.html">Browse properties</a></li></ul>
+      </nav>
+    </div>
+  </footer>
   <script type="module" src="/assets/js/auth/auth-init.js"></script>
   <script type="module" src="/assets/js/dashboard/activation-page.js"></script>
 </body>
