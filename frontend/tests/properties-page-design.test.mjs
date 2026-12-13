@@ -28,6 +28,22 @@ test("Properties catalogue remains a responsive grid with the shared 4:3 card tr
   assert.match(css, /--discovery-columns:\s*4/);
   assert.doesNotMatch(css, /animation\s*:/i);
   assert.match(cards, /--estate-photo-scale:\s*1\.06;\s*--estate-photo-tint:\s*\.22/);
+  assert.match(css, /container:\s*discovery-list\s*\/\s*inline-size/);
+  assert.match(css, /@container discovery-list \(min-width: 650px\)/);
+  assert.match(css, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*330px\)\)/);
+  assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1\.08fr\) minmax\(0,\s*\.92fr\)/);
+  assert.match(css, /top:\s*calc\(var\(--app-nav-height, 72px\) \+ 18px\)/);
+  assert.match(css, /\.discovery \.discovery-grid\.row,\s*\.discovery-panel--contextual \[data-discovery-grid\]\.row \{ width: 100%; margin-inline: 0/);
+});
+
+test("Primary search panel has a deliberate wide row and responsive intermediate layouts", () => {
+  assert.match(css, /\.property-search-toolbar\s*\{[\s\S]*?grid-template-columns:\s*minmax\(14rem,\s*1\.55fr\) minmax\(8\.5rem,\s*\.72fr\) minmax\(15rem,\s*1\.25fr\) max-content max-content/);
+  assert.match(css, /\.property-search-toolbar :is\(\.form-control, \.form-select, \.btn\) \{ min-height: 50px; \}/);
+  assert.match(css, /@media \(max-width: 1199\.98px\)/);
+  assert.match(css, /@media \(max-width: 1199\.98px\) \{\s*\.property-search-toolbar \{ grid-template-columns: minmax\(0, 1\.45fr\) minmax\(8rem, \.75fr\) minmax\(0, 1\.35fr\)/);
+  assert.match(css, /@media \(max-width: 991\.98px\)/);
+  assert.match(css, /@media \(max-width: 575\.98px\)/);
+  assert.match(css, /grid-template-columns:\s*minmax\(5rem,\s*1fr\) auto minmax\(5rem,\s*1fr\)/);
 });
 
 test("C.2 updates preserve the existing shared footer and public header variants", () => {
