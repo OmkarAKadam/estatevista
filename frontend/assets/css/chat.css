@@ -296,9 +296,6 @@
   height: 44px;
   margin-block: var(--ev-space-2);
   border-radius: var(--ev-radius-md);
-  background: linear-gradient(90deg, var(--ev-sand-100), var(--ev-ivory-50), var(--ev-sand-100));
-  background-size: 200% 100%;
-  animation: ev-chat-shimmer 1.6s linear infinite;
 }
 
 .ev-chat-skeleton:nth-child(even) {
@@ -466,11 +463,6 @@
   margin-top: var(--ev-space-2);
   color: var(--ev-color-accent-text);
   font-size: var(--ev-text-sm);
-}
-
-@keyframes ev-chat-shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
 }
 
 @media (min-width: 992px) {

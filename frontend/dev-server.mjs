@@ -82,6 +82,10 @@ const server = createServer(async (request, response) => {
     response.writeHead(200, {
       "Content-Type": MIME_TYPES[extname(filePath).toLowerCase()] ?? "application/octet-stream",
       "Cache-Control": "no-store",
+      ...(pathname === "/dev/design-foundation.html" && {
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; " +
+          "script-src 'self'; style-src 'self'; frame-ancestors 'none'; form-action 'none'"
+      }),
       "X-Content-Type-Options": "nosniff"
     });
     response.end(body);
@@ -94,6 +98,7 @@ const server = createServer(async (request, response) => {
 server.listen(port, host, () => {
   console.log(`EstateVista frontend: http://${host}:${port}/`);
   console.log(`Setup check:          http://${host}:${port}/dev/setup-check.html`);
+  console.log(`Design foundation:   http://${host}:${port}/dev/design-foundation.html`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {

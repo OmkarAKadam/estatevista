@@ -300,23 +300,6 @@
 .mgmt-skeleton__row {
   height: 56px;
   border-radius: var(--ev-radius-sm);
-  background: linear-gradient(
-    90deg,
-    var(--ev-sand-100) 25%,
-    var(--ev-ivory-50) 50%,
-    var(--ev-sand-100) 75%
-  );
-  background-size: 200% 100%;
-  animation: mgmt-shimmer 1.4s linear infinite;
-}
-
-@keyframes mgmt-shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
 }
 
 /* -----------------------------------------------------------------------------

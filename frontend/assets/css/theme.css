@@ -2,10 +2,12 @@
    EstateVista — theme.css
    Design tokens, Bootstrap 5.3.3 variable overrides, and base element styles.
 
-   Load order (do not change):
+   Load order:
      1. Bootstrap 5.3.3 (local)
      2. theme.css        <- this file
      3. components.css
+     4. Shared workspace/layout overrides, where used
+     5. Feature and page styles, in their existing cascade
 
    Custom styles must always come after Bootstrap so token overrides win.
    ============================================================================= */
@@ -16,21 +18,21 @@
 @font-face {
   font-family: Manrope;
   src: url("/vendor/fonts/manrope/latin.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 200 800;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Cormorant Garamond";
   src: url("/vendor/fonts/cormorantgaramond/latin.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 300 700;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Crimson Pro";
   src: url("/vendor/fonts/crimsonpro/latin.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 200 900;
   font-display: swap;
 }
 
@@ -50,7 +52,22 @@
   --ev-charcoal-900: #1c1c1a;
   --ev-slate-600: #5f6660;
   --ev-hairline: #e2dcd2;
-  --ev-status-available: #2f6f4f;
+  --ev-success: #2f6f4f;
+  --ev-warning: #94651c;
+  --ev-info: #355f80;
+  --ev-status-available: var(--ev-success);
+  --ev-success-tint: #edf2ec;
+  --ev-warning-tint: #f8eedb;
+  --ev-danger-tint: #f8ebe8;
+  --ev-info-tint: #eaf1f6;
+  --ev-warning-strong: #764f12;
+  --ev-sage-tint: #dbe7dd;
+  --ev-control-border: #77897c;
+  --ev-ivory-50-rgb: 250, 248, 245;
+  --ev-forest-900-rgb: 30, 58, 46;
+  --ev-forest-700-rgb: 46, 81, 65;
+  --ev-sage-300-rgb: 157, 181, 165;
+  --ev-success-rgb: 47, 111, 79;
   --ev-white: #ffffff;
 
   /* Semantic roles -------------------------------------------------------- */
@@ -67,6 +84,20 @@
   --ev-color-border: var(--ev-hairline);
   --ev-color-focus: var(--ev-bronze);
   --ev-color-on-brand: var(--ev-white);
+  --ev-color-focus-on-dark: var(--ev-ivory-50);
+  --ev-color-control-border: var(--ev-control-border);
+  --ev-color-hover: var(--ev-success-tint);
+  --ev-color-selected: var(--ev-sage-tint);
+  --ev-color-disabled-bg: var(--ev-sand-100);
+  --ev-color-disabled-text: var(--ev-slate-600);
+  --ev-color-success: var(--ev-success);
+  --ev-color-success-bg: var(--ev-success-tint);
+  --ev-color-warning: var(--ev-warning-strong);
+  --ev-color-warning-bg: var(--ev-warning-tint);
+  --ev-color-danger: var(--ev-danger);
+  --ev-color-danger-bg: var(--ev-danger-tint);
+  --ev-color-info: var(--ev-info);
+  --ev-color-info-bg: var(--ev-info-tint);
 
   /* Spacing scale — 8px base, 4px reserved for fine adjustments ----------- */
   --ev-space-1: 4px;
@@ -81,6 +112,10 @@
 
   /* Layout ---------------------------------------------------------------- */
   --ev-container-max: 1240px;
+  --ev-container-wide: 1440px;
+  --ev-auth-measure: 30rem;
+  --ev-page-gutter: clamp(16px, 3.5vw, 32px);
+  --ev-touch-target: 44px;
   --ev-grid-gutter: 24px;
   --ev-section-pad-y: clamp(40px, 6vw, 96px);
   --ev-measure: 68ch;
@@ -99,6 +134,18 @@
   --ev-text-3xl: 1.875rem; /* 30px — sub-page headings */
   --ev-text-4xl: clamp(2.125rem, 1.6rem + 2.2vw, 3.5rem); /* display */
 
+  /* Opt-in hierarchy. Existing heading defaults use the legacy scale above. */
+  --ev-type-hero: clamp(2.5rem, 1.74rem + 3.65vw, 5rem);
+  --ev-type-page: clamp(2rem, 1.4rem + 2.6vw, 3.5rem);
+  --ev-type-section: clamp(1.75rem, 1.31rem + 1.62vw, 2.75rem);
+  --ev-type-editorial-heading: clamp(1.5rem, 1.22rem + 0.87vw, 2rem);
+  --ev-type-editorial: clamp(1.125rem, 1rem + 0.42vw, 1.375rem);
+  --ev-type-dashboard: clamp(1.5rem, 1.31rem + 0.72vw, 2rem);
+  --ev-type-card: clamp(1rem, 0.88rem + 0.40vw, 1.25rem);
+  --ev-type-action: 0.9375rem;
+  --ev-type-table: var(--ev-text-sm);
+  --ev-type-label: var(--ev-text-xs);
+
   --ev-leading-tight: 1.15;
   --ev-leading-snug: 1.35;
   --ev-leading-normal: 1.6;
@@ -115,20 +162,29 @@
   --ev-radius-xs: 4px;
   --ev-radius-sm: 8px;
   --ev-radius-md: 12px;
-  --ev-radius-lg: 10px;
+  --ev-radius-lg: 16px;
   --ev-radius-pill: 999px;
 
   /* Shadows — deliberately restrained ------------------------------------ */
-  --ev-shadow-xs: 0 1px 2px rgba(20, 52, 43, 0.06);
-  --ev-shadow-sm: 0 2px 8px rgba(20, 52, 43, 0.06);
-  --ev-shadow-md: 0 12px 28px rgba(20, 52, 43, 0.12);
+  --ev-shadow-xs: 0 1px 2px rgba(var(--ev-forest-900-rgb), 0.06);
+  --ev-shadow-sm: 0 2px 8px rgba(var(--ev-forest-900-rgb), 0.06);
+  --ev-shadow-md: 0 12px 28px rgba(var(--ev-forest-900-rgb), 0.12);
 
   /* Motion ---------------------------------------------------------------- */
   --ev-ease-out: cubic-bezier(.2, .65, .3, 1);
-  --ev-transition-fast: 150ms var(--ev-ease-out);
-  --ev-transition-base: 240ms var(--ev-ease-out);
-  --ev-transition-enter: 420ms var(--ev-ease-out);
-  --ev-focus-ring: 0 0 0 3px rgba(157, 181, 165, 0.85);
+  --ev-duration-feedback: 150ms;
+  --ev-duration-card: 240ms;
+  --ev-duration-menu: 240ms;
+  --ev-duration-dialog: 280ms;
+  --ev-duration-sidebar: 300ms;
+  --ev-duration-reveal: 420ms;
+  --ev-duration-hero: 700ms;
+  --ev-duration-stagger: 80ms;
+  --ev-duration-shimmer: 1400ms;
+  --ev-transition-fast: var(--ev-duration-feedback) var(--ev-ease-out);
+  --ev-transition-base: var(--ev-duration-card) var(--ev-ease-out);
+  --ev-transition-enter: var(--ev-duration-reveal) var(--ev-ease-out);
+  --ev-focus-ring: 0 0 0 3px rgba(var(--ev-sage-300-rgb), 0.85);
 }
 
 /* -----------------------------------------------------------------------------
@@ -147,34 +203,34 @@
 
   --bs-heading-color: var(--ev-color-heading);
   --bs-emphasis-color: var(--ev-charcoal-900);
-  --bs-secondary-color: rgba(28, 28, 26, 0.68);
+  --bs-secondary-color: var(--ev-color-text-muted);
   --bs-secondary-bg: var(--ev-sand-100);
   --bs-tertiary-bg: var(--ev-ivory-50);
 
-  --bs-primary: #1e3a2e;
-  --bs-primary-rgb: 20, 52, 43;
-  --bs-secondary: #2e5141;
-  --bs-secondary-rgb: 30, 77, 63;
-  --bs-success: #2f6f4f;
-  --bs-success-rgb: 47, 111, 79;
+  --bs-primary: var(--ev-forest-900);
+  --bs-primary-rgb: var(--ev-forest-900-rgb);
+  --bs-secondary: var(--ev-forest-700);
+  --bs-secondary-rgb: var(--ev-forest-700-rgb);
+  --bs-success: var(--ev-success);
+  --bs-success-rgb: var(--ev-success-rgb);
 
-  --bs-link-color: #a44a2a;
-  --bs-link-color-rgb: 164, 74, 42;
-  --bs-link-hover-color: #1e3a2e;
-  --bs-link-hover-color-rgb: 20, 52, 43;
+  --bs-link-color: var(--ev-forest-700);
+  --bs-link-color-rgb: var(--ev-forest-700-rgb);
+  --bs-link-hover-color: var(--ev-forest-900);
+  --bs-link-hover-color-rgb: var(--ev-forest-900-rgb);
   --bs-link-decoration: underline;
   --bs-link-underline-opacity: 0.35;
   --bs-link-hover-underline-opacity: 1;
 
-  --bs-border-color: #e2dcd2;
-  --bs-border-color-translucent: rgba(20, 52, 43, 0.12);
+  --bs-border-color: var(--ev-color-border);
+  --bs-border-color-translucent: rgba(var(--ev-forest-900-rgb), 0.12);
   --bs-border-radius: var(--ev-radius-sm);
   --bs-border-radius-sm: var(--ev-radius-xs);
   --bs-border-radius-lg: var(--ev-radius-md);
   --bs-border-radius-xl: var(--ev-radius-lg);
   --bs-border-radius-pill: var(--ev-radius-pill);
 
-  --bs-focus-ring-color: rgba(157, 181, 165, 0.6);
+  --bs-focus-ring-color: rgba(var(--ev-sage-300-rgb), 0.6);
   --bs-focus-ring-width: 0.25rem;
 
   --bs-gutter-x: var(--ev-grid-gutter);
@@ -320,7 +376,7 @@ video {
    -------------------------------------------------------------------------- */
 :where(a, button, [role="button"], input, select, textarea, summary,
   [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: 3px solid var(--ev-color-focus);
+  outline: 3px solid var(--ev-focus-ink, var(--ev-color-focus));
   outline-offset: 2px;
 }
 
@@ -333,12 +389,70 @@ video {
   margin-inline: auto;
   /* Container padding must always cover half of the widest row gutter used,
      otherwise Bootstrap's negative row margins create horizontal overflow. */
-  padding-inline: clamp(16px, 3.5vw, 32px);
+  padding-inline: var(--ev-page-gutter);
 }
+
+/* Apply the bleed container at page level, outside a constrained wrapper. */
+.ev-container--wide { max-width: var(--ev-container-wide); }
+.ev-container--bleed { max-width: none; padding-inline: 0; }
+.ev-content--auth { width: min(100%, var(--ev-auth-measure)); margin-inline: auto; }
+.ev-measure { max-inline-size: var(--ev-measure); }
+
+.ev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ev-grid-min, 16rem)), 1fr));
+  gap: var(--ev-grid-gutter);
+}
+
+.ev-image-cover,
+.ev-image-contain {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.ev-image-cover { object-fit: cover; }
+.ev-image-contain { object-fit: contain; }
+
+.ev-focus-on-dark { --ev-focus-ink: var(--ev-color-focus-on-dark); }
 
 .ev-section {
   padding-block: var(--ev-section-pad-y);
 }
+
+/* Use these on the semantic heading level appropriate to the document. */
+.ev-type-hero { font-size: var(--ev-type-hero); }
+.ev-type-page { font-size: var(--ev-type-page); }
+.ev-type-section { font-size: var(--ev-type-section); }
+.ev-type-editorial-heading { font-size: var(--ev-type-editorial-heading); }
+.ev-type-dashboard { font-size: var(--ev-type-dashboard); }
+.ev-type-card { font-size: var(--ev-type-card); }
+
+.ev-type-hero,
+.ev-type-page,
+.ev-type-section,
+.ev-type-editorial-heading {
+  font-family: var(--ev-font-display);
+  line-height: var(--ev-leading-tight);
+}
+
+.ev-type-dashboard,
+.ev-type-card {
+  font-family: var(--ev-font-body);
+  line-height: var(--ev-leading-snug);
+  letter-spacing: normal;
+}
+
+.ev-type-editorial {
+  max-inline-size: var(--ev-measure);
+  font-family: var(--ev-font-editorial);
+  font-size: var(--ev-type-editorial);
+  line-height: var(--ev-leading-normal);
+}
+
+.ev-type-action { font-size: var(--ev-type-action); }
+.ev-type-table { font-size: var(--ev-type-table); }
+.ev-type-label { font-size: var(--ev-type-label); }
 
 .ev-eyebrow {
   display: block;

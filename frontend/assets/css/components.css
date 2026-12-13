@@ -11,7 +11,7 @@
    -------------------------------------------------------------------------- */
 .btn {
   --bs-btn-font-family: var(--ev-font-body);
-  --bs-btn-font-size: 0.9375rem;
+  --bs-btn-font-size: var(--ev-type-action);
   --bs-btn-font-weight: var(--ev-weight-semibold);
   --bs-btn-line-height: 1.25;
   --bs-btn-padding-y: var(--ev-space-3);
@@ -32,7 +32,7 @@
 }
 
 .btn:focus-visible {
-  outline: 3px solid var(--ev-color-focus);
+  outline: 3px solid var(--ev-focus-ink, var(--ev-color-focus));
   outline-offset: 2px;
 }
 
@@ -50,7 +50,7 @@
   --bs-btn-disabled-color: var(--ev-forest-900);
   --bs-btn-disabled-bg: var(--ev-sage-300);
   --bs-btn-disabled-border-color: var(--ev-sage-300);
-  --bs-btn-focus-shadow-rgb: 157, 181, 165;
+  --bs-btn-focus-shadow-rgb: var(--ev-sage-300-rgb);
 }
 
 .btn-primary:hover {
@@ -74,24 +74,21 @@
   --bs-btn-active-border-color: var(--ev-forest-700);
   --bs-btn-disabled-color: var(--ev-slate-600);
   --bs-btn-disabled-border-color: var(--ev-hairline);
-  --bs-btn-focus-shadow-rgb: 157, 181, 165;
+  --bs-btn-focus-shadow-rgb: var(--ev-sage-300-rgb);
 }
 
-/* Accent — terracotta 700 keeps white label text at AA contrast (5.8:1). */
+/* Bronze accent for supporting actions. */
 .btn-accent {
   --bs-btn-color: var(--ev-white);
-  --bs-btn-bg: var(--ev-terracotta-700);
-  --bs-btn-border-color: var(--ev-terracotta-700);
+  --bs-btn-bg: var(--ev-bronze);
+  --bs-btn-border-color: var(--ev-bronze);
   --bs-btn-hover-color: var(--ev-white);
   --bs-btn-hover-bg: var(--ev-forest-900);
   --bs-btn-hover-border-color: var(--ev-forest-900);
   --bs-btn-active-color: var(--ev-white);
   --bs-btn-active-bg: var(--ev-forest-900);
   --bs-btn-active-border-color: var(--ev-forest-900);
-  --bs-btn-disabled-color: var(--ev-white);
-  --bs-btn-disabled-bg: var(--ev-sage-300);
-  --bs-btn-disabled-border-color: var(--ev-sage-300);
-  --bs-btn-focus-shadow-rgb: 157, 181, 165;
+  --bs-btn-focus-shadow-rgb: var(--ev-sage-300-rgb);
 }
 
 /* Ghost — inline text action, underlined on hover. */
@@ -99,14 +96,14 @@
   --bs-btn-color: var(--ev-forest-900);
   --bs-btn-bg: transparent;
   --bs-btn-border-color: transparent;
-  --bs-btn-hover-color: var(--ev-terracotta-700);
+  --bs-btn-hover-color: var(--ev-bronze);
   --bs-btn-hover-bg: transparent;
   --bs-btn-hover-border-color: transparent;
   --bs-btn-active-color: var(--ev-forest-700);
   --bs-btn-active-bg: transparent;
   --bs-btn-active-border-color: transparent;
   --bs-btn-padding-x: var(--ev-space-2);
-  --bs-btn-focus-shadow-rgb: 157, 181, 165;
+  --bs-btn-focus-shadow-rgb: var(--ev-sage-300-rgb);
 }
 
 .btn-ghost:hover {
@@ -118,8 +115,15 @@
   --bs-btn-padding-y: var(--ev-space-2);
   --bs-btn-padding-x: var(--ev-space-4);
   --bs-btn-font-size: 0.875rem;
-  min-height: 40px;
+  min-height: var(--ev-touch-target);
 }
+
+.btn-lg {
+  --bs-btn-padding-x: var(--ev-space-6);
+  --bs-btn-padding-y: var(--ev-space-4);
+}
+
+.btn:active:not(:disabled) { transform: translateY(1px); }
 
 /* -----------------------------------------------------------------------------
    2. Badges and chips
@@ -136,16 +140,17 @@
   letter-spacing: 0.04em;
   line-height: 1.6;
   text-transform: uppercase;
-  white-space: nowrap;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
 }
 
 .ev-badge--accent {
-  background-color: var(--ev-terracotta-700);
+  background-color: var(--ev-bronze);
   color: var(--ev-white);
 }
 
 .ev-badge--available {
-  background-color: rgba(47, 111, 79, 0.1);
+  background-color: var(--ev-color-success-bg);
   color: var(--ev-status-available);
 }
 
@@ -155,8 +160,8 @@
 }
 
 .ev-badge--reserved {
-  background-color: var(--ev-sand-100);
-  color: var(--ev-terracotta-700);
+  background-color: var(--ev-color-warning-bg);
+  color: var(--ev-color-warning);
 }
 
 .ev-badge--sold {
@@ -169,7 +174,8 @@
   align-items: center;
   gap: var(--ev-space-2);
   padding: var(--ev-space-2) var(--ev-space-4);
-  border: 1px solid var(--ev-color-border);
+  min-block-size: var(--ev-touch-target);
+  border: 1px solid var(--ev-color-control-border);
   border-radius: var(--ev-radius-pill);
   background-color: transparent;
   color: var(--ev-forest-900);
@@ -183,8 +189,8 @@
 }
 
 .ev-chip:hover {
-  border-color: var(--ev-sage-300);
-  background-color: var(--ev-sand-100);
+  border-color: var(--ev-forest-700);
+  background-color: var(--ev-color-hover);
 }
 
 .ev-chip[aria-pressed="true"],
@@ -313,7 +319,7 @@
   top: var(--ev-space-3);
   left: var(--ev-space-3);
   z-index: 2;
-  box-shadow: 0 1px 6px rgba(20, 52, 43, 0.22);
+  box-shadow: 0 1px 6px rgba(var(--ev-forest-900-rgb), 0.22);
 }
 
 /* These badges sit on photography, so the translucent surface variants used
@@ -325,7 +331,7 @@
 
 .card-estate .ev-badge--reserved {
   background-color: var(--ev-ivory-50);
-  color: var(--ev-terracotta-700);
+  color: var(--ev-bronze);
 }
 
 .card-estate .ev-badge--sold {
@@ -354,14 +360,8 @@
   gap: var(--ev-space-2);
   font-size: var(--ev-text-sm);
   font-weight: var(--ev-weight-semibold);
-  color: var(--ev-forest-900);
+  color: var(--ev-bronze);
   transition: color var(--ev-transition-fast);
-}
-
-.card-estate:hover .card-estate__agent { position: relative; z-index: 1; }
-
-.card-estate__cta {
-  color: var(--ev-terracotta-700);
 }
 
 .card-estate__cta svg {
@@ -399,7 +399,7 @@
 }
 
 .ev-favorite[aria-pressed="true"] {
-  color: var(--ev-terracotta-700);
+  color: var(--ev-color-danger);
 }
 
 .ev-favorite:focus-visible {
@@ -492,8 +492,8 @@
 }
 
 .ev-section-head__link:hover {
-  color: var(--ev-terracotta-700);
-  border-bottom-color: var(--ev-terracotta-700);
+  color: var(--ev-bronze);
+  border-bottom-color: var(--ev-bronze);
 }
 
 .ev-section-head__link svg {
@@ -510,7 +510,7 @@
    -------------------------------------------------------------------------- */
 .form-label {
   margin-bottom: var(--ev-space-2);
-  font-size: var(--ev-text-xs);
+  font-size: var(--ev-type-label);
   font-weight: var(--ev-weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -521,9 +521,9 @@
 .form-select {
   min-height: 48px;
   padding: var(--ev-space-3) var(--ev-space-4);
-  border: 1px solid var(--ev-color-border);
+  border: 1px solid var(--ev-color-control-border);
   border-radius: var(--ev-radius-sm);
-  background-color: var(--ev-white);
+  background-color: var(--ev-color-surface);
   color: var(--ev-color-text);
   font-size: var(--ev-text-base);
 }
@@ -540,7 +540,7 @@
 
 .form-control:hover,
 .form-select:hover {
-  border-color: var(--ev-sage-300);
+  border-color: var(--ev-forest-700);
 }
 
 .form-control:focus,
@@ -554,7 +554,7 @@
    replacement indicator is restated here for the affected form controls. */
 .form-control:focus-visible,
 .form-select:focus-visible {
-  outline: 3px solid var(--ev-color-focus);
+  outline: 3px solid var(--ev-focus-ink, var(--ev-color-focus));
   outline-offset: 2px;
 }
 
@@ -573,7 +573,7 @@
 
 .site-header.is-scrolled {
   border-bottom-color: var(--ev-color-border);
-  box-shadow: 0 1px 14px rgba(20, 52, 43, 0.07);
+  box-shadow: 0 1px 14px rgba(var(--ev-forest-900-rgb), 0.07);
 }
 
 .site-nav {
@@ -654,7 +654,7 @@
     background-color: var(--ev-white);
     border: 1px solid var(--ev-color-border);
     border-radius: var(--ev-radius-md);
-    box-shadow: 0 4px 16px rgba(20, 52, 43, 0.12);
+    box-shadow: 0 4px 16px rgba(var(--ev-forest-900-rgb), 0.12);
   }
 
   .site-nav__toggle[aria-expanded="true"] + .site-nav__panel {
@@ -796,7 +796,7 @@
 .site-auth__error {
   flex-basis: 100%;
   margin: 0;
-  color: var(--ev-terracotta-700);
+  color: var(--ev-color-danger);
   font-size: var(--ev-text-xs);
   line-height: var(--ev-leading-snug);
 }
@@ -888,15 +888,15 @@
   z-index: 1;
   max-width: calc(100vw - 24px);
   padding: 8px;
-  background: white;
+  background: var(--ev-color-surface);
   border: 1px solid var(--ev-color-border);
 }
 
 .site-nav__count {
   padding: 1px 6px;
-  border-radius: 4px;
-  background: #e8efe8;
-  color: #1e3a2e;
+  border-radius: var(--ev-radius-xs);
+  background: var(--ev-color-hover);
+  color: var(--ev-color-brand);
   font-size: .75rem;
   font-weight: 700;
 }
@@ -940,9 +940,10 @@
    8. Site footer
    -------------------------------------------------------------------------- */
 .site-footer {
+  --ev-focus-ink: var(--ev-color-focus-on-dark);
   padding-block: var(--ev-space-8) var(--ev-space-5);
   background-color: var(--ev-forest-900);
-  color: rgba(250, 247, 242, 0.78);
+  color: rgba(var(--ev-ivory-50-rgb), 0.78);
 }
 
 .site-footer__brand {
@@ -978,7 +979,7 @@
   max-width: 40ch;
   margin-bottom: 0;
   font-size: var(--ev-text-xs);
-  color: rgba(250, 247, 242, 0.6);
+  color: rgba(var(--ev-ivory-50-rgb), 0.6);
 }
 
 .site-footer__heading {
@@ -1042,9 +1043,9 @@
   gap: var(--ev-space-3);
   margin-top: var(--ev-space-7);
   padding-top: var(--ev-space-5);
-  border-top: 1px solid rgba(250, 247, 242, 0.15);
+  border-top: 1px solid rgba(var(--ev-ivory-50-rgb), 0.15);
   font-size: var(--ev-text-xs);
-  color: rgba(250, 247, 242, 0.6);
+  color: rgba(var(--ev-ivory-50-rgb), 0.6);
 }
 
 .site-footer__bottom p {
@@ -1063,13 +1064,13 @@
 }
 
 /* -----------------------------------------------------------------------------
-   8. Notice panel (criteria summaries, inline messages)
+   9. Notice panel (criteria summaries, inline messages)
    -------------------------------------------------------------------------- */
 .ev-notice {
   margin-top: var(--ev-space-6);
   padding: var(--ev-space-5);
   border: 1px solid var(--ev-color-border);
-  border-left: 3px solid var(--ev-terracotta-500);
+  border-inline-start: 3px solid var(--ev-color-accent);
   border-radius: var(--ev-radius-sm);
   background-color: var(--ev-color-surface);
 }
@@ -1118,8 +1119,9 @@
 }
 
 .ev-notice--error {
-  border-left-color: var(--ev-accent-text);
-  background-color: var(--ev-color-surface-alt);
+  border-inline-start-color: var(--ev-color-danger);
+  background-color: var(--ev-color-danger-bg);
+  color: var(--ev-color-danger);
 }
 
 /* Property discovery filters: compact, scrollable, and keyboard usable.
@@ -1178,6 +1180,7 @@
 
 /* A button that must sit on a forest or photographic surface. */
 .btn-on-dark {
+  --ev-focus-ink: var(--ev-color-focus-on-dark);
   --bs-btn-color: var(--ev-forest-900);
   --bs-btn-bg: var(--ev-ivory-50);
   --bs-btn-border-color: var(--ev-ivory-50);
@@ -1187,7 +1190,7 @@
   --bs-btn-active-color: var(--ev-forest-900);
   --bs-btn-active-bg: var(--ev-sand-100);
   --bs-btn-active-border-color: var(--ev-sand-100);
-  --bs-btn-focus-shadow-rgb: 250, 247, 242;
+  --bs-btn-focus-shadow-rgb: var(--ev-ivory-50-rgb);
 }
 
 .btn-on-dark:hover {
@@ -1195,7 +1198,7 @@
 }
 
 /* -----------------------------------------------------------------------------
-   9. Loading skeletons and validation feedback
+   10. Loading skeletons and validation feedback
    -------------------------------------------------------------------------- */
 .ev-skeleton-grid:empty,
 .ev-skeleton-detail:empty {
@@ -1214,14 +1217,9 @@
   content: "";
   position: absolute;
   inset: 0;
-  transform: translateX(-100%);
-  background-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.62) 50%,
-    transparent 100%
-  );
-  animation: ev-skeleton-shimmer 1.4s ease-in-out infinite;
+  pointer-events: none;
+  --ev-shimmer-base: transparent;
+  --ev-shimmer-highlight: rgb(255 255 255 / 0.62);
 }
 
 .ev-skeleton--card {
@@ -1232,7 +1230,7 @@
 .ev-skeleton__media {
   aspect-ratio: 4 / 3;
   border-bottom: 1px solid var(--ev-color-border);
-  background-color: rgba(157, 181, 165, 0.24);
+  background-color: rgba(var(--ev-sage-300-rgb), 0.24);
 }
 
 .ev-skeleton__media--wide {
@@ -1249,7 +1247,7 @@
   display: block;
   height: 0.8rem;
   border-radius: var(--ev-radius-pill);
-  background-color: rgba(157, 181, 165, 0.4);
+  background-color: rgba(var(--ev-sage-300-rgb), 0.4);
 }
 
 .ev-skeleton__line--xl {
@@ -1293,7 +1291,7 @@
   max-width: calc(33.333% - var(--ev-space-2));
   aspect-ratio: 4 / 3;
   border-radius: var(--ev-radius-sm);
-  background-color: rgba(157, 181, 165, 0.4);
+  background-color: rgba(var(--ev-sage-300-rgb), 0.4);
 }
 
 .ev-skeleton__summary {
@@ -1308,12 +1306,12 @@
 
 .form-control[aria-invalid="true"],
 .form-select[aria-invalid="true"] {
-  border-color: var(--ev-accent-text);
-  box-shadow: 0 0 0 1px var(--ev-accent-text);
+  border-color: var(--ev-color-danger);
+  box-shadow: 0 0 0 1px var(--ev-color-danger);
 }
 
 .ev-amenity-filter__count {
-  font-weight: var(--ev-weight-normal);
+  font-weight: var(--ev-weight-regular);
   letter-spacing: normal;
   text-transform: none;
 }
@@ -1355,14 +1353,8 @@
 }
 
 .ev-active-filter button:focus-visible {
-  outline: 3px solid var(--ev-color-focus);
+  outline: 3px solid var(--ev-focus-ink, var(--ev-color-focus));
   outline-offset: 2px;
-}
-
-@keyframes ev-skeleton-shimmer {
-  100% {
-    transform: translateX(100%);
-  }
 }
 
 @media (max-width: 767.98px) {
@@ -1372,10 +1364,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ev-skeleton::after {
-    animation: none;
-  }
-
   .card-estate:hover {
     transform: none;
   }
@@ -1398,18 +1386,18 @@
 /* Semantic control states shared by public pages and workspaces. */
 .btn:is(.btn-outline-secondary, .btn-outline-primary) {
   --bs-btn-color: var(--ev-forest-900);
-  --bs-btn-border-color: #77897c;
+  --bs-btn-border-color: var(--ev-color-control-border);
   --bs-btn-hover-color: var(--ev-forest-900);
-  --bs-btn-hover-bg: #edf2ec;
+  --bs-btn-hover-bg: var(--ev-color-hover);
   --bs-btn-hover-border-color: var(--ev-forest-900);
   --bs-btn-active-color: var(--ev-forest-900);
-  --bs-btn-active-bg: #dbe7dd;
+  --bs-btn-active-bg: var(--ev-color-selected);
   --bs-btn-active-border-color: var(--ev-forest-900);
   --bs-btn-disabled-color: var(--ev-slate-600);
   --bs-btn-disabled-border-color: var(--ev-hairline);
 }
 
-.btn:disabled { opacity: .6; }
+
 
 .btn-danger {
   --bs-btn-bg: var(--ev-danger);
@@ -1433,7 +1421,7 @@
   --bs-btn-disabled-border-color: var(--ev-hairline);
 }
 
-.btn:active:not(:disabled), .ev-favorite:active:not(:disabled) { transform: translateY(1px); }
+.ev-favorite:active:not(:disabled) { transform: translateY(1px); }
 .btn[aria-busy="true"], form[aria-busy="true"] .btn[type="submit"] { cursor: progress; }
 /* Keep Bootstrap validation and check controls compatible with the same-origin CSP. */
 .form-control:is(.is-valid, .is-invalid),
@@ -1448,18 +1436,17 @@
 }
 .form-check-input:is(:checked, :indeterminate) { background-image: none; }
 .form-check-input:focus { border-color: var(--ev-forest-700); box-shadow: var(--ev-focus-ring); }
-.ev-favorite[aria-pressed="true"] { color: var(--ev-danger); }
-.ev-favorite--inline { border-color: #77897c; }
+.ev-favorite--inline { border-color: var(--ev-color-control-border); }
 
 .ev-pagination {
   --bs-pagination-color: var(--ev-forest-900);
   --bs-pagination-bg: var(--ev-color-surface);
   --bs-pagination-border-color: var(--ev-color-border);
   --bs-pagination-hover-color: var(--ev-forest-900);
-  --bs-pagination-hover-bg: #edf2ec;
-  --bs-pagination-hover-border-color: #77897c;
+  --bs-pagination-hover-bg: var(--ev-color-hover);
+  --bs-pagination-hover-border-color: var(--ev-color-control-border);
   --bs-pagination-focus-color: var(--ev-forest-900);
-  --bs-pagination-focus-bg: #edf2ec;
+  --bs-pagination-focus-bg: var(--ev-color-hover);
   --bs-pagination-focus-box-shadow: none;
   --bs-pagination-active-bg: var(--ev-forest-900);
   --bs-pagination-active-border-color: var(--ev-forest-900);
@@ -1491,19 +1478,168 @@
   .ev-pagination :is(.ev-pagination__previous, .ev-pagination__next) .page-link { padding-inline: 6px; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled),
+  .ev-favorite:active:not(:disabled) { transform: none; }
+}
+
+
+/* 11. Foundation surfaces, feedback and icon sizing */
+.ev-surface {
+  min-inline-size: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--ev-color-border);
+  border-radius: var(--ev-radius-md);
+  background-color: var(--ev-color-surface);
+}
+
+.ev-surface--card { box-shadow: var(--ev-shadow-xs); }
+.ev-surface--raised { box-shadow: var(--ev-shadow-md); }
+
+.ev-section-heading { max-inline-size: var(--ev-measure); }
+.ev-section-heading > :last-child { margin-block-end: 0; }
+
+.ev-divider { margin-block: var(--ev-space-4); }
+
+.ev-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--ev-space-3);
+  text-align: center;
+}
+
+.ev-empty-state > * { margin: 0; }
+.ev-empty-state p { max-inline-size: 50ch; color: var(--ev-color-text-muted); }
+
+.ev-notice--inline { margin-block-start: 0; }
+.ev-notice--inline .ev-notice__title { color: inherit; }
+
+.ev-badge--success, .ev-notice--success {
+  --ev-feedback-ink: var(--ev-color-success);
+  --ev-feedback-bg: var(--ev-color-success-bg);
+}
+.ev-badge--warning, .ev-notice--warning {
+  --ev-feedback-ink: var(--ev-color-warning);
+  --ev-feedback-bg: var(--ev-color-warning-bg);
+}
+.ev-badge--danger, .ev-notice--danger {
+  --ev-feedback-ink: var(--ev-color-danger);
+  --ev-feedback-bg: var(--ev-color-danger-bg);
+}
+.ev-badge--info, .ev-notice--info {
+  --ev-feedback-ink: var(--ev-color-info);
+  --ev-feedback-bg: var(--ev-color-info-bg);
+}
+:is(.ev-badge--success, .ev-badge--warning, .ev-badge--danger, .ev-badge--info,
+    .ev-notice--success, .ev-notice--warning, .ev-notice--danger, .ev-notice--info) {
+  color: var(--ev-feedback-ink);
+  background-color: var(--ev-feedback-bg);
+}
+.ev-notice:is(.ev-notice--success, .ev-notice--warning, .ev-notice--danger, .ev-notice--info) {
+  border-inline-start-color: var(--ev-feedback-ink);
+}
+
+.ev-field-help, .ev-field-error, .ev-field-success {
+  font-size: var(--ev-text-sm);
+  line-height: var(--ev-leading-snug);
+}
+.ev-field-help { color: var(--ev-color-text-muted); }
+.ev-field-error { color: var(--ev-color-danger); }
+.ev-field-success { color: var(--ev-color-success); }
+:is(.form-control, .form-select).is-valid { border-color: var(--ev-color-success); }
+:is(.form-control, .form-select).is-invalid { border-color: var(--ev-color-danger); }
+
+.btn:is(.btn-primary, .btn-secondary, .btn-accent, .btn-ghost, .btn-danger) {
+  --bs-btn-disabled-color: var(--ev-color-disabled-text);
+  --bs-btn-disabled-bg: var(--ev-color-disabled-bg);
+  --bs-btn-disabled-border-color: var(--ev-color-border);
+  --bs-btn-disabled-opacity: 1;
+}
+
+.ev-chip:disabled,
+.form-control:disabled,
+.form-select:disabled {
+  border-color: var(--ev-color-border);
+  background-color: var(--ev-color-disabled-bg);
+  color: var(--ev-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.ev-icon {
+  flex: none;
+  inline-size: var(--ev-icon-size, 24px);
+  block-size: var(--ev-icon-size, 24px);
+}
+.ev-icon--inline { --ev-icon-size: 18px; }
+.ev-icon--feature { --ev-icon-size: 40px; }
+
+/* 12. Shared interaction and animation primitives */
+@keyframes ev-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -150% 0; }
+}
+
+/* Legacy loading shapes retain their dimensions and use the same motion. */
+.ev-skeleton::after,
+.ev-skeleton-shimmer,
+.inquiry-skeleton,
+.ev-chat-skeleton,
+.mgmt-skeleton__row {
+  background-color: var(--ev-shimmer-base, var(--ev-color-surface-alt));
+  background-image: linear-gradient(90deg,
+    transparent 25%, var(--ev-shimmer-highlight, var(--ev-color-surface)) 50%, transparent 75%);
+  background-size: 200% 100%;
+  animation: ev-shimmer var(--ev-duration-shimmer) linear infinite;
+}
+
 @keyframes ev-enter {
   from { opacity: .72; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .ev-revealed,
-.ev-modal[open],
-.ev-toast,
 .discovery-grid:not([hidden]) .card-estate {
   animation: ev-enter var(--ev-transition-enter) both;
 }
+.ev-modal[open] { animation: ev-enter var(--ev-duration-dialog) var(--ev-ease-out) both; }
+.ev-toast { animation: ev-enter var(--ev-transition-base) both; }
+
+@keyframes ev-fade { from { opacity: 0.72; } }
+@keyframes ev-scale { from { transform: scale(0.98); } }
+@keyframes ev-slide { from { transform: translateX(var(--ev-slide-from, -8px)); } }
+
+.ev-motion-fade { --ev-enter-name: ev-fade; }
+.ev-motion-rise { --ev-enter-name: ev-enter; }
+.ev-motion-scale { --ev-enter-name: ev-scale; }
+.ev-motion-slide { --ev-enter-name: ev-slide; }
+
+:is(.ev-motion-fade, .ev-motion-rise, .ev-motion-scale, .ev-motion-slide) {
+  animation: var(--ev-enter-name) var(--ev-enter-duration, var(--ev-duration-reveal))
+    var(--ev-ease-out) var(--ev-enter-delay, 0ms) both;
+}
+
+.ev-motion-menu { --ev-enter-duration: var(--ev-duration-menu); }
+.ev-motion-dialog { --ev-enter-duration: var(--ev-duration-dialog); }
+.ev-motion-sidebar { --ev-enter-duration: var(--ev-duration-sidebar); }
+.ev-motion-hero { --ev-enter-duration: var(--ev-duration-hero); }
+.ev-motion-stagger { --ev-enter-delay: var(--ev-duration-stagger); }
+
+.ev-hover-elevate {
+  transition: transform var(--ev-transition-base), box-shadow var(--ev-transition-base);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ev-hover-elevate:hover { transform: translateY(-2px); box-shadow: var(--ev-shadow-sm); }
+  }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ev-press:active:not(:disabled) { transform: translateY(1px); }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .btn:active:not(:disabled),
-  .ev-favorite:active:not(:disabled) { transform: none; }
-  .ev-revealed, .ev-modal[open], .ev-toast, .discovery-grid:not([hidden]) .card-estate { animation: none; }
+  .ev-skeleton::after, .ev-skeleton-shimmer, .inquiry-skeleton,
+  .ev-chat-skeleton, .mgmt-skeleton__row,
+  .ev-motion-fade, .ev-motion-rise, .ev-motion-scale, .ev-motion-slide,
+  .ev-revealed, .ev-modal[open], .ev-toast, .discovery-grid:not([hidden]) .card-estate {
+    animation: none;
+  }
 }
