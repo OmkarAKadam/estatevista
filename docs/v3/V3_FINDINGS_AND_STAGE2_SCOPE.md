@@ -408,4 +408,8 @@ A-IV corrected the inverted radius token, aligned shared foundation contrast and
 
 ## Stages 6–8 B.1 disposition
 
-B.1 resolves public navigation and footer drift through the shared templates and the auth-aware public navigation enhancement. Existing workspace navigation remains assigned to B.2. Large text exposed pre-existing About content grid overflow at narrow widths. That grid belongs to the About page redesign. See the [decision record](V3_DECISION_RECORD.md#b1-public-navigation-and-footer) and the local `docs/validation/v3-redesign-b-1-report.md` for evidence. B.1 awaits owner visual review.
+B.1 resolves public navigation and footer drift through the shared templates and the auth-aware public navigation enhancement. Existing workspace navigation remains assigned to B.2. Large text exposed pre-existing About content grid overflow at narrow widths. That grid belongs to the About page redesign. See the [decision record](V3_DECISION_RECORD.md#b1-public-navigation-and-footer) and the local `docs/validation/v3-redesign-b-1-report.md` for evidence. The owner approved and closed B.1.
+
+## Stages 6–8 B.2–B.5 disposition
+
+The remaining shared component work consolidates the workspace shell across roles, applies the property card and existing favorite service to their current consumers, and standardizes table, pagination, dialog and feedback presentation. The B.1 footer remains as approved for this assignment. Visual refinement is deferred to the public-page redesign at the owner's direction. Application-wide accessibility and real backend integration remain release verification obligations. See the [V3 decision record](V3_DECISION_RECORD.md#b2b5-workspace-and-global-components) and local `docs/validation/v3-redesign-b-2-to-b-5-report.md`. Consolidated Section B awaits owner review.

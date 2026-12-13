@@ -6,7 +6,7 @@ frontend. Buyers discover properties, save favorites, submit inquiries and chat
 with assigned agents; agents manage listings and respond to inquiries;
 administrators manage accounts, properties, assignments and platform activity.
 
-V2 is the released Semester 7 local academic deliverable. The owner approved and closed V3 Stages 1–5. The owner approved and closed the Verdant Atelier design foundation. B.1 public navigation and footers await owner review. See the [local showcase instructions](frontend/README.md#component-showcase). Hosted verification remains open. See the [V2 release record](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) and [V3 roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md).
+V2 is the released Semester 7 local academic deliverable. The owner approved and closed V3 Stages 1–5. The owner approved and closed the Verdant Atelier design foundation. The owner approved and closed B.1 public navigation and footers. The remaining global components await consolidated Section B owner review. See the [local showcase instructions](frontend/README.md#component-showcase). Hosted verification remains open. See the [V2 release record](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) and [V3 roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md).
 
 ---
 

@@ -34,4 +34,4 @@ Run `node --test tests/*.test.mjs` from `frontend/`. The [testing strategy](../d
 - [API specification](../docs/API_SPECIFICATION.md) and [session policy](../docs/SECURITY_ARCHITECTURE.md#current-session-policy-and-verification-obligations)
 - [Deployment guide](../docs/DEPLOYMENT_GUIDE.md) and [V3 roadmap](../docs/v3/V3_ROADMAP_AND_SCOPE.md)
 
-V3 Stages 1–5 are approved and closed. Section A is approved and closed. B.1 public navigation and footer implementation awaits owner review. Hosted behavior, broader browser/device coverage and genuine persisted BFCache restoration remain verification obligations.
+V3 Stages 1–5 are approved and closed. Section A and B.1 are approved and closed. The remaining global components await consolidated Section B owner review. Hosted behavior, broader browser/device coverage and genuine persisted BFCache restoration remain verification obligations.
