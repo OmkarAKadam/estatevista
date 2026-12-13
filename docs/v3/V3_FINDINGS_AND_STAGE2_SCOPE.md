@@ -404,4 +404,8 @@ Demo and Full previously seeded pending, under-review and dismissed reports. The
 
 ## Stages 6–8 A-IV disposition
 
-A-IV corrected the inverted radius token, aligned shared foundation contrast and feedback roles, consolidated four shimmer animations, and provided shared typography, layout and icon utilities. The inventory findings for shell overrides, navigation and footer drift, pagination, dialogs, page-level colours and map CSS carry forward to global component and page redesign. Stage 9 retains application-wide accessibility and cross-browser verification. See the [decision record](V3_DECISION_RECORD.md#5-verdant-atelier-frontend-foundation) and the local verification report at `docs/validation/v3-redesign-a-iv-report.md`. Owner visual review is pending.
+A-IV corrected the inverted radius token, aligned shared foundation contrast and feedback roles, consolidated four shimmer animations, and provided shared typography, layout and icon utilities. The inventory findings for shell overrides, pagination, dialogs, page-level colours and map CSS carry forward to global component and page redesign. Stage 9 retains application-wide accessibility and cross-browser verification. See the [decision record](V3_DECISION_RECORD.md#5-verdant-atelier-frontend-foundation) and the local verification report at `docs/validation/v3-redesign-a-iv-report.md`. The owner approved and closed Section A.
+
+## Stages 6–8 B.1 disposition
+
+B.1 resolves public navigation and footer drift through the shared templates and the auth-aware public navigation enhancement. Existing workspace navigation remains assigned to B.2. Large text exposed pre-existing About content grid overflow at narrow widths. That grid belongs to the About page redesign. See the [decision record](V3_DECISION_RECORD.md#b1-public-navigation-and-footer) and the local `docs/validation/v3-redesign-b-1-report.md` for evidence. B.1 awaits owner visual review.

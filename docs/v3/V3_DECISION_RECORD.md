@@ -40,7 +40,7 @@
 
 ## 5. Verdant Atelier frontend foundation
 
-The owner approved A-I inventory, A-II visual design and A-III architecture and interactions. A-IV implements those decisions for adoption during the redesign. The finalized EstateVista wordmark and favicon retain their original colours and artwork.
+The owner approved and closed Section A. A-IV implements the approved inventory, visual design, architecture and interaction decisions for adoption during the redesign. The finalized EstateVista wordmark and favicon retain their original colours and artwork.
 
 ### Colour, borders and elevation
 
@@ -108,7 +108,19 @@ Use 150ms for button/icon feedback and colour, 240ms for cards and menus, 280ms 
 
 Run `node frontend/dev-server.mjs` from the repository root and open [the local showcase](http://localhost:5500/dev/design-foundation.html). The showcase serves its assets locally, applies a strict development CSP and needs no backend. Maven copies only allowlisted production paths from `frontend/`. The showcase lives outside that allowlist in `frontend/dev/`.
 
-Global component adoption, navigation and footer consistency, workspace shells, pagination, dialogs, map style consolidation, property cards, tables, messaging, gallery and the 41 page compositions remain in the subsequent redesign phases. Keep product behavior and security contracts during adoption. Follow the [roadmap and owner review gates](V3_ROADMAP_AND_SCOPE.md#7-progress).
+Remaining global component adoption, workspace shells, pagination, dialogs, map style consolidation, property cards, tables, messaging, gallery and the 41 page compositions remain in the subsequent redesign phases. Keep product behavior and security contracts during adoption. Follow the [roadmap and owner review gates](V3_ROADMAP_AND_SCOPE.md#7-progress).
+
+### B.1 public navigation and footer
+
+The seven public pages use the full navigation and horizontal footer. Login, registration, activation, account email and the branded error page use a reduced navigation link set and a compact footer. The workspace and Favorites retain the existing application header and rail and ship without a public footer.
+
+The page HTML ships with static links and the finalized wordmark. `frontend/dev/sync-public-chrome.mjs` owns the shared header/footer markup. Run `node frontend/dev/sync-public-chrome.mjs` from the repository root after editing either variant. This is an authoring command for checked-in HTML. The app serves the checked-in HTML directly and the node:test suite checks that copies match. Mobile visitors without scripting can use the fragment-based Menu and Close menu links. Footer links are available in the initial HTML.
+
+`auth/site-navigation.js` selects the public enhancement for `[data-public-header]` and retains the legacy workspace renderer elsewhere. `auth/public-navigation.js` uses the existing auth subscriber, `[data-auth-nav]`, logout hooks and role routes. Guests see Log in and Register. Buyers receive Favorites and authenticated roles receive Notifications with the unread count. The shared notification indicator uses the existing passive count request, reconciliation and visibility refresh on public pages. The workspace retains its STOMP behavior. The account disclosure shows identity, Dashboard, Profile, relevant role shortcuts, Notifications and Log out. The administrator Account management link appears only after the same server-authorized read used to check owner access in the workspace. Session state and requests use the existing auth and CSRF services.
+
+The token-driven `public-chrome.css` loads on the 12 affected pages. Desktop uses one row inside a 1440px max container, with a sticky 80px default and an effective 68px visible height on scroll. The homepage initial bar blends into the existing linen hero. The solid scrolled state uses the same reserved header space. Image-overlay integration can be revisited with the homepage composition. Below 992px the 64px header opens a full-width panel with public and role-specific links. Keyboard Escape, focus exit and outside click dismiss disclosures. The breakpoint resets mobile state and the expanded mobile panel presents account links directly. Reduced motion suppresses animations. All 12 pages start with a skip link to their main content.
+
+The full Deep Forest footer has one horizontal row of brand, Explore, Company and Account content plus a slim copyright and back-to-top row. The public footer measured 169px at 1440px and 1920px with default text. The compact authentication and error footer measured 72px at desktop widths. Links wrap into two columns on narrow screens and the rows can grow under text resizing. See the local `docs/validation/v3-redesign-b-1-report.md` for verification and responsive measurements. B.1 awaits owner visual review.
 
 ## 6. Decision control
 - Approved decisions may be reconsidered only with evidence of a material technical conflict, documented impact, and owner approval.

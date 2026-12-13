@@ -10,6 +10,10 @@ Start the backend using [Development setup](../docs/DEVELOPMENT_SETUP.md). Open 
 
 Run `node frontend/dev-server.mjs` from the repository root, or `node dev-server.mjs` from this directory. Open [Verdant Atelier Design Foundation](http://localhost:5500/dev/design-foundation.html). The showcase uses the same application assets and runs without an API connection. See the [V3 decision record](../docs/v3/V3_DECISION_RECORD.md#5-verdant-atelier-frontend-foundation) for the shared class and token reference.
 
+## Public navigation and footer
+
+Edit the shared markup in `dev/sync-public-chrome.mjs` and run `node frontend/dev/sync-public-chrome.mjs` from the repository root. Review the resulting HTML with `node --test tests/public-chrome.test.mjs` from `frontend/`. The checked-in HTML provides static navigation and footer links. The public enhancement in `assets/js/auth/public-navigation.js` uses the existing auth bootstrap and state. See the [V3 decision record](../docs/v3/V3_DECISION_RECORD.md#b1-public-navigation-and-footer) for the component variants and behavior.
+
 ## Project structure
 
 | Path | Purpose |
@@ -30,4 +34,4 @@ Run `node --test tests/*.test.mjs` from `frontend/`. The [testing strategy](../d
 - [API specification](../docs/API_SPECIFICATION.md) and [session policy](../docs/SECURITY_ARCHITECTURE.md#current-session-policy-and-verification-obligations)
 - [Deployment guide](../docs/DEPLOYMENT_GUIDE.md) and [V3 roadmap](../docs/v3/V3_ROADMAP_AND_SCOPE.md)
 
-V3 Stages 1–5 are approved and closed. The A-IV frontend foundation awaits owner review. Hosted behavior, broader browser/device coverage and genuine persisted BFCache restoration remain verification obligations.
+V3 Stages 1–5 are approved and closed. Section A is approved and closed. B.1 public navigation and footer implementation awaits owner review. Hosted behavior, broader browser/device coverage and genuine persisted BFCache restoration remain verification obligations.
