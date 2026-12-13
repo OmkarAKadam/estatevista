@@ -1,7 +1,7 @@
 const hero = document.querySelector(".home-hero");
 const slides = [...hero.querySelectorAll(".home-slide")];
 const controls = hero.querySelector(".scene-controls");
-const play = controls.querySelector("[data-play]");
+const play = document.createElement("button");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let index = 0;
 let requested = 0;
@@ -24,7 +24,7 @@ function prepare(slide) {
 function schedule() {
   clearTimeout(timer);
   play.setAttribute("aria-label", paused ? "Play slideshow" : "Pause slideshow");
-  play.textContent = paused ? "▷" : "Ⅱ";
+  play.textContent = paused ? "Play" : "Pause";
   if (paused || !visible || document.hidden || hovering || hero.contains(document.activeElement)) return;
   timer = setTimeout(() => change(index + 1), 7000);
 }
@@ -59,6 +59,9 @@ const indicators = slides.map((slide, position) => {
   progress.append(indicator);
   return indicator;
 });
+play.type = "button";
+play.setAttribute("data-play", "");
+progress.append(play);
 controls.before(progress);
 controls.hidden = false;
 controls.querySelector("[data-prev]").onclick = () => change(requested - 1);

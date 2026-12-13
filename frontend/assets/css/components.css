@@ -248,11 +248,21 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform var(--ev-transition-base);
+  transition: transform .45s ease;
+  transform: scale(var(--estate-photo-scale,1));
 }
-
-.card-estate:hover .card-estate__media img {
-  transform: scale(1.03);
+.card-estate__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--ev-color-brand);
+  opacity: var(--estate-photo-tint,0);
+  transition: opacity .45s ease;
+}
+.card-estate:has(:focus-visible) { --estate-photo-scale: 1.06; --estate-photo-tint: .22; }
+@media (hover:hover) and (pointer:fine) {
+  .card-estate:hover { --estate-photo-scale: 1.06; --estate-photo-tint: .22; }
 }
 
 .card-estate__body {
@@ -1682,7 +1692,7 @@ dialog:is(.stage-dialog, .inquiry-detail-panel)[open] {
 }
 .ev-toast__dismiss:hover { background: var(--ev-color-surface); }
 
-/* Native, non-looping property collections. Grid consumers keep their layout. */
+/* Native property collections. Temporarily suspend snapping during an animated step. */
 .property-track {
   --rail-count: 5;
   --rail-gap: var(--ev-space-4);
@@ -1693,13 +1703,16 @@ dialog:is(.stage-dialog, .inquiry-detail-panel)[open] {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
+  scroll-padding-inline: 2px;
   padding: 4px 2px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ev-sage-300) transparent;
+  scrollbar-width: none;
 }
+.property-track::-webkit-scrollbar { display: none; }
+.property-track.is-advancing { scroll-snap-type: none; }
 .property-track > * { width: auto; min-width: 0; scroll-snap-align: start; }
 .rail-controls { display: flex; justify-content: end; gap: .5rem; margin-top: .5rem; }
 .rail-controls button { border: 1px solid var(--ev-color-control-border); color: var(--ev-color-brand); background: var(--ev-color-bg); width: 44px; height: 44px; border-radius: 50%; }
+.rail-controls .rail-controls__motion { width: auto; border: 0; font-size: .8rem; }
 .rail-controls button:disabled { opacity: .45; }
 @media(max-width:1599px) { .property-track { --rail-count: 4; } }
 @media(max-width:1199px) { .property-track { --rail-count: 3; } }
@@ -1708,12 +1721,12 @@ dialog:is(.stage-dialog, .inquiry-detail-panel)[open] {
 @media(max-width:350px) { .property-track { grid-auto-columns: 100%; } }
 
 .card-estate__type {
-  position: absolute; inset: auto auto .6rem .6rem;
+  position: absolute; z-index: 1; inset: auto auto .6rem .6rem;
   max-width: calc(100% - 1.2rem); overflow-wrap: anywhere;
   padding: .15rem .5rem; border-radius: var(--ev-radius-sm);
   color: var(--ev-color-on-brand); background: rgba(var(--ev-forest-900-rgb),.91);
   font-size: .75rem; font-weight: var(--ev-weight-semibold);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .card-estate:focus-within .card-estate__media img { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) {
+  .card-estate .card-estate__media img { transform: none; }
 }

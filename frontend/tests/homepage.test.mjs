@@ -5,46 +5,113 @@ import vm from "node:vm";
 
 const source = name => readFile(new URL("../assets/js/" + name, import.meta.url), "utf8");
 
-test("the rail follows native scroll position, resizing and data replacement", async () => {
-  const listeners = {};
-  let resize, mutation, controls, delta;
-  const track = {
-    clientWidth: 600, scrollWidth: 1130, scrollLeft: 0, firstElementChild: { offsetWidth: 280 },
-    closest: () => ({ querySelector: () => ({ textContent: "Latest properties" }) }),
-    setAttribute() {}, after(node) { controls = node.children; },
-    addEventListener(event, callback) { listeners[event] = callback; },
-    scrollBy(options) { delta = options.left; }
-  };
-  const document = {
-    querySelectorAll: () => [track],
-    createElement: () => ({
-      children: [], append(child) { this.children.push(child); },
-      setAttribute() {}, addEventListener(event, callback) { this[event] = callback; }
-    })
-  };
-  vm.runInNewContext((await source("property-carousel.js")).replace("export function", "function"), {
-    document, getComputedStyle: () => ({ columnGap: "16px" }), matchMedia: () => ({ matches: true }),
-    ResizeObserver: class { constructor(fn) { resize = fn; } observe() {} },
-    MutationObserver: class { constructor(fn) { mutation = fn; } observe() {} }
+async function collection(reduced = false) {
+  const timers = new Map(), frames = new Map();
+  const node = () => ({
+    listeners: {}, children: [], classList: { add() {}, remove() {} },
+    contains: () => false, getAttribute: () => null, setAttribute() {}, remove() {},
+    addEventListener(k, fn) { this.listeners[k] = fn; },
+    append(child) { this.children.push(child); }
   });
+  const section = node(), track = node(), document = node(), motion = node();
+  const callbacks = {};
+  let controls, delta, sequence = 0;
+  section.querySelector = () => ({ textContent: "Latest properties" });
+  Object.assign(track, {
+    clientWidth: 600, scrollWidth: 1130, scrollLeft: 0, firstElementChild: { offsetWidth: 280 },
+    closest: () => section, after(el) { controls = el.children; }, scrollBy(options) { delta = options.left; }
+  });
+  document.querySelectorAll = () => [track];
+  document.createElement = node;
+  motion.matches = reduced;
+  const observer = key => class {
+    constructor(fn) { callbacks[key] = fn; } observe() {} disconnect() {}
+  };
+  const context = {
+    document, window: node(), getComputedStyle: () => ({ columnGap: "16px" }), matchMedia: () => motion,
+    AbortController, queueMicrotask, performance: { now: () => 0 },
+    setTimeout(fn, delay) { timers.set(++sequence, { fn, delay }); return sequence; },
+    clearTimeout(id) { timers.delete(id); },
+    requestAnimationFrame(fn) { frames.set(++sequence,fn); return sequence; },
+    cancelAnimationFrame(id) { frames.delete(id); },
+    IntersectionObserver: observer("visible"), ResizeObserver: observer("resize"), MutationObserver: observer("mutation")
+  };
+  vm.runInNewContext((await source("property-carousel.js")).replace("export function", "function"), context);
+  function fire(map, time) {
+    const [id, task] = map.entries().next().value;
+    map.delete(id);
+    (task.fn || task)(time);
+  }
+  return { track, section, document, motion, timers, frames, callbacks, controls,
+    step: () => { fire(timers); fire(frames,800); track.listeners.scroll(); },
+    delta: () => delta, dispose: context.mountPropertyCarousel(track) };
+}
+
+test("the rail follows native scroll position, resizing and data replacement", async () => {
+  const { track, controls, delta, callbacks } = await collection(true);
   const [prev, next] = controls;
   assert.ok(prev.disabled);
   assert.equal(next.disabled, false);
-  next.click();
-  assert.equal(delta, 296);
+  next.listeners.click();
+  assert.equal(delta(), 296);
   track.scrollLeft = 530;
-  listeners.scroll();
+  track.listeners.scroll();
   assert.ok(next.disabled);
   assert.equal(prev.disabled, false);
   track.clientWidth = 1130;
   track.scrollLeft = 0;
-  resize();
+  callbacks.resize();
   assert.ok(prev.disabled && next.disabled);
   track.scrollWidth = 1500;
-  mutation();
+  callbacks.mutation();
   assert.equal(next.disabled, false);
 });
 
+test("visible collections advance a card at a time and smoothly return to the first", async () => {
+  const rail = await collection();
+  assert.equal(rail.timers.size,0);
+  rail.callbacks.visible([{isIntersecting:true}]);
+  rail.callbacks.resize();
+  rail.callbacks.mutation();
+  assert.equal(rail.timers.size,1);
+  assert.equal([...rail.timers.values()][0].delay,3500);
+  rail.step();
+  assert.equal(rail.track.scrollLeft,296);
+  rail.step();
+  assert.equal(rail.track.scrollLeft,530);
+  rail.step();
+  assert.equal(rail.track.scrollLeft,0);
+  rail.dispose();
+  assert.equal(rail.timers.size,0);
+  assert.equal(rail.frames.size,0);
+});
+
+test("collection motion waits for interaction, visibility and user preferences", async () => {
+  const { section, track, timers, motion, document, callbacks, controls } = await collection();
+  callbacks.visible([{isIntersecting:true}]);
+  section.listeners.pointerenter({pointerType:"mouse"});
+  assert.equal(timers.size,0);
+  section.listeners.pointerleave();
+  section.listeners.touchstart();
+  assert.equal(timers.size,0);
+  section.listeners.touchend({touches:[]});
+  assert.equal([...timers.values()][0].delay,3500);
+  controls[2].listeners.click();
+  track.listeners.wheel();
+  assert.equal(timers.size,0);
+  controls[2].listeners.click();
+  document.hidden = true;
+  document.listeners.visibilitychange();
+  assert.equal(timers.size,0);
+  document.hidden = false;
+  motion.matches = true;
+  motion.listeners.change();
+  assert.equal(timers.size,0);
+  motion.matches = false;
+  track.scrollWidth = track.clientWidth;
+  callbacks.resize();
+  assert.equal(timers.size,0);
+});
 test("hero scheduling respects visibility, focus, explicit pause and reduced motion", async () => {
   const node = () => ({
     events: {}, children: [], dataset: {}, classList: { toggle() {} },
@@ -63,7 +130,7 @@ test("hero scheduling respects visibility, focus, explicit pause and reduced mot
   hero.querySelector = () => controls;
   hero.contains = active => active === play;
   document.querySelector = () => hero;
-  document.createElement = node;
+  document.createElement = tag => tag === "button" && !play.type ? Object.assign(play, {type:"button"}) : node();
   let observe, timer;
   vm.runInNewContext(await source("home-scenes.js"), {
     document, matchMedia: () => motion, queueMicrotask,
