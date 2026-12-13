@@ -130,7 +130,17 @@ The existing `EVPropertyCard` entry points share a 4:3 media frame, photograph o
 
 `components.css` owns the search-input treatment, numbered and sequential pagination treatments, native dialog surface, action disclosures, semantic feedback, toast and skeleton presentation. `property-management.css` owns the scroll-contained management table and compatible record view. Caption and header semantics, pagination parameters, form values, validation and destructive confirmation steps stay with their callers. Dashboards share the skeleton and status presentation for pending sessions, fetch failures, permission messages and empty results. The account drawer, native confirmations and feedback respect reduced motion. Use the existing text-based messages and service methods when adopting the shared patterns in later phases.
 
-Individual page compositions, gallery and map layout, detailed data density and public footer visual refinement remain assigned to their corresponding page redesigns. See `docs/validation/v3-redesign-b-2-to-b-5-report.md` for responsive and interaction verification. Consolidated Section B awaits owner visual review.
+Individual page compositions, gallery and map layout, detailed data density and public footer visual refinement remain assigned to their corresponding page redesigns. See `docs/validation/v3-redesign-b-2-to-b-5-report.md` for responsive and interaction verification. The owner subsequently approved consolidated Section B when assigning C.1.
+
+### C.1 homepage and contextual property collections
+
+The owner directed a full-width architectural carousel under the existing public header, a separate discovery form beside the latest listings, and eligible recommendations and history ahead of editorial content. Four static scene definitions link to the catalogue or existing apartment, independent house and office space subtype searches. The first scene renders in HTML. The remaining images load on selection and crossfade after decoding. The page uses local WebP assets and portrait candidates. The public header retains its existing scroll threshold and dimensions, with light controls over photography and a translucent linen surface on scroll.
+
+The homepage requests ten newest published summaries on page zero. Shared compact cards retain the primary photograph, optional facts, linked title, favorite state and comparison control. The property type overlays the image. Agent profiles remain available through property details. For the homepage, a recommendation requires a real history or eligible favorite signal. Related ranking, fallback for established signals, history storage and stale-entry handling remain in their existing services.
+
+To adopt a contextual collection, load `property-carousel.js` once, place a `[data-property-track].property-track` element inside a section with an h2, and render one shared card wrapper per result. The module labels the native scrolling region, adds directional buttons, and observes track size, scroll position and child replacement. The calling page owns fetching, status, retry, eligibility and removal. Empty conditional sections use the HTML hidden attribute. Related and public agent collections adopt the carousel in their own phases. The main catalogue retains grid, filters, map and pagination. C.8 owns the later footer treatment.
+
+The owner review uses the local C.1 report and browser evidence. The homepage references supplied by the owner informed composition. Production images comprise existing repository photographs, local responsive crops and one generated sandstone office courtyard.
 
 ## 6. Decision control
 - Approved decisions may be reconsidered only with evidence of a material technical conflict, documented impact, and owner approval.
