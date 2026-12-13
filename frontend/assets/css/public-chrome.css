@@ -455,3 +455,32 @@
   .public-account__trigger > svg,
   .public-nav__links a::after, .public-nav__account > a:not(.btn)::after { transition: none; }
 }
+
+/* Public sticky chrome retains a solid linen fallback. */
+@supports (backdrop-filter: blur(16px)) {
+  .public-header.is-scrolled, .public-header:not([data-public-header="home"]) {
+    background-color: rgba(var(--ev-ivory-50-rgb), .89);
+    backdrop-filter: blur(16px);
+  }
+}
+.public-header[data-public-header="home"] { margin-bottom: calc(-1 * var(--public-nav-height)); }
+.public-header[data-public-header="home"]:not(.is-scrolled) .site-brand__wordmark { filter: brightness(0) invert(1); }
+.public-header[data-public-header="home"]:not(.is-scrolled) :is(.public-nav__toolbar a,.public-nav__toggle,.public-nav__fallback:not(.public-nav__fallback--close)) {
+  color: var(--ev-white); border-color: currentColor;
+}
+@media(min-width:992px) {
+  .public-header[data-public-header="home"]:not(.is-scrolled) :is(.public-nav__links a,.public-nav__account > a,.public-nav__icon-link,.public-account__trigger) {
+    color: var(--ev-white);
+  }
+  .public-header[data-public-header="home"]:not(.is-scrolled) :is(.public-nav__icon-link,.public-account__trigger):is(:hover,[aria-expanded="true"]) {
+    background: var(--ev-color-brand);
+  }
+  .public-header[data-public-header="home"]:not(.is-scrolled) .public-nav__links a::after { background: currentColor; }
+  .public-header[data-public-header="home"]:not(.is-scrolled) .public-nav__account > .btn { background: transparent; border-color: currentColor; }
+}
+
+
+.public-header[data-public-header="home"]:not(.is-scrolled) .public-nav__toggle:is(:hover,[aria-expanded="true"]),
+.public-header[data-public-header="home"]:not(.is-scrolled) .public-nav__toolbar a:hover {
+  background-color: var(--ev-color-brand);
+}

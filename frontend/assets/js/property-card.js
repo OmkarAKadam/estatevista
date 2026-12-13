@@ -531,7 +531,7 @@
     var imagePath = primaryImage(property);
     var hasImage = imagePath !== PLACEHOLDER_IMAGE;
     var headingTag = options.headingTag || "h3";
-    var ctaLabel = options.ctaLabel || "View details";
+    var ctaLabel = options.ctaLabel || "Details";
 
     var column = el("div", options.columnClass || "col");
     column.setAttribute("data-id", id);
@@ -619,13 +619,7 @@
     var footer = el("div", "card-estate__footer");
 
     if (type) {
-      footer.appendChild(el("span", "ev-badge ev-badge--neutral", type));
-    }
-
-    if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(property.publicAgentId || "")) {
-      var agentLink = el("a", "card-estate__agent", "Agent profile");
-      agentLink.href = "/agent-profile.html?id=" + property.publicAgentId;
-      footer.appendChild(agentLink);
+      media.appendChild(el("span", "card-estate__type", type));
     }
 
     var cta = el("span", "card-estate__cta");

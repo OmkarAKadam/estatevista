@@ -260,7 +260,7 @@
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--ev-space-2);
-  padding: clamp(16px, 2vw, 24px);
+  padding: var(--ev-space-4);
 }
 
 .card-estate__price-row {
@@ -287,7 +287,7 @@
 .card-estate__title {
   margin: 0;
   font-family: var(--ev-font-body);
-  font-size: var(--ev-type-card);
+  font-size: 1.08rem;
   font-weight: var(--ev-weight-bold);
   line-height: var(--ev-leading-snug);
   color: var(--ev-color-heading);
@@ -364,12 +364,12 @@
   flex-wrap: wrap;
   gap: var(--ev-space-2) var(--ev-space-3);
   margin-top: auto;
-  padding-top: var(--ev-space-4);
+  padding-top: var(--ev-space-2);
   border-top: 1px solid var(--ev-color-border);
 }
 
-.card-estate__agent { position: relative; z-index: 2; }
-.card-estate__footer > [data-compare-id] { flex-basis: 100%; }
+.card-estate__footer > [data-compare-id] { position: relative; z-index: 2; margin-inline-start: auto; min-height: 44px; padding-inline: .5rem; }
+.card-estate__footer:has([data-compare-id]) .card-estate__cta { margin-inline-end: auto; }
 .card-estate__footer > .discovery-compare-feedback { flex-basis: 100%; }
 
 .card-estate__cta {
@@ -1681,3 +1681,39 @@ dialog:is(.stage-dialog, .inquiry-detail-panel)[open] {
   cursor: pointer;
 }
 .ev-toast__dismiss:hover { background: var(--ev-color-surface); }
+
+/* Native, non-looping property collections. Grid consumers keep their layout. */
+.property-track {
+  --rail-count: 5;
+  --rail-gap: var(--ev-space-4);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(21rem, calc((100% - (var(--rail-count) - 1) * var(--rail-gap)) / var(--rail-count)));
+  gap: var(--rail-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding: 4px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ev-sage-300) transparent;
+}
+.property-track > * { width: auto; min-width: 0; scroll-snap-align: start; }
+.rail-controls { display: flex; justify-content: end; gap: .5rem; margin-top: .5rem; }
+.rail-controls button { border: 1px solid var(--ev-color-control-border); color: var(--ev-color-brand); background: var(--ev-color-bg); width: 44px; height: 44px; border-radius: 50%; }
+.rail-controls button:disabled { opacity: .45; }
+@media(max-width:1599px) { .property-track { --rail-count: 4; } }
+@media(max-width:1199px) { .property-track { --rail-count: 3; } }
+@media(max-width:900px) { .property-track { --rail-count: 2; } }
+@media(max-width:600px) { .property-track { grid-auto-columns: min(90%,21rem); } }
+@media(max-width:350px) { .property-track { grid-auto-columns: 100%; } }
+
+.card-estate__type {
+  position: absolute; inset: auto auto .6rem .6rem;
+  max-width: calc(100% - 1.2rem); overflow-wrap: anywhere;
+  padding: .15rem .5rem; border-radius: var(--ev-radius-sm);
+  color: var(--ev-color-on-brand); background: rgba(var(--ev-forest-900-rgb),.91);
+  font-size: .75rem; font-weight: var(--ev-weight-semibold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card-estate:focus-within .card-estate__media img { transform: scale(1.03); }
+}

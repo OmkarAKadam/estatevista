@@ -2,7 +2,7 @@
  * EstateVista — homepage behaviour (Stages 5.5 and 5.6).
  *
  * The property rail is a live PUBLIC search result:
- * GET /api/v1/properties?sort=newest&page=0&size=3
+ * GET /api/v1/properties?sort=newest&page=0&size=10
  *
  * Cards are rendered by the shared window.EVPropertyCard renderer. The page
  * never selects, filters, sorts, or fabricates properties locally, and it never
@@ -17,7 +17,7 @@
 
   var CARD = window.EVPropertyCard;
   var SKELETONS = window.EVSkeletons;
-  var HOME_PAGE_SIZE = 3;
+  var HOME_PAGE_SIZE = 10;
   var API_READY_TIMEOUT_MS = 5000;
 
   var grid = null;
@@ -241,7 +241,7 @@
     hide(errorPanel);
     show(loading);
     if (SKELETONS && typeof SKELETONS.cards === "function") {
-      SKELETONS.cards(skeletonHost, HOME_PAGE_SIZE, "col-md-6 col-lg-4");
+      SKELETONS.cards(skeletonHost, 3, "col-md-6 col-lg-4");
     }
     if (grid) {
       grid.setAttribute("aria-busy", "true");
@@ -287,7 +287,7 @@
 
     items.forEach(function (item) {
       var card = CARD.buildCardFromApiSummary(item, {
-        columnClass: "col-md-6 col-lg-4",
+        columnClass: "property-track__item",
         imageWidth: 800,
         imageHeight: 600
       });

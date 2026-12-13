@@ -41,49 +41,69 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <!-- Hero ------------------------------------------------------------------>
-    <section class="hero">
-      <div class="container ev-container">
-        <div class="row align-items-center g-4 gx-lg-5">
-          <div class="col-lg-6">
-            <p class="ev-eyebrow">Residential discovery</p>
-            <h1 class="hero__title">Find a home that fits your life.</h1>
-            <p class="ev-lede hero__lede">A considered collection of homes across India — with clear details, honest photography and no pressure to decide.</p>
-            <div class="hero__actions">
-              <a class="btn btn-primary" href="properties.html">Browse properties</a>
-              <a class="btn btn-ghost" href="about.html">
-                How we curate
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M2.5 8h10M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </a>
-            </div>
-            <ul class="hero__places">
-              <li>Bengaluru</li>
-              <li>Mumbai</li>
-              <li>Pune</li>
-              <li>Kochi</li>
-              <li>Jaipur</li>
-            </ul>
+    <section class="home-hero" aria-label="Property discovery" aria-roledescription="carousel">
+      <div class="home-slide is-active" aria-roledescription="slide" aria-label="1 of 4" role="group">
+        <img class="home-slide__image" src="assets/images/heroes/hero-home-exterior.webp" srcset="assets/images/heroes/scene-1-mobile.webp 720w, assets/images/heroes/hero-home-exterior.webp 1400w" sizes="100vw" alt="" width="1400" height="900" fetchpriority="high">
+        <div class="home-slide__inner">
+          <div class="home-slide__copy">
+            <p class="scene-kicker">Residential discovery</p>
+            <h1>Find a place <em>to call yours.</em></h1>
+            <p class="scene-description">Discover homes and spaces across India, from city apartments to quiet courtyard houses.</p>
+            <a class="scene-link" href="properties.html">Explore properties <span aria-hidden="true">↗</span></a>
           </div>
-          <div class="col-lg-6">
-            <figure class="hero__figure">
-              <img class="hero__image"
-                   src="assets/images/heroes/hero-home-exterior.webp"
-                   alt="A modern timber and glass home lit from within at dusk, with a mature tree in the front garden."
-                   width="1400" height="1050" fetchpriority="high" decoding="async">
-              <figcaption class="hero__tag">Representative home · Bengaluru</figcaption>
-            </figure>
-          </div>
+          <p class="scene-caption">Timber & glass<small>Garden residence</small></p>
         </div>
+      </div>
+      <div class="home-slide" inert aria-hidden="true" aria-roledescription="slide" aria-label="2 of 4" role="group">
+        <img class="home-slide__image" data-src="assets/images/categories/apartments.webp" data-srcset="assets/images/heroes/scene-2-mobile.webp 720w, assets/images/categories/apartments.webp 800w" sizes="100vw" alt="" width="1400" height="900">
+        <div class="home-slide__inner">
+          <div class="home-slide__copy">
+            <p class="scene-kicker">Apartment living</p>
+            <h2>A fresh view <em>of city life.</em></h2>
+            <p class="scene-description">Explore apartments with room for your everyday rituals.</p>
+            <a class="scene-link" href="properties.html?type=apartment">Browse apartments <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="scene-caption">Light & volume<small>Apartment interior</small></p>
+        </div>
+      </div>
+      <div class="home-slide" inert aria-hidden="true" aria-roledescription="slide" aria-label="3 of 4" role="group">
+        <img class="home-slide__image" data-src="assets/images/properties/heritage-haveli-wing-01.webp" data-srcset="assets/images/heroes/scene-3-mobile.webp 720w, assets/images/properties/heritage-haveli-wing-01.webp 800w" sizes="100vw" alt="" width="1400" height="900">
+        <div class="home-slide__inner">
+          <div class="home-slide__copy">
+            <p class="scene-kicker">Independent living</p>
+            <h2>A little room <em>to breathe.</em></h2>
+            <p class="scene-description">Find independent homes with space to settle in and make your own.</p>
+            <a class="scene-link" href="properties.html?type=independent%20house">Browse houses <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="scene-caption">Stone & water<small>Courtyard residence</small></p>
+        </div>
+      </div>
+      <div class="home-slide" inert aria-hidden="true" aria-roledescription="slide" aria-label="4 of 4" role="group">
+        <img class="home-slide__image" data-src="assets/images/heroes/studio-court.webp" data-srcset="assets/images/heroes/scene-4-mobile.webp 720w, assets/images/heroes/studio-court.webp 1600w" sizes="100vw" alt="" width="1400" height="900">
+        <div class="home-slide__inner">
+          <div class="home-slide__copy">
+            <p class="scene-kicker">Workspaces</p>
+            <h2>Make space <em>for ambition.</em></h2>
+            <p class="scene-description">Explore office spaces for your team and your next chapter.</p>
+            <a class="scene-link" href="properties.html?type=office%20space">Explore offices <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="scene-caption">Shade & sandstone<small>Studio courtyard</small></p>
+        </div>
+      </div>
+      <div class="scene-controls" hidden>
+        <button type="button" data-prev aria-label="Previous scene">←</button>
+        <span data-position>01 / 04</span>
+        <button type="button" data-next aria-label="Next scene">→</button>
+        <button type="button" data-play aria-label="Pause slideshow">Ⅱ</button>
       </div>
     </section>
 
     <!-- Search ---------------------------------------------------------------->
     <section class="search-band" aria-labelledby="search-heading">
       <div class="container ev-container">
+        <p class="ev-eyebrow">Property discovery</p>
+        <h2 id="search-heading">Find your next property.</h2>
         <form class="search-panel" id="homeSearch" action="properties.html" method="get" role="search">
-          <h2 class="visually-hidden" id="search-heading">Search properties</h2>
           <div class="search-panel__grid">
             <div class="search-panel__field search-panel__field--wide">
               <label class="form-label" for="searchLocation">Location or keyword</label>
@@ -133,7 +153,7 @@
           </a>
         </div>
 
-        <div class="row g-4" id="latestGrid" aria-busy="false"></div>
+        <div class="property-track" data-property-track aria-label="Latest properties" id="latestGrid" aria-busy="false"></div>
 
         <div class="latest__loading" id="latestLoading" role="status" aria-live="polite" hidden>
           <p class="latest__empty">Loading published properties…</p>
@@ -160,20 +180,31 @@
       </div>
     </section>
 
+    <section class="container ev-container discovery-panel" data-suggested-properties hidden aria-label="Recommended for you">
+      <h2>Recommended for you</h2>
+      <p role="status" aria-live="polite"></p>
+      <div class="property-track" data-property-track data-discovery-grid></div>
+    </section>
+    <section class="container ev-container discovery-panel" data-recent-properties hidden aria-label="Recently Viewed">
+      <h2>Recently Viewed</h2>
+      <button type="button" class="btn btn-outline-secondary" data-clear-recent>Clear recent history</button>
+      <p role="status" aria-live="polite"></p>
+      <div class="property-track" data-property-track data-discovery-grid></div>
+    </section>
+
     <!-- Categories ------------------------------------------------------------>
     <section class="categories" aria-labelledby="categories-heading" data-reveal>
       <div class="container ev-container">
         <div class="ev-section-head">
           <div class="ev-section-head__text">
             <p class="ev-eyebrow">Browse by type</p>
-            <h2 id="categories-heading">Start with the kind of home</h2>
-            <p class="ev-section-intro">Each category opens the properties page with that type already noted.</p>
+            <h2 id="categories-heading">Browse by property type.</h2>
           </div>
         </div>
 
         <div class="category-grid">
           <a class="category-tile" href="properties.html?type=apartment">
-            <img src="assets/images/categories/apartments.webp" alt="" width="800" height="1000" loading="lazy" decoding="async">
+            <img src="assets/images/properties/skyline-two-bed-residence-01.webp" alt="" width="800" height="1000" loading="lazy" decoding="async">
             <div class="category-tile__label">
               <div>
                 <h3 class="category-tile__title">Apartments</h3>
@@ -216,187 +247,47 @@
               </span>
             </div>
           </a>
+          <a class="category-tile" href="properties.html?type=office%20space">
+            <img src="assets/images/heroes/scene-4-mobile.webp" alt="" width="720" height="810" loading="lazy">
+            <div class="category-tile__label"><h3 class="category-tile__title">Office spaces</h3><span class="category-tile__arrow" aria-hidden="true">↗</span></div>
+          </a>
         </div>
       </div>
     </section>
 
-    <!-- Introduction ---------------------------------------------------------->
-    <section class="intro" aria-labelledby="intro-heading" data-reveal>
-      <div class="container ev-container">
-        <div class="row align-items-start g-4 gx-lg-5">
-          <div class="col-lg-5">
-            <figure class="intro__figure">
-              <img class="intro__image"
-                   src="assets/images/about/studio-interior.webp"
-                   alt="A warm, plant-filled living room with timber furniture and soft daylight from large windows."
-                   width="900" height="1100" loading="lazy" decoding="async">
-            </figure>
-          </div>
-          <div class="col-lg-6 offset-lg-1">
-            <div class="intro__body">
-              <p class="ev-eyebrow">The studio</p>
-              <h2 id="intro-heading">A shorter list, chosen with care.</h2>
-              <p>EstateVista is a fictional property studio created to explore how residential listings can be presented with clarity and restraint. We would rather show you a handful of homes that make sense than hundreds that do not.</p>
-              <p>Every entry is written the way we would want to read one: what the home is, where it sits, and what it costs — without the noise.</p>
-              <ul class="intro__list">
-                <li>Photography that reflects the property as it is.</li>
-                <li>Details that stay readable on a phone.</li>
-                <li>No pressure tactics, no artificial urgency.</li>
-              </ul>
-              <a class="btn btn-secondary" href="about.html">Read our story</a>
-            </div>
-          </div>
+    <section class="studio" aria-labelledby="studio-title" data-reveal>
+      <div class="studio-layout">
+        <div class="studio-copy">
+          <p class="ev-eyebrow">The EstateVista studio</p>
+          <h2 id="studio-title">Every space has <em>a story.</em></h2>
+          <p>A courtyard in the shade. A window that catches the morning light. The details that make a place feel right deserve a closer look.</p>
+          <a class="editorial-link" href="about.html">Read our story <span aria-hidden="true">↗</span></a>
         </div>
+        <figure><img src="assets/images/about/studio-interior.webp" width="900" height="1100" loading="lazy" alt="Sunlight falling across a timber coffee table and a linen sofa in a plant-filled room."><figcaption>Interior study · Light and texture</figcaption></figure>
       </div>
     </section>
-
-    <!-- Principles ------------------------------------------------------------>
-    <section class="principles" aria-labelledby="principles-heading">
-      <div class="container ev-container">
-        <div class="ev-section-head">
-          <div class="ev-section-head__text">
-            <p class="ev-eyebrow">Why EstateVista</p>
-            <h2 id="principles-heading">Built around how people actually search</h2>
-            <p class="ev-section-intro">Four simple commitments that shape every page on this site.</p>
-          </div>
-        </div>
-
-        <div class="row g-4">
-          <div class="col-sm-6 col-lg-3">
-            <div class="principle">
-              <span class="principle__icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="7"></circle>
-                  <path d="m20 20-3.6-3.6"></path>
-                </svg>
-              </span>
-              <h3>Curated, not crowded</h3>
-              <p>A focused collection rather than an endless feed, reviewed before anything is listed.</p>
-            </div>
-          </div>
-
-          <div class="col-sm-6 col-lg-3">
-            <div class="principle">
-              <span class="principle__icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M6 3h9l4 4v14H6z"></path>
-                  <path d="M14 3v5h5"></path>
-                  <path d="M9 13h7M9 17h5"></path>
-                </svg>
-              </span>
-              <h3>Details up front</h3>
-              <p>Room counts, built-up area, locality and status stated plainly on every listing.</p>
-            </div>
-          </div>
-
-          <div class="col-sm-6 col-lg-3">
-            <div class="principle">
-              <span class="principle__icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="13" height="16" rx="2"></rect>
-                  <path d="M7 8h5M7 12h5"></path>
-                  <path d="M19 5v12a2 2 0 0 1-2 2"></path>
-                </svg>
-              </span>
-              <h3>Easy to browse</h3>
-              <p>Fast, quiet pages that work with a keyboard, a small screen, or a slow connection.</p>
-            </div>
-          </div>
-
-          <div class="col-sm-6 col-lg-3">
-            <div class="principle">
-              <span class="principle__icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6a8 8 0 0 1 8-8h2a8 8 0 0 1 8 3z"></path>
-                  <path d="M9 12h6M9 15h4"></path>
-                </svg>
-              </span>
-              <h3>Guidance when asked</h3>
-              <p>Talk to a person when you want to, and browse on your own when you do not.</p>
-            </div>
-          </div>
-        </div>
+    <section class="principles" aria-labelledby="principles-heading" data-reveal>
+      <div class="home-wrap editorial-columns">
+        <div><p class="ev-eyebrow">Why EstateVista</p><h2 id="principles-heading">A clearer view <em>of each property.</em></h2></div>
+        <dl class="feature-list">
+          <dt>See the essentials</dt><dd>Read the asking price, location and available property details together.</dd>
+          <dt>Compare your options</dt><dd>Place up to three properties with the same purpose and category side by side.</dd>
+          <dt>Pick up where you left off</dt><dd>Return to recently viewed listings on this browser as your search takes shape.</dd>
+        </dl>
       </div>
     </section>
-
-    <!-- Testimonials ---------------------------------------------------------->
-    <section class="voices" aria-labelledby="voices-heading" data-reveal>
-      <div class="container ev-container">
-        <div class="ev-section-head">
-          <div class="ev-section-head__text">
-            <p class="ev-eyebrow">Illustrative voices</p>
-            <h2 id="voices-heading">What a calm search could feel like</h2>
-            <p class="ev-section-intro">Short examples written for this demonstration. They are not real people and not verified customer reviews.</p>
-            <p class="voices__notice">Fictional examples · not real testimonials</p>
-          </div>
-        </div>
-
-        <div class="row g-4">
-          <div class="col-md-6 col-lg-4">
-            <blockquote class="voice">
-              <p class="voice__quote">“Everything I needed was on the page, so the viewing was the first real conversation rather than the fifth.”</p>
-              <footer class="voice__person">
-                <span class="voice__initials" aria-hidden="true">AR</span>
-                <div>
-                  <cite class="voice__name">Ananya R.</cite>
-                  <p class="voice__role">Fictional example · Bengaluru</p>
-                </div>
-              </footer>
-            </blockquote>
-          </div>
-
-          <div class="col-md-6 col-lg-4">
-            <blockquote class="voice">
-              <p class="voice__quote">“No pop-ups and no calls I did not ask for. I shortlisted three homes on my own and chose one.”</p>
-              <footer class="voice__person">
-                <span class="voice__initials" aria-hidden="true">RM</span>
-                <div>
-                  <cite class="voice__name">Rohit M.</cite>
-                  <p class="voice__role">Fictional example · Kochi</p>
-                </div>
-              </footer>
-            </blockquote>
-          </div>
-
-          <div class="col-md-6 col-lg-4">
-            <blockquote class="voice">
-              <p class="voice__quote">“The photographs matched the house. That sounds like a low bar, but it decided the visit for me.”</p>
-              <footer class="voice__person">
-                <span class="voice__initials" aria-hidden="true">PS</span>
-                <div>
-                  <cite class="voice__name">Priya S.</cite>
-                  <p class="voice__role">Fictional example · Pune</p>
-                </div>
-              </footer>
-            </blockquote>
-          </div>
-        </div>
-      </div>
+    <section class="journey home-wrap" aria-labelledby="journey-heading" data-reveal>
+      <p class="ev-eyebrow">Your property journey</p><h2 id="journey-heading">From first look to first visit.</h2>
+      <ol>
+        <li><h3>Discover</h3><p>Start with a neighbourhood, property type or budget.</p><a href="#homeSearch">Search listings ↗</a></li>
+        <li><h3>Shortlist</h3><p>Use Compare on a listing to build your selection.</p><a href="/compare.html">Open comparison ↗</a></li>
+        <li><h3>Enquire</h3><p>Open a listing for its details and sign in as a buyer to ask about the property.</p><a href="/properties.html">Find a property ↗</a></li>
+      </ol>
     </section>
-
-    <!-- Closing call to action ------------------------------------------------>
-    <section class="cta-band" aria-labelledby="cta-heading" data-reveal>
-      <div class="container ev-container">
-        <div class="cta-band__inner">
-          <div class="cta-band__copy">
-            <p class="ev-eyebrow">Next step</p>
-            <h2 id="cta-heading">Ready to see what is available?</h2>
-            <p>Browse the current collection of apartments, villas and independent houses, each with the details you need before a visit.</p>
-          </div>
-          <a class="btn btn-on-dark" href="properties.html">Explore properties</a>
-        </div>
-      </div>
-    </section>
-    <section class="container ev-container discovery-panel" data-recent-properties hidden aria-label="Recently Viewed">
-      <h2>Recently Viewed</h2>
-      <button type="button" class="btn btn-outline-secondary" data-clear-recent>Clear recent history</button>
-      <p role="status" aria-live="polite"></p>
-      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" data-discovery-grid></div>
-    </section>
-    <section class="container ev-container discovery-panel" data-suggested-properties hidden aria-label="Recommended Properties">
-      <h2>Recommended Properties</h2>
-      <p role="status" aria-live="polite"></p>
-      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" data-discovery-grid></div>
+    <section class="closing" aria-labelledby="cta-heading" data-reveal>
+      <img src="assets/images/properties/backwater-view-apartment-01.webp" width="1200" height="900" alt="" loading="lazy">
+      <div class="home-wrap"><h2 id="cta-heading">Where will you <em>go next?</em></h2>
+        <a class="scene-link" href="/properties.html">Explore properties <span aria-hidden="true">↗</span></a></div>
     </section>
     <aside class="discovery-bar" data-compare-bar hidden aria-label="Comparison">
       <a data-compare-count href="/compare.html">Compare properties</a>
@@ -436,6 +327,8 @@
   <script src="assets/js/main.js" defer></script>
   <script src="assets/js/property-card.js" defer></script>
   <script src="assets/js/ui-skeletons.js" defer></script>
+  <script type="module" src="/assets/js/home-scenes.js"></script>
+  <script type="module" src="/assets/js/property-carousel.js"></script>
   <script src="assets/js/home.js" defer></script>
   <script type="module" src="assets/js/public/property-public-api.js"></script>
   <script type="module" src="assets/js/favorites/favorites-bridge.js"></script>

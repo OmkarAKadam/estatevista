@@ -29,7 +29,9 @@ function refresh() {
   for (const button of document.querySelectorAll("[data-compare-id]")) {
     const selected = ids.includes(propertyId(button.dataset.compareId));
     button.setAttribute("aria-pressed", String(selected));
-    button.textContent = selected ? "Added to Compare" : "Add to Compare";
+    const label = selected ? "Added to Compare" : "Add to Compare";
+    button.setAttribute("aria-label", label);
+    button.textContent = button.closest(".card-estate") ? (selected ? "Selected" : "+ Compare") : label;
   }
   if (counter) counter.textContent = "Compare properties (" + ids.length + "/" + COMPARE_LIMIT + ")";
   if (bar) bar.hidden = ids.length === 0 && !feedback?.textContent;

@@ -1,3 +1,4 @@
+import { subscribe, getAuthState } from "../auth/auth-state.js";
 import "../public/property-public-api.js";
 import { listFavorites } from "../favorites/favorites-service.js";
 import { button, el } from "../dashboard/ui.js";
@@ -6,6 +7,7 @@ import { detailCard, discardRecent, definitivelyUnavailable, propertyId, recent 
 const api = window.EVPublicPropertyApi;
 const recentHost = document.querySelector("[data-recent-properties]");
 const suggestionHost = document.querySelector("[data-suggested-properties]");
+const homepage = Boolean(suggestionHost?.querySelector("[data-property-track]"));
 let revision = 0;
 
 function renderCards(host, items, remove) {
@@ -64,7 +66,7 @@ async function recommend(viewed, favorites) {
   }
   const signals = [...distinct.values()];
   const excluded = new Set([...recent.read().map((entry) => entry.id), ...fav.map((item) => item.id)]);
-  if (!signals.length) return (await api.listPublishedProperties({ size: 6 })).items;
+  if (!signals.length) return homepage ? [] : (await api.listPublishedProperties({ size: 6 })).items;
   const matches = await Promise.allSettled(signals.map((signal) => api.getRelatedProperties(signal.id, { size: 6 })));
   const ranked = new Map();
   matches.forEach((result, i) => {
@@ -89,15 +91,15 @@ async function render() {
   recentHost.querySelector("[role=status]").textContent = "Loading recently viewed properties…";
   if (suggestionHost) {
     suggestionHost.querySelector("[data-discovery-grid]").replaceChildren();
-    suggestionHost.hidden = false;
+    suggestionHost.hidden = homepage;
     suggestionHost.querySelector("[role=status]").textContent = "Loading recommendations…";
   }
-  const favorites = suggestionHost ? listFavorites({ size: 4 }).catch(() => null) : null;
+  const favorites = suggestionHost && getAuthState().user?.role === "BUYER" ? listFavorites({ size: 4 }).catch(() => null) : null;
   const history = await loadRecent();
   if (current !== revision) return;
   const clear = recentHost.querySelector("[data-clear-recent]");
   clear.hidden = !recent.read().length;
-  recentHost.hidden = !history.properties.length && !history.partial;
+  recentHost.hidden = !history.properties.length && (homepage || !history.partial);
   recentHost.querySelector("[role=status]").textContent = history.partial
     ? "Some properties could not be loaded. Your history was kept." : "";
   renderCards(recentHost, history.properties, true);
@@ -116,4 +118,5 @@ async function render() {
 }
 recentHost.querySelector("[data-clear-recent]").addEventListener("click", () => { recent.write([]); void render(); });
 window.addEventListener("storage", (event) => { if (event.key === recent.key || event.key === null) void render(); });
-void render();
+if (suggestionHost) subscribe(() => { void render(); });
+if (!suggestionHost || getAuthState().status !== "unknown") void render();
