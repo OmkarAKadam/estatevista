@@ -13,10 +13,11 @@
   <link rel="stylesheet" href="/assets/css/property-management.css">
   <link rel="stylesheet" href="/assets/css/workspace.css">
 </head>
-<body class="mgmt-shell workspace-standalone ev-chat-page" data-chat-scope="agent" data-chat-role="AGENT">
+<body class="mgmt-shell workspace-standalone ev-chat-page" data-chat-scope="agent" data-chat-role="AGENT" data-workspace-role="AGENT" data-workspace-active="conversations">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
 
   <header class="site-header app-header" data-site-header></header>
+  <aside class="dash-sidebar" id="dash-sidebar" data-dash-sidebar aria-label="Workspace navigation" hidden></aside>
   <div class="mgmt-main">
   <main class="mgmt-content" id="main" tabindex="-1">
     <section class="workspace-page" aria-label="Conversation">
@@ -116,5 +117,6 @@
 
   <script type="module" src="../../assets/js/auth/auth-init.js"></script>
   <script type="module" src="../../assets/js/chat/chat-thread-page.js"></script>
+  <script type="module" src="/assets/js/dashboard/workspace-page.js"></script>
 </body>
 </html>

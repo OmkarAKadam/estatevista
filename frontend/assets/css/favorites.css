@@ -79,14 +79,7 @@
   margin-left: var(--ev-space-2);
 }
 
-.favorites-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ev-space-4);
-  margin-top: var(--ev-space-7);
-}
+.favorites-pagination { justify-content: center; }
 
 .favorites-pagination p {
   margin: 0;

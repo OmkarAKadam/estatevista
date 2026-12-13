@@ -1,8 +1,8 @@
 /* Stage 8.5 surfaces reuse the existing EstateVista shell and inputs. */
 .stage-content {
-  --stage-forest: #1e3a2e;
-  --stage-linen: #faf8f5;
-  --stage-bronze: #6d5c39;
+  --stage-forest: var(--ev-color-brand);
+  --stage-linen: var(--ev-color-bg);
+  --stage-bronze: var(--ev-color-accent-text);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -48,17 +48,6 @@
 .stage-form { display: grid; gap: .8rem; max-width: 36rem; }
 .stage-form .btn { justify-self: start; }
 .stage-form label { font-weight: 600; display: block; margin-block-end: .25rem; }
-.stage-dialog {
-  color: #231f20;
-  background: #faf8f5;
-  border: 1px solid #c7cbb8;
-  border-radius: .65rem;
-  padding: clamp(1rem, 4vw, 1.5rem);
-  width: min(33rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
-}
-.stage-dialog::backdrop { background: #0f1f17ae; }
 .stage-dialog output { display: block; padding: .5rem; border: 1px solid #c7cbb8; overflow-wrap: anywhere; user-select: all; }
 .stage-time { color: #3d4337; font-size: .875rem; }
 .stage-account-summary { margin-bottom: .5rem; }

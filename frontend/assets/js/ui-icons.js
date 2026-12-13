@@ -1,5 +1,12 @@
 // EstateVista outline icons. Paths are fixed local data and share a 24px viewBox.
 const ICON_PATHS = {
+  menu: "M4 6h16 M4 12h16 M4 18h16",
+  close: "m6 6 12 12 M18 6 6 18",
+  warning: "M12 3 2 20h20L12 3Z M12 9v5 M12 17h.01",
+  bed: "M3 19v-8h18v8 M3 16h18 M5 11V6h14v5 M8 11V9h8v2",
+  bath: "M3 12h18v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z M7 19l-1 2 M17 19l1 2 M6 12V6a2 2 0 0 1 4 0",
+  area: "M3 4h18v16H3z M7 8h3 M7 12h2 M7 16h3",
+  arrow: "M4 12h15m-6-6 6 6-6 6",
   "chevron-down": "m6 9 6 6 6-6",
   visits: "M4 5h16v15H4z M4 10h16 M8 3v4 M16 3v4",
   reports: "M5 21V4h14l-3 5 3 5H5",

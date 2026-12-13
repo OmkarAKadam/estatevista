@@ -65,7 +65,7 @@
           </div>
         </form>
 
-        <div class="inquiry-table-wrap" data-inquiry-table hidden>
+        <div class="inquiry-table-wrap" tabindex="0" role="region" aria-label="Inquiry records" data-inquiry-table hidden>
           <table class="mgmt-table">
             <caption class="visually-hidden">Inquiries assigned to you</caption>
             <thead>
@@ -103,7 +103,7 @@
         </div>
         <div class="inquiry-cards" data-inquiry-cards hidden></div>
 
-        <nav class="inquiry-pagination" data-inquiry-pagination aria-label="Inquiry pages" hidden>
+        <nav class="inquiry-pagination ev-page-controls" data-inquiry-pagination aria-label="Inquiry pages" hidden>
           <button class="btn btn-outline-secondary btn-sm" type="button" data-inquiry-prev>Previous</button>
           <p data-inquiry-page-status role="status" aria-live="polite"></p>
           <button class="btn btn-outline-secondary btn-sm" type="button" data-inquiry-next>Next</button>

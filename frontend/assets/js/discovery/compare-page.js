@@ -2,6 +2,7 @@ import "../public/property-public-api.js";
 import { initAuthNavigation } from "../auth/auth-ui.js";
 import { comparison, compatible, definitivelyUnavailable, pricePerArea } from "./local-properties.js";
 import { el, button, link } from "../dashboard/ui.js";
+import { syncCollection } from "../favorites/favorites-service.js";
 
 const host = document.querySelector("[data-comparison]");
 const status = document.querySelector("[data-comparison-status]");
@@ -76,8 +77,11 @@ async function render() {
     const image = el("img", { attributes: { src: card.resolveImagePath(property.primaryImageUrl),
       alt: "", width: 240, height: 180, loading: "lazy" } });
     image.addEventListener("error", () => { image.src = card.PLACEHOLDER_IMAGE; }, { once: true });
+    const favorite = card.createFavoriteButton(property);
+    favorite.classList.add("ev-favorite--inline");
     return el("th", { attributes: { scope: "col" } }, [image,
       link(property.title || "View property", "/property-details.html?id=" + encodeURIComponent(property.id)),
+      favorite,
       button("Remove", () => {
         comparison.write(comparison.read().filter((id) => id !== property.id));
         void render();
@@ -85,6 +89,7 @@ async function render() {
     ]);
   });
   table.append(el("thead", {}, [el("tr", {}, [el("th", { text: "Property", attributes: { scope: "col" } }), ...columns])]));
+  void syncCollection(active.map((property) => property.id)).catch(() => {});
   const values = active.map(dimensions);
   const rows = Object.keys(values[0]).filter((label) => values.some((row) => row[label] != null))
     .map((label) => el("tr", {}, [

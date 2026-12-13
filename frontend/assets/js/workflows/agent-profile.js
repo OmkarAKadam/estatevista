@@ -2,6 +2,7 @@ import { apiRequest } from "../core/api.js";
 import { initAuthNavigation } from "../auth/auth-ui.js";
 import { el, pagination, labelKey } from "../dashboard/ui.js";
 import { formatIst, uuid, workflowError } from "./common.js";
+import { syncCollection } from "../favorites/favorites-service.js";
 
 const id = new URLSearchParams(location.search).get("id");
 const status = document.querySelector("[data-agent-status]");
@@ -46,7 +47,8 @@ async function load(page = 0) {
         data.businessEmail && el("p", {}, [el("a", {
           text: data.businessEmail, attributes: { href: "mailto:" + encodeURIComponent(data.businessEmail) }
         })])].filter(Boolean));
-    listings.append(...properties.data.map((item) => window.EVPropertyCard.buildCardFromApiSummary(item)));
+    listings.append(...properties.data.map((item) => window.EVPropertyCard.buildCardFromApiSummary(item)).filter(Boolean));
+    void syncCollection(properties.data.map((item) => item.id)).catch(() => {});
     const navigation = pagination(properties.meta, load);
     if (navigation) pages.append(navigation);
     status.textContent = data.publishedPropertyCount

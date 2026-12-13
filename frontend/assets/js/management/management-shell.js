@@ -9,10 +9,10 @@
 import { apiRequest, ApiError } from "../core/api.js";
 import { clearSessionState } from "../auth/auth-service.js";
 import { requireAuthentication } from "../auth/auth-ui.js";
-import { setMobileWorkspaceLinks } from "../auth/site-navigation.js";
 import { getAuthRevision, getAuthState, subscribe } from "../auth/auth-state.js";
 import { navigationIcon, roleLinks } from "../dashboard/navigation.js";
 import { element } from "./dom.js";
+import { createIcon } from "../ui-icons.js";
 
 let expiredRedirectInFlight = false;
 
@@ -55,6 +55,7 @@ export async function requireManagementRole(allowedRoles) {
 }
 
 export function showAccessDenied() {
+  document.body.setAttribute("data-workspace-unavailable", "");
   const content = document.querySelector("[data-management-content]");
   if (content) {
     content.hidden = true;
@@ -83,26 +84,39 @@ export function initManagementShell({ role, active = "properties", owner = false
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
   const revision = getAuthRevision();
-  const entries = roleLinks(role).filter(([key]) => ["favorites", "inquiries", "properties", "assignments", "visits", "reports", "professional", "audit"].includes(key));
+  const entries = roleLinks(role).filter(([key]) => !["notifications", "profile"].includes(key));
   const ownerLink = ["users", "Account management", "/dashboard/admin/users.html"];
   if (owner) entries.push(ownerLink);
 
   const nav = element("nav", { attributes: { "aria-label": "Workspace" } });
   const list = element("ul", { className: "dash-sidebar__list" });
-  nav.append(element("p", { className: "dash-sidebar__label", text: "Workspace" }), list);
+  const accountList = element("ul", { className: "dash-sidebar__list" });
+  nav.append(element("p", { className: "dash-sidebar__label", text: "Workspace" }), list,
+    element("p", { className: "dash-sidebar__label", text: "Account" }), accountList);
+  const brand = element("a", { className: "dash-sidebar__brand", attributes: { href: "/index.html" } }, [
+    element("img", { attributes: { src: "/assets/images/brand/estatevista-wordmark.svg",
+      alt: "EstateVista", width: 1063, height: 266 } })
+  ]);
+  const close = element("button", { className: "dash-sidebar__close", type: "button",
+    attributes: { "data-workspace-close": "", "aria-label": "Close workspace navigation" } }, [createIcon("close")]);
 
   function render() {
-    list.replaceChildren(...entries.map(([key, label, href]) => {
+    const focusedHref = sidebar.contains(document.activeElement) ? document.activeElement.getAttribute("href") : null;
+    function renderLink([key, label, href]) {
       const link = element("a", {
         className: "dash-sidebar__link",
         attributes: { href, "aria-current": key === active ? "page" : null }
       }, [navigationIcon(key), element("span", { text: label })]);
       return element("li", {}, [link]);
-    }));
-    setMobileWorkspaceLinks(entries, active);
+    }
+    list.replaceChildren(...entries.map(renderLink));
+    accountList.replaceChildren(...roleLinks(role)
+      .filter(([key]) => ["notifications", "profile"].includes(key)).map(renderLink));
+    if (focusedHref) [...sidebar.querySelectorAll("a")].find((link) => link.getAttribute("href") === focusedHref)?.focus();
   }
-  sidebar.replaceChildren(nav);
+  sidebar.replaceChildren(element("div", { className: "dash-sidebar__header" }, [brand, close]), nav);
   sidebar.hidden = false;
+  document.body.removeAttribute("data-workspace-unavailable");
   document.body.classList.add("workspace-ready");
   render();
 
@@ -126,7 +140,8 @@ export function initManagementShell({ role, active = "properties", owner = false
     sidebar.replaceChildren();
     sidebar.hidden = true;
     document.body.classList.remove("workspace-ready");
-    setMobileWorkspaceLinks([]);
+    sidebar.removeAttribute("data-open");
+    sidebar.inert = !window.matchMedia("(min-width: 992px)").matches;
   }
   disposeShell = dispose;
   window.addEventListener("pagehide", dispose, { signal });
@@ -251,7 +266,7 @@ export function confirmDialog({ title, message, confirmLabel = "Confirm", destru
         dialog.close();
       }
       dialog.remove();
-      if (previousFocus && typeof previousFocus.focus === "function") {
+      if (previousFocus?.isConnected && typeof previousFocus.focus === "function") {
         previousFocus.focus();
       }
     }
@@ -268,7 +283,7 @@ export function confirmDialog({ title, message, confirmLabel = "Confirm", destru
     } else {
       dialog.setAttribute("open", "");
     }
-    accept.focus();
+    (destructive ? cancel : accept).focus();
   });
 }
 
@@ -277,18 +292,23 @@ export function toast(message, kind = "success") {
   if (!region) {
     return;
   }
-  const node = element("div", {
-    className: `ev-toast ev-toast--${kind}`,
-    text: message,
-    attributes: {
-      role: kind === "error" ? "alert" : "status",
-      tabindex: "-1"
-    }
+  const glyph = { success: "check", error: "warning", warning: "warning", info: "info" };
+  const tone = Object.hasOwn(glyph, kind) ? kind : "info";
+  const dismiss = element("button", { className: "ev-toast__dismiss", type: "button",
+    attributes: { "aria-label": "Dismiss message" } }, [createIcon("close", { size: 16 })]);
+  const node = element("div", { className: "ev-toast ev-toast--" + tone }, [
+    createIcon(glyph[tone], { size: 18 }), element("span", { text: message }), dismiss
+  ]);
+  const previousFocus = document.activeElement;
+  dismiss.addEventListener("click", () => {
+    node.remove();
+    if (previousFocus?.isConnected) previousFocus.focus();
   });
   region.append(node);
-  node.focus();
-  if (kind !== "error") {
-    window.setTimeout(() => node.remove(), 5000);
+  if (tone === "success" || tone === "info") {
+    window.setTimeout(() => {
+      if (!node.contains(document.activeElement)) node.remove();
+    }, 5000);
   }
 }
 

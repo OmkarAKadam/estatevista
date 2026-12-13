@@ -72,31 +72,20 @@ async function login(role) {
 async function sidebar(page, path) {
   const nav = page.getByRole("navigation", { name: "Workspace", exact: true });
   await nav.getByRole("link").first().waitFor({ state: "attached" });
-  const active = page.locator("[data-dash-sidebar] [aria-current=page], [data-site-header] .site-nav__list [aria-current=page], [data-site-header] .site-auth [aria-current=page]");
+  const active = nav.locator("[aria-current=page]");
   await active.first().waitFor({ state: "attached" });
   assert.ok(await active.count() >= 1, path);
   return active;
 }
 
-function isStandalone(path) {
-  return /\/(?:conversations?|profile|notifications)\.html(?:\?|$)/.test(path);
-}
-
 async function assertNavigation(page, path) {
-  if (!isStandalone(path)) {
-    await sidebar(page, path);
-    return;
-  }
-  const primary = page.getByRole("navigation", { name: "Primary", exact: true });
-  const active = primary.locator("[aria-current=page]");
-  await active.waitFor();
-  assert.equal(await page.locator("[data-dash-sidebar]").count(), 0, path);
+  await sidebar(page, path);
   await page.setViewportSize({ width: 390, height: 844 });
-  const toggle = primary.getByRole("button", { name: "Open navigation menu" });
+  const toggle = page.getByRole("button", { name: "Open workspace navigation", exact: true });
   await toggle.click();
-  await active.waitFor();
-  assert.ok(await page.locator("[data-mobile-workspace]").isHidden(), path);
+  await page.getByRole("navigation", { name: "Workspace", exact: true }).locator("[aria-current=page]").waitFor();
   await page.keyboard.press("Escape");
+  assert.ok(await toggle.evaluate((node) => node === document.activeElement));
   await page.setViewportSize({ width: 1440, height: 960 });
 }
 
@@ -111,13 +100,13 @@ async function inspectSessionLayout(page) {
   try {
     await visit(page, "/dashboard/agent/index.html");
     const header = page.locator("[data-site-header]");
-    const home = header.getByRole("link", { name: "Home", exact: true });
+    const title = header.locator(".workspace-topbar__title");
     const main = page.locator(".mgmt-main");
-    await home.waitFor();
-    const initial = [await home.boundingBox(), await main.boundingBox(), await header.boundingBox()];
+    await title.waitFor();
+    const initial = [await title.boundingBox(), await main.boundingBox(), await header.boundingBox()];
     releaseSession();
     await page.locator(".workspace-kpis").waitFor();
-    const ready = [await home.boundingBox(), await main.boundingBox(), await header.boundingBox()];
+    const ready = [await title.boundingBox(), await main.boundingBox(), await header.boundingBox()];
     assert.deepEqual(ready.map(({ x }) => Math.round(x)), initial.map(({ x }) => Math.round(x)));
     assert.equal(Math.round(ready[2].height), Math.round(initial[2].height));
   } finally {
@@ -294,45 +283,44 @@ try {
     const page = contexts[role];
     await inspect(page, role, "/dashboard/profile.html", "input[name=firstName]");
     await inspect(page, role, "/dashboard/notifications.html", ".workspace-notifications");
-    const nav = page.getByRole("navigation", { name: "Primary", exact: true });
+    const publicNavigation = page.getByRole("navigation", { name: "Primary", exact: true });
+    const workspaceNavigation = page.getByRole("navigation", { name: "Workspace", exact: true });
     const appSessionRequests = [];
     const observeSession = (request) => {
       if (new URL(request.url()).pathname === "/api/v1/auth/me") appSessionRequests.push(request);
     };
     page.on("request", observeSession);
-    await nav.getByRole("link", { name: "Home", exact: true }).click();
+    await page.locator(".dash-sidebar__brand").click();
     await page.waitForURL("**/index.html");
-    await nav.getByRole("link", { name: "Dashboard", exact: true }).waitFor();
+    await publicNavigation.getByRole("button", { name: "Account", exact: true }).click();
+    await publicNavigation.getByRole("link", { name: "Dashboard", exact: true }).waitFor();
     page.off("request", observeSession);
     assert.equal(appSessionRequests.length, 1);
-    assert.equal(await nav.getByRole("link", { name: "Messages", exact: true }).count(), role === "admin" ? 0 : 1);
-    await nav.getByRole("link", { name: /^Notifications/ }).waitFor();
-    await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+    assert.equal(await publicNavigation.getByRole("link", { name: "Messages", exact: true }).count(), role === "admin" ? 0 : 1);
+    await publicNavigation.getByRole("link", { name: /^Notifications/ }).first().waitFor();
+    await publicNavigation.getByRole("link", { name: "Dashboard", exact: true }).click();
     await page.waitForURL("**/dashboard/" + role + "/index.html");
-    await nav.getByRole("link", { name: "Browse Properties", exact: true }).click();
-    await page.waitForURL((url) => url.pathname === "/properties.html");
-    await page.goBack();
-    await page.waitForURL("**/dashboard/" + role + "/index.html");
-    await page.goForward();
-    await page.waitForURL((url) => url.pathname === "/properties.html");
-    await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
-    await page.waitForURL("**/dashboard/" + role + "/index.html");
+    await page.locator(".workspace-overview-heading a").first().waitFor();
+    if (role === "buyer") {
+      await workspaceNavigation.getByRole("link", { name: "Explore properties", exact: true }).click();
+      await page.waitForURL((url) => url.pathname === "/properties.html");
+      await page.goBack();
+      await page.waitForURL("**/dashboard/" + role + "/index.html");
+      await page.goForward();
+      await page.waitForURL((url) => url.pathname === "/properties.html");
+      await publicNavigation.getByRole("button", { name: "Account", exact: true }).click();
+      await publicNavigation.getByRole("link", { name: "Dashboard", exact: true }).click();
+      await page.waitForURL("**/dashboard/" + role + "/index.html");
+    }
     await page.setViewportSize({ width: 390, height: 844 });
-    const toggle = nav.getByRole("button", { name: "Open navigation menu" });
+    const toggle = page.getByRole("button", { name: "Open workspace navigation", exact: true });
     await toggle.click();
-    await page.locator("[data-mobile-workspace]").getByRole("link").first().waitFor();
-    await nav.getByRole("link", { name: "Home", exact: true }).waitFor();
-    if (screenshots) await page.screenshot({ path: join(screenshots, role + "-unified-mobile-menu.png") });
+    await workspaceNavigation.getByRole("link", { name: "Overview", exact: true }).waitFor();
+    if (screenshots) await page.screenshot({ path: join(screenshots, role + "-workspace-drawer.png") });
     await page.keyboard.press("Escape");
-    await toggle.waitFor();
     assert.ok(await toggle.evaluate((node) => node === document.activeElement));
     await toggle.click();
-    const workspaceLink = page.locator("[data-mobile-workspace]").getByRole("link").first();
-    const workspaceHref = await workspaceLink.getAttribute("href");
-    await workspaceLink.click();
-    await page.waitForURL(new URL(workspaceHref, base).href);
-    await toggle.click();
-    await nav.getByRole("link", { name: "Profile", exact: true }).click();
+    await workspaceNavigation.getByRole("link", { name: "Profile", exact: true }).click();
     await page.waitForURL("**/dashboard/profile.html");
   }
 
@@ -368,8 +356,10 @@ try {
   for (const role of roles) {
     const page = contexts[role];
     await page.setViewportSize({ width: 1440, height: 960 });
+    await visit(page, "/dashboard/" + role + "/index.html");
+    await page.locator(".workspace-topbar__trigger").click();
+    await page.getByRole("button", { name: "Log out", exact: true }).click();
     const nav = page.getByRole("navigation", { name: "Primary", exact: true });
-    await nav.getByRole("button", { name: "Log out", exact: true }).click();
     await page.waitForURL("**/index.html");
     await nav.getByRole("link", { name: "Log in", exact: true }).waitFor();
     assert.equal(await nav.getByRole("link", { name: "Dashboard", exact: true }).count(), 0);

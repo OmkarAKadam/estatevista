@@ -74,26 +74,13 @@
 }
 
 .ev-alert--error {
-  background: #fff5f1;
-  border-color: #e8b7a4;
-  color: #7a2f16;
+  background: var(--ev-color-danger-bg);
+  border-inline-start: 3px solid var(--ev-color-danger);
+  color: var(--ev-color-danger);
 }
 
 .ev-alert p {
   margin: 0 0 var(--ev-space-2);
-}
-
-.inquiry-table-wrap {
-  max-width: 100%;
-  min-width: 0;
-}
-
-.inquiry-table-wrap .mgmt-table {
-  min-width: 0;
-}
-
-.mgmt-shell .inquiry-table-wrap .mgmt-table th {
-  white-space: normal;
 }
 
 .inquiry-table__status,
@@ -163,15 +150,6 @@
 .inquiry-card__actions .btn,
 .inquiry-table-wrap .btn {
   min-height: 44px;
-}
-
-.inquiry-pagination {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ev-space-3);
-  justify-content: space-between;
-  margin-top: var(--ev-space-4);
 }
 
 .inquiry-pagination p {

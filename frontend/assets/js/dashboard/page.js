@@ -3,7 +3,7 @@ import { getAuthRevision, subscribe } from "../auth/auth-state.js";
 import { initAuthNavigation } from "../auth/auth-ui.js";
 import { initManagementShell } from "../management/management-shell.js";
 import { ROLE_NAMES } from "./navigation.js";
-import { errorMessage } from "./ui.js";
+import { el, errorMessage, showStatus } from "./ui.js";
 import { mountOverview } from "./dashboard-page.js";
 import { mountNotifications } from "./notification-page.js";
 import { mountAccounts } from "./owner-page.js";
@@ -14,6 +14,9 @@ const view = document.querySelector("[data-stage-view]");
 const status = document.querySelector("[data-stage-status]");
 const retry = document.querySelector("[data-stage-retry]");
 const login = document.querySelector("[data-stage-login]");
+const skeleton = el("div", { className: "workspace-loading", attributes: { "aria-hidden": "true", hidden: "" } },
+  Array.from({ length: 3 }, () => el("span", { className: "ev-skeleton-shimmer" })));
+status.after(skeleton);
 const { stagePage, stageRole } = document.body.dataset;
 const mounts = { overview: mountOverview, notifications: mountNotifications, users: mountAccounts, profile: mountProfile,
   visits: mountVisits, reports: mountReports, audit: mountAudit, professional: mountProfessional };
@@ -31,8 +34,9 @@ function clear() {
   view.hidden = true;
 }
 
-function message(text, { canRetry = false, signIn = false } = {}) {
-  status.textContent = text;
+function message(text, { canRetry = false, signIn = false, kind } = {}) {
+  showStatus(status, text, kind);
+  skeleton.hidden = kind !== "loading";
   status.hidden = !text;
   retry.hidden = !canRetry;
   login.hidden = !signIn;
@@ -44,19 +48,20 @@ async function start() {
   const signal = controller.signal;
   lifetime = controller;
   mounted = false;
-  message("Checking your session…");
+  message("Checking your session…", { kind: "loading" });
   const state = await initializeSession();
   if (signal.aborted) return;
   if (state.status !== "authenticated") {
     const unknown = state.status === "unknown";
     message(unknown ? "Could not verify your session." : "Sign in to continue.",
-      { canRetry: unknown, signIn: !unknown });
+      { canRetry: unknown, signIn: !unknown, kind: unknown ? "error" : "restricted" });
     return;
   }
   const { user } = state;
   if ((stageRole && stageRole !== user.role) || !Object.hasOwn(ROLE_NAMES, user.role) ||
       (user.accountStatus && user.accountStatus !== "ACTIVE")) {
-    message("You do not have access to this page.");
+    document.body.setAttribute("data-workspace-unavailable", "");
+    message("You do not have access to this page.", { kind: "restricted" });
     return;
   }
 
@@ -84,14 +89,14 @@ async function start() {
     if (hasWorkspace && !shellReady) document.body.setAttribute("data-workspace-unavailable", "");
     view.replaceChildren();
     view.hidden = true;
-    message(errorMessage(error), { canRetry: error.status !== 403 });
+    message(errorMessage(error), { canRetry: error.status !== 403, kind: error.status === 403 ? "restricted" : "error" });
   }
 
   if (hasWorkspace && stagePage !== "users") {
     disposeShell = initManagementShell({ role: user.role, active: stagePage });
     shellReady = true;
   }
-  message("Loading…");
+  message("Loading…", { kind: "loading" });
   try {
     await mounts[stagePage]({ user, signal, active, show, fail });
   } catch (error) {
@@ -105,7 +110,7 @@ subscribe(() => {
   if (mounted && revision !== getAuthRevision()) {
     mounted = false;
     clear();
-    message("Your session changed. Sign in to continue.", { signIn: true });
+    message("Your session changed. Sign in to continue.", { signIn: true, kind: "restricted" });
   }
 });
 retry.addEventListener("click", start);

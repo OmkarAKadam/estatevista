@@ -1,5 +1,5 @@
 import { apiRequest } from "../core/api.js";
-import { el, button, link, field, pagination, panel, statusRegion, errorMessage, labelKey } from "./ui.js";
+import { el, button, link, field, pagination, panel, statusRegion, showStatus, errorMessage, labelKey } from "./ui.js";
 import { categories, formatIst, workflowError } from "../workflows/common.js";
 
 const visitStatuses = ["PENDING", "CONFIRMED", "RESCHEDULE_PROPOSED", "DECLINED", "CANCELLED", "COMPLETED"];
@@ -36,24 +36,24 @@ function makeList(context, { title, path, filters = [], render, summary }) {
   const feedback = statusRegion();
   const list = el("div", { className: "stage-list" });
   const pages = el("div");
-  const form = el("form", { className: "stage-actions" }, [...filters, button("Apply filters", null, { submit: true })]);
+  const form = el("form", { className: "stage-toolbar ev-filter-toolbar" }, [...filters, button("Apply filters", null, { submit: true })]);
   let sequence = 0;
 
   async function load(page = 0, notice = "") {
     const current = ++sequence;
-    feedback.textContent = "Loading…";
+    showStatus(feedback, "Loading…", "loading");
     list.replaceChildren();
     pages.replaceChildren();
     try {
       const result = await apiRequest(path + "?" + query(form, page), { signal: context.signal });
       if (!context.active() || sequence !== current) return;
-      feedback.textContent = notice || (result.data.length ? "" : "No matching records.");
+      showStatus(feedback, notice || (result.data.length ? "" : "No matching records."), notice ? "success" : "empty");
       list.replaceChildren(...result.data.map((item) => render(item, (message) => load(page, message), form, load)));
       const navigation = pagination(result.meta, load);
       if (navigation) pages.append(navigation);
     } catch (error) {
       if (context.active() && sequence === current) {
-        feedback.textContent = workflowError(error);
+        showStatus(feedback, workflowError(error), "error");
         list.append(button("Try again", () => load(page)));
       }
     }
@@ -97,19 +97,29 @@ function actions(item, path, context, refresh) {
     const payload = Object.fromEntries(new FormData(form));
     if (payload.action === "ACCEPT") payload.expectedProposedAt = item.proposedAt;
     submit.disabled = true;
-    feedback.textContent = "Saving…";
+    form.setAttribute("aria-busy", "true");
+    showStatus(feedback, "Saving…", "loading");
     try {
       await apiRequest(path + "/" + encodeURIComponent(item.id), {
         method: "PATCH", body: JSON.stringify(payload), signal: context.signal
       });
       if (context.active()) await refresh("Action saved.");
     } catch (error) {
-      if (context.active()) feedback.textContent = workflowError(error);
+      if (context.active()) showStatus(feedback, workflowError(error), "error");
     } finally {
+      form.removeAttribute("aria-busy");
       submit.disabled = false;
     }
   });
-  return el("details", {}, [el("summary", { text: "Manage" }), form]);
+  const disclosure = el("details", { className: "ev-action-disclosure" }, [el("summary", { text: "Manage" }), form]);
+  disclosure.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && disclosure.open) {
+      event.preventDefault();
+      disclosure.open = false;
+      disclosure.firstElementChild.focus();
+    }
+  });
+  return disclosure;
 }
 
 export function mountVisits(context) {
@@ -214,13 +224,15 @@ export async function mountProfessional(context) {
     payload.experienceYears = payload.experienceYears == null ? null : Number(payload.experienceYears);
     payload.publishBusinessContacts = raw.has("publishBusinessContacts");
     submit.disabled = true;
-    feedback.textContent = "Saving…";
+    form.setAttribute("aria-busy", "true");
+    showStatus(feedback, "Saving…", "loading");
     try {
       await apiRequest(path, { method: "PUT", body: JSON.stringify(payload), signal: context.signal });
       if (context.active()) feedback.textContent = "Professional profile saved.";
     } catch (error) {
       if (context.active()) feedback.textContent = workflowError(error) || errorMessage(error);
     } finally {
+      form.removeAttribute("aria-busy");
       submit.disabled = false;
     }
   });

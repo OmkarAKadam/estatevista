@@ -17,54 +17,8 @@
 }
 
 /* -----------------------------------------------------------------------------
-   1. Dashboard shell
+   1. Management content and page controls
    -------------------------------------------------------------------------- */
-.mgmt-shell {
-  display: grid;
-  min-height: 100vh;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-
-
-.dash-sidebar__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ev-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.dash-sidebar__link {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: var(--ev-space-2) var(--ev-space-3);
-  border-radius: var(--ev-radius-sm);
-  color: rgba(250, 247, 242, 0.82);
-  font-size: var(--ev-text-sm);
-  font-weight: var(--ev-weight-medium);
-  text-decoration: none;
-}
-
-.dash-sidebar__link:hover {
-  background-color: rgba(250, 247, 242, 0.1);
-  color: var(--ev-ivory-50);
-}
-
-.dash-sidebar__link[aria-current="page"] {
-  background-color: rgba(157, 181, 165, 0.2);
-  color: var(--ev-ivory-50);
-  font-weight: var(--ev-weight-semibold);
-}
-
-.mgmt-main {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
 .mgmt-content {
   width: 100%;
   max-width: var(--ev-container-max);
@@ -246,7 +200,7 @@
   margin-bottom: var(--ev-space-4);
   padding: var(--ev-space-3) var(--ev-space-4);
   border: 1px solid var(--ev-color-border);
-  border-left: 3px solid var(--ev-terracotta-500);
+  border-inline-start: 3px solid var(--ev-color-info);
   border-radius: var(--ev-radius-sm);
   background-color: var(--ev-white);
   color: var(--ev-color-text-muted);
@@ -261,9 +215,10 @@
   margin-bottom: var(--ev-space-4);
   padding: var(--ev-space-4);
   border: 1px solid var(--ev-color-border);
-  border-left: 3px solid var(--ev-terracotta-700);
+  border-inline-start: 3px solid var(--ev-color-danger);
   border-radius: var(--ev-radius-sm);
-  background-color: var(--ev-white);
+  background-color: var(--ev-color-danger-bg);
+  color: var(--ev-color-danger);
 }
 
 .mgmt-alert[hidden] {
@@ -273,22 +228,6 @@
 .mgmt-alert__title {
   margin-bottom: var(--ev-space-2);
   font-size: var(--ev-text-lg);
-}
-
-.ev-empty {
-  padding: var(--ev-space-7) var(--ev-space-4);
-  text-align: center;
-}
-
-.ev-empty h3 {
-  margin-bottom: var(--ev-space-2);
-  font-size: var(--ev-text-xl);
-}
-
-.ev-empty p {
-  max-width: 52ch;
-  margin-inline: auto;
-  color: var(--ev-color-text-muted);
 }
 
 .mgmt-skeleton {
@@ -305,63 +244,49 @@
 /* -----------------------------------------------------------------------------
    3. Management lists
    -------------------------------------------------------------------------- */
-.mgmt-table-wrap {
+:is(.mgmt-table-wrap, .inquiry-table-wrap) {
   min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--ev-color-border);
   border-radius: var(--ev-radius-md);
-  background-color: var(--ev-white);
+  background: var(--ev-color-surface);
 }
-
-.mgmt-table-wrap::after {
-  display: block;
-  padding: 0 var(--ev-space-3) var(--ev-space-2);
-  color: var(--ev-color-text-muted);
-  content: "Scroll horizontally to see all columns";
-  font-size: var(--ev-text-xs);
-  text-align: right;
-}
-
 .mgmt-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 720px;
   margin: 0;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: var(--ev-text-sm);
+  color: var(--ev-color-text);
+  font-size: var(--ev-type-table);
 }
-
-.mgmt-table th,
-.mgmt-table td {
-  padding: var(--ev-space-3) var(--ev-space-4);
+.mgmt-table :is(th, td) {
+  padding: var(--ev-space-3);
   border-bottom: 1px solid var(--ev-color-border);
-  text-align: left;
+  text-align: start;
   vertical-align: middle;
 }
-
 .mgmt-table th {
-  background-color: var(--ev-ivory-50);
-  color: var(--ev-color-text-muted);
+  background: var(--ev-color-surface-alt);
+  color: var(--ev-color-heading);
   font-size: var(--ev-text-xs);
-  font-weight: var(--ev-weight-semibold);
-  letter-spacing: 0.04em;
+  font-weight: var(--ev-weight-bold);
+  letter-spacing: 0.035em;
   text-transform: uppercase;
-  white-space: nowrap;
 }
-
-.mgmt-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.mgmt-table td {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
+.mgmt-table td { overflow-wrap: anywhere; }
+.mgmt-table tbody tr:last-child td { border-bottom: 0; }
+.mgmt-table tbody tr:is(:hover, :focus-within) { background: var(--ev-color-hover); }
+.mgmt-table .mgmt-cell-category { min-width: 7.25rem; }
+.mgmt-table .mgmt-cell-number { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .mgmt-table .ev-badge,
 .mgmt-record__badge {
   flex: 0 0 auto;
 }
+.mgmt-table .ev-badge { white-space: nowrap; }
+.mgmt-table .mgmt-actions .btn { --bs-btn-padding-x: var(--ev-space-2); }
 
 .mgmt-property-cell {
   display: flex;
@@ -471,15 +396,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--ev-space-2);
-}
-
-.mgmt-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ev-space-3);
-  margin-top: var(--ev-space-4);
 }
 
 .mgmt-pagination__buttons {
@@ -723,22 +639,6 @@
 /* -----------------------------------------------------------------------------
    6. Dialogs and toasts
    -------------------------------------------------------------------------- */
-.ev-modal {
-  width: min(520px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
-  padding: 0;
-  overflow: auto;
-  border: 1px solid var(--ev-color-border);
-  border-radius: var(--ev-radius-md);
-  background-color: var(--ev-white);
-  box-shadow: var(--ev-shadow-md);
-  color: var(--ev-color-text);
-}
-
-.ev-modal::backdrop {
-  background-color: rgba(20, 52, 43, 0.48);
-}
-
 .ev-modal form {
   display: grid;
   gap: var(--ev-space-4);
@@ -783,20 +683,6 @@
   width: min(380px, calc(100vw - 32px));
   gap: var(--ev-space-2);
   pointer-events: none;
-}
-
-.ev-toast {
-  padding: var(--ev-space-3) var(--ev-space-4);
-  border: 1px solid var(--ev-color-border);
-  border-left: 3px solid var(--ev-status-available);
-  border-radius: var(--ev-radius-sm);
-  background-color: var(--ev-white);
-  box-shadow: var(--ev-shadow-md);
-  font-size: var(--ev-text-sm);
-}
-
-.ev-toast--error {
-  border-left-color: var(--ev-terracotta-700);
 }
 
 /* -----------------------------------------------------------------------------

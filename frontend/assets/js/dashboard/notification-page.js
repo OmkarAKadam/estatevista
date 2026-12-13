@@ -1,5 +1,5 @@
 import { notificationLink, notificationPage, readNotifications, signalNotificationChange } from "./notifications.js";
-import { el, button, errorMessage, formatDate, link, pagination, panel, statusRegion } from "./ui.js";
+import { el, button, errorMessage, formatDate, link, pagination, panel, statusRegion, showStatus } from "./ui.js";
 
 export async function mountNotifications(context) {
   const status = statusRegion();
@@ -28,7 +28,7 @@ export async function mountNotifications(context) {
     if (!quiet) {
       list.replaceChildren();
       pages.replaceChildren();
-      status.textContent = "Loading notifications…";
+      showStatus(status, "Loading notifications…", "loading");
     }
     try {
       const { data, meta } = await notificationPage(page, filter.value === "unread", signal);
@@ -37,8 +37,8 @@ export async function mountNotifications(context) {
         return load(Math.max(0, meta.totalPages - 1), quiet);
       }
       loaded = true;
-      status.textContent = data.length ? "" :
-        filter.value === "unread" ? "You have no unread notifications." : "You have no notifications.";
+      showStatus(status, data.length ? "" :
+        filter.value === "unread" ? "You have no unread notifications." : "You have no notifications.", "empty");
       let lastDate;
       list.replaceChildren(...data.flatMap((item) => {
         const date = new Date(item.createdAt);
@@ -68,7 +68,7 @@ export async function mountNotifications(context) {
       if (!context.active() || version !== sequence) return;
       if (error.status === 401 || error.status === 403) context.fail(error);
       else {
-        status.textContent = errorMessage(error);
+        showStatus(status, errorMessage(error), "error");
         retry.hidden = false;
       }
     }
@@ -85,7 +85,7 @@ export async function mountNotifications(context) {
       if (context.active()) {
         await load(page, true);
         if (context.active() && !status.textContent) {
-          status.textContent = id ? "Notification marked as read." : "Notifications marked as read.";
+          showStatus(status, id ? "Notification marked as read." : "Notifications marked as read.", "success");
         }
         if (context.active() && restoreRowFocus) {
           (list.querySelector("button") || filter).focus();
@@ -95,7 +95,7 @@ export async function mountNotifications(context) {
     } catch (error) {
       if (!context.active()) return;
       if (error.status === 401 || error.status === 403) context.fail(error);
-      else status.textContent = errorMessage(error);
+      else showStatus(status, errorMessage(error), "error");
     } finally {
       mutating = false;
       if (context.active()) controls.forEach((control) => { control.disabled = false; });

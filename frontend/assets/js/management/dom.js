@@ -7,6 +7,7 @@
  */
 
 import { statusBadgeClass, statusLabel } from "./constants.js";
+import { createIcon } from "../ui-icons.js";
 
 export const PLACEHOLDER_IMAGE = "/assets/images/brand/property-placeholder.svg";
 
@@ -96,11 +97,17 @@ export function statusBadge(status) {
   return badge;
 }
 
+function optionalNumber(value) {
+  return typeof value === "number" || (typeof value === "string" && value.trim()) ? Number(value) : NaN;
+}
+
 export function formatPrice(value, currency = "INR") {
-  const amount = Number(value);
+  const amount = optionalNumber(value);
   if (!Number.isFinite(amount)) {
     return "Price on request";
   }
+
+  if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return amount.toLocaleString("en-IN");
 
   try {
     return new Intl.NumberFormat("en-IN", {
@@ -109,17 +116,18 @@ export function formatPrice(value, currency = "INR") {
       maximumFractionDigits: amount % 1 === 0 ? 0 : 2
     }).format(amount);
   } catch {
-    return `${currency} ${amount.toLocaleString("en-IN")}`;
+    return amount.toLocaleString("en-IN");
   }
 }
 
 export function formatArea(value, unit = "") {
-  const amount = Number(value);
+  const amount = optionalNumber(value);
   if (!Number.isFinite(amount)) {
     return "—";
   }
   const formatted = amount.toLocaleString("en-IN", { maximumFractionDigits: 2 });
-  return unit ? `${formatted} ${unit}` : formatted;
+  const units = { SQ_FT: "sq ft", SQ_M: "m²", ACRE: "acre" };
+  return Object.hasOwn(units, unit) ? formatted + " " + units[unit] : formatted;
 }
 
 export function formatDate(value) {
@@ -162,7 +170,7 @@ export function descriptionList(rows) {
 
 export function emptyState(title, message, action) {
   const wrapper = element("div", { className: "ev-empty" });
-  wrapper.append(element("h3", { text: title }), element("p", { text: message }));
+  wrapper.append(createIcon("explore"), element("h3", { text: title }), element("p", { text: message }));
   if (action) {
     wrapper.append(action);
   }

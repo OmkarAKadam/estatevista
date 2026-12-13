@@ -205,6 +205,8 @@
       city: cleanText(summary.city),
       areaSqft:
         (unit === "SQFT" || unit === "SQ_FT") && areaValue !== null ? areaValue : null,
+      areaValue: areaValue,
+      areaUnit: unit,
       bedrooms: finiteNumber(summary.bedrooms),
       bathrooms: finiteNumber(summary.bathrooms),
       publicAgentId: cleanText(summary.publicAgentId),
@@ -258,7 +260,13 @@
     return resolveImagePath(images[0]);
   }
 
+  var createSharedIcon;
+  function setIconFactory(factory) {
+    createSharedIcon = factory;
+  }
+
   function arrowIcon() {
+    if (createSharedIcon) return createSharedIcon("arrow", { size: 16 });
     var NS = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(NS, "svg");
     var path = document.createElementNS(NS, "path");
@@ -282,6 +290,11 @@
   /* ------------------------------------------------------------- favorites */
 
   function heartIcon(filled) {
+    if (createSharedIcon) {
+      var icon = createSharedIcon("favorites", { size: 18 });
+      if (filled) icon.setAttribute("fill", "currentColor");
+      return icon;
+    }
     var NS = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(NS, "svg");
     var path = document.createElementNS(NS, "path");
@@ -514,7 +527,7 @@
 
     var title = cleanText(property.title) || "Untitled property";
     var id = cleanText(property.id);
-    var href = "property-details.html" + (id ? "?id=" + encodeURIComponent(id) : "");
+    var href = "/property-details.html" + (id ? "?id=" + encodeURIComponent(id) : "");
     var imagePath = primaryImage(property);
     var hasImage = imagePath !== PLACEHOLDER_IMAGE;
     var headingTag = options.headingTag || "h3";
@@ -558,7 +571,11 @@
     card.appendChild(media);
 
     var body = el("div", "card-estate__body");
-    body.appendChild(el("p", "card-estate__price", formatPrice(property.price)));
+    var priceRow = el("div", "card-estate__price-row");
+    priceRow.appendChild(el("p", "card-estate__price", formatPrice(property.price)));
+    var listingType = listingTypeLabel(property.listingType);
+    if (listingType) priceRow.appendChild(el("span", "card-estate__purpose", listingType));
+    body.appendChild(priceRow);
 
     var heading = el(headingTag, "card-estate__title");
     var link = el("a", null, title);
@@ -569,31 +586,34 @@
     var location = locationLabel(property);
 
     if (location) {
-      body.appendChild(el("p", "card-estate__location", location));
+      var locationLine = el("p", "card-estate__location");
+      if (createSharedIcon) locationLine.appendChild(createSharedIcon("pin", { size: 16 }));
+      locationLine.appendChild(document.createTextNode(location));
+      body.appendChild(locationLine);
     }
 
-    var metaParts = [];
     var type = displayTypeLabel(property);
-    var listingType = listingTypeLabel(property.listingType);
-    var beds = countLabel(property.bedrooms, "bedroom");
-    var baths = countLabel(property.bathrooms, "bathroom");
+    var isCommercial = cleanText(property.category).toUpperCase() === "COMMERCIAL";
     var area = formatArea(property.areaSqft);
-
-    if (listingType) {
-      metaParts.push(listingType);
+    var areaUnits = { SQ_M: "m²", ACRE: "acre" };
+    var otherArea = finiteNumber(property.areaValue);
+    if (!area && otherArea > 0 && Object.hasOwn(areaUnits, property.areaUnit)) {
+      area = otherArea.toLocaleString("en-IN") + " " + areaUnits[property.areaUnit];
     }
-    if (beds) {
-      metaParts.push(beds);
-    }
-    if (baths) {
-      metaParts.push(baths);
-    }
-    if (area) {
-      metaParts.push(area);
-    }
-
-    if (metaParts.length > 0) {
-      body.appendChild(el("p", "card-estate__meta", metaParts.join(" \u00B7 ")));
+    var metadata = [
+      ["bed", isCommercial ? "" : countLabel(property.bedrooms, "bedroom")],
+      ["bath", isCommercial ? "" : countLabel(property.bathrooms, "bathroom")],
+      ["area", area]
+    ].filter(function (entry) { return entry[1]; });
+    if (metadata.length) {
+      var list = el("ul", "card-estate__meta");
+      metadata.forEach(function (entry) {
+        var item = el("li");
+        if (createSharedIcon) item.appendChild(createSharedIcon(entry[0], { size: 17 }));
+        item.appendChild(document.createTextNode(entry[1]));
+        list.appendChild(item);
+      });
+      body.appendChild(list);
     }
 
     var footer = el("div", "card-estate__footer");
@@ -621,7 +641,7 @@
       compare.type = "button";
       compare.setAttribute("data-compare-id", id);
       compare.setAttribute("aria-pressed", "false");
-      body.appendChild(compare);
+      footer.appendChild(compare);
     }
     card.appendChild(body);
     column.appendChild(card);
@@ -701,6 +721,7 @@
 
   window.EVPropertyCard = {
     PLACEHOLDER_IMAGE: PLACEHOLDER_IMAGE,
+    setIconFactory: setIconFactory,
     TYPE_LABELS: TYPE_LABELS,
     STATUS_BADGES: STATUS_BADGES,
     buildCard: buildCard,

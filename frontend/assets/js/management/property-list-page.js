@@ -1,3 +1,4 @@
+import { labelKey } from "../dashboard/ui.js";
 /**
  * Stage 4.7 property list page.
  *
@@ -223,17 +224,17 @@ function renderTable(rows) {
     const tr = element("tr");
     tr.append(
       element("td", {}, [propertyCell(row, editHref)]),
-      element("td", {}, [
-        element("span", { text: row.category || "—" }),
+      element("td", { className: "mgmt-cell-category" }, [
+        element("span", { text: labelKey(row.category) }),
         element("br"),
-        element("small", { className: "text-muted", text: row.subtype || "" })
+        element("small", { className: "text-muted", text: row.subtype ? labelKey(row.subtype) : "" })
       ]),
       element("td", {}, [
         element("span", { text: city }),
         element("br"),
         element("small", { className: "text-muted", text: area })
       ]),
-      element("td", { text: price }),
+      element("td", { text: price, className: "mgmt-cell-number" }),
       element("td", {}, [statusBadge(row.status)]),
       element("td", {}, [actionGroup(row)])
     );
@@ -551,17 +552,18 @@ function wireEvents() {
         return;
       }
       const { action, propertyId } = button.dataset;
-      if (action === "status") {
-        button.disabled = true;
-        handleStatusAction(propertyId).finally(() => {
-          button.disabled = false;
-        });
-      } else if (action === "archive") {
-        button.disabled = true;
-        handleArchiveAction(propertyId).finally(() => {
-          button.disabled = false;
-        });
-      }
+      const handler = action === "status" ? handleStatusAction : action === "archive" ? handleArchiveAction : null;
+      if (!handler || button.disabled) return;
+
+      const restoreFocus = document.activeElement === button;
+      button.disabled = true;
+      void handler(propertyId).finally(() => {
+        button.disabled = false;
+        if (restoreFocus && document.activeElement === document.body) {
+          const destination = button.isConnected ? button : refs.filters?.querySelector("input, select");
+          destination?.focus();
+        }
+      });
     });
   }
 }

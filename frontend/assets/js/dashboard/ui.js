@@ -1,4 +1,5 @@
 import { element } from "../management/dom.js";
+import { createIcon } from "../ui-icons.js";
 
 export { element as el };
 
@@ -17,6 +18,24 @@ export function link(text, href, className) {
 
 export function statusRegion() {
   return element("p", { attributes: { role: "status", "aria-live": "polite" } });
+}
+
+/** Update the existing live region without putting API details in markup. */
+export function showStatus(region, text, kind) {
+  region.replaceChildren();
+  region.classList.toggle("ev-feedback", Boolean(text && kind));
+  if (kind && text) {
+    region.dataset.feedback = kind;
+    if (kind === "loading") {
+      region.append(element("span", { className: "ev-feedback__loading ev-skeleton-shimmer", attributes: { "aria-hidden": "true" } }));
+    } else {
+      const glyph = { empty: "explore", success: "check", error: "warning", restricted: "info" }[kind] || "info";
+      region.append(createIcon(glyph, { size: 20 }));
+    }
+  } else {
+    delete region.dataset.feedback;
+  }
+  if (text) region.append(element("span", { text }));
 }
 
 export function panel(title, children = []) {
@@ -43,13 +62,15 @@ export function field(label, name, options = {}) {
 export function pagination(meta, load) {
   if (!meta || (!meta.hasPrevious && !meta.hasNext)) return null;
   const previous = button("Previous", () => load(meta.page - 1));
+  previous.classList.add("btn-sm");
   const next = button("Next", () => load(meta.page + 1));
+  next.classList.add("btn-sm");
   previous.disabled = !meta.hasPrevious;
   next.disabled = !meta.hasNext;
   return element("nav", {
-    className: "stage-actions stage-pagination",
+    className: "stage-pagination ev-page-controls",
     attributes: { "aria-label": "Pagination" }
-  }, [previous, element("span", { text: "Page " + (meta.page + 1) }), next]);
+  }, [previous, element("span", { text: "Page " + (meta.page + 1), attributes: { "aria-current": "page" } }), next]);
 }
 
 export function formatDate(value) {
@@ -58,7 +79,8 @@ export function formatDate(value) {
 }
 
 export function labelKey(value) {
-  const label = String(value).toLowerCase().replaceAll("_", " ");
+  if (typeof value !== "string" || !value.trim()) return "—";
+  const label = value.toLowerCase().replaceAll("_", " ");
   return label ? label[0].toUpperCase() + label.slice(1) : "";
 }
 
