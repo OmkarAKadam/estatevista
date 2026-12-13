@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Properties - EstateVista</title>
-  <meta name="description" content="Browse fictional property listings across India on EstateVista.">
+  <meta name="description" content="Explore residential and commercial properties across India. Search by location, listing type and budget.">
   <link rel="icon" href="/assets/images/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
   <link rel="stylesheet" href="/vendor/maplibre-gl/6.21.0/maplibre-gl.css">
@@ -46,15 +46,16 @@
       <div class="container ev-container">
         <div class="discovery-heading">
           <div class="discovery-heading__copy">
-            <h1>Browse properties</h1>
-            <p>Explore residential and commercial listings for sale or rent.</p>
+            <p class="discovery-eyebrow">PROPERTY DISCOVERY</p>
+            <h1>Find a place that fits your life.</h1>
+            <p>Explore homes and spaces across India, with the details you need to make your next move.</p>
           </div>
           <div class="discovery-view-toggle" role="group" aria-label="Results view">
             <button type="button" class="btn btn-outline-secondary discovery-view-toggle__btn is-active" id="viewListBtn" aria-pressed="true">
               <span class="discovery-view-toggle__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
               </span>
-              List
+              Grid
             </button>
             <button type="button" class="btn btn-outline-secondary discovery-view-toggle__btn" id="viewMapBtn" aria-pressed="false">
               <span class="discovery-view-toggle__icon" aria-hidden="true">
@@ -68,26 +69,35 @@
         <form class="property-filters" id="propertyFilters" aria-label="Search and filter properties">
           <div class="discovery-toolbar">
             <div class="discovery-search">
-              <label class="visually-hidden" for="filterSearch">Search by keyword or location</label>
+              <label class="discovery-control-label" for="filterSearch">Location or keyword</label>
               <input type="search" class="form-control" id="filterSearch" name="keyword"
                      maxlength="100" placeholder="Keyword or location">
+            </div>
+            <div class="discovery-purpose">
+              <label class="discovery-control-label" for="filterListingType">I am looking to</label>
+              <select class="form-select" id="filterListingType" name="listingType">
+                <option value="">Buy or rent</option>
+                <option value="SALE">Buy</option>
+                <option value="RENT">Rent</option>
+              </select>
+            </div>
+            <div class="discovery-budget">
+              <label class="discovery-control-label" for="filterMinPrice">Price range (INR)</label>
+              <div class="discovery-budget__fields">
+                <input type="number" class="form-control" id="filterMinPrice" name="minPrice" min="0" step="0.01" placeholder="Min" aria-label="Minimum price in Indian rupees" aria-describedby="filterPriceError">
+                <span aria-hidden="true">to</span>
+                <input type="number" class="form-control" id="filterMaxPrice" name="maxPrice" min="0" step="0.01" placeholder="Any" aria-label="Maximum price in Indian rupees" aria-describedby="filterPriceError">
+              </div>
+              <small class="ev-field-error text-danger d-block" id="filterPriceError" role="alert" hidden></small>
             </div>
             <button class="btn btn-outline-secondary discovery-toggle" id="filterToggle" type="button"
                     aria-expanded="false" aria-controls="advancedFilters">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                 <path d="M3 6h18M6 12h12m-9 6h6"></path>
               </svg>
-              Filters <span id="advancedFilterCount" class="discovery-toggle__count" hidden></span>
+              More filters <span id="advancedFilterCount" class="discovery-toggle__count" hidden></span>
             </button>
-            <div class="discovery-sort">
-              <label class="visually-hidden" for="filterSort">Sort by</label>
-              <select class="form-select" id="filterSort" name="sort">
-                <option value="newest" selected>Newest</option>
-                <option value="oldest">Oldest</option>
-                <option value="price_asc">Lowest price</option>
-                <option value="price_desc">Highest price</option>
-              </select>
-            </div>
+            <button class="btn btn-primary discovery-submit" type="submit">Show properties</button>
           </div>
 
           <div class="discovery-filters" id="advancedFilters" inert>
@@ -104,28 +114,6 @@
                   <select class="form-select form-select-sm" id="filterSubtype" name="subtypeId">
                     <option value="">All subtypes</option>
                   </select>
-                </div>
-                <div class="col-6 col-md-3 col-lg-2">
-                  <label for="filterListingType" class="form-label small">Listing</label>
-                  <select class="form-select form-select-sm" id="filterListingType" name="listingType">
-                    <option value="">Sale or rent</option>
-                    <option value="SALE">For sale</option>
-                    <option value="RENT">For rent</option>
-                  </select>
-                </div>
-
-                <div class="col-6 col-md-4 col-lg-2">
-                  <label for="filterMinPrice" class="form-label small">Min price (INR)</label>
-                  <input type="number" class="form-control form-control-sm" id="filterMinPrice"
-                         name="minPrice" min="0" step="0.01" placeholder="0"
-                         aria-describedby="filterPriceError">
-                </div>
-                <div class="col-6 col-md-4 col-lg-2">
-                  <label for="filterMaxPrice" class="form-label small">Max price (INR)</label>
-                  <input type="number" class="form-control form-control-sm" id="filterMaxPrice"
-                         name="maxPrice" min="0" step="0.01" placeholder="Any"
-                         aria-describedby="filterPriceError">
-                  <small class="ev-field-error text-danger d-block" id="filterPriceError" role="alert" hidden></small>
                 </div>
                 <div class="col-6 col-md-4 col-lg-2">
                   <label for="filterCity" class="form-label small">City</label>
@@ -185,8 +173,21 @@
           <button type="button" class="btn btn-ghost btn-sm" id="clearSummaryFilters">Clear all</button>
         </div>
 
-        <h2 class="visually-hidden" id="propertyResultsHeading" tabindex="-1">Property results</h2>
-        <p class="ev-results-count text-muted" id="resultsCount" role="status" aria-live="polite"></p>
+        <div class="discovery-results-bar">
+          <div>
+            <h2 id="propertyResultsHeading" tabindex="-1">Available properties</h2>
+            <p class="ev-results-count text-muted" id="resultsCount" role="status" aria-live="polite"></p>
+          </div>
+          <div class="discovery-results-bar__tools">
+            <label for="filterSort">Sort by</label>
+            <select class="form-select" id="filterSort" name="sort" form="propertyFilters" aria-label="Sort properties">
+              <option value="newest" selected>Newest</option>
+              <option value="oldest">Oldest</option>
+              <option value="price_asc">Lowest price</option>
+              <option value="price_desc">Highest price</option>
+            </select>
+          </div>
+        </div>
 
         <div class="discovery-layout" id="discoveryLayout" data-view="list">
           <div class="discovery-layout__list" id="discoveryListPanel">
@@ -258,13 +259,13 @@
         </div>
       </div>
     </section>
-    <section class="container ev-container discovery-panel" data-recent-properties hidden aria-label="Recently Viewed">
+    <section class="container ev-container discovery-panel discovery-panel--contextual" data-recent-properties hidden aria-label="Recently Viewed">
       <h2>Recently Viewed</h2>
       <button type="button" class="btn btn-outline-secondary" data-clear-recent>Clear recent history</button>
       <p role="status" aria-live="polite"></p>
       <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" data-discovery-grid></div>
     </section>
-    <section class="container ev-container discovery-panel" data-suggested-properties hidden aria-label="Recommended Properties">
+    <section class="container ev-container discovery-panel discovery-panel--contextual" data-suggested-properties hidden aria-label="Recommended Properties">
       <h2>Recommended Properties</h2>
       <p role="status" aria-live="polite"></p>
       <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" data-discovery-grid></div>
