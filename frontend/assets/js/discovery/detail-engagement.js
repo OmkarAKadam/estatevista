@@ -16,14 +16,14 @@ function mountCalculator(property) {
   const numeric = (label, name, value, min, max, step) => field(label, name, {
     type: "number", value, min, max, step, required: ""
   });
-  const controls = el("form", { className: "discovery-fields" }, [
+  const controls = el("form", { className: "property-emi__inputs" }, [
     numeric("Property price (INR)", "price", property.price, 1, MAX_PRICE, "any"),
     numeric("Down payment (INR)", "amount", property.price / 5, 0, MAX_PRICE, "any"),
     numeric("Down payment (%)", "percent", 20, 0, 100, "any"),
     numeric("Illustrative annual interest rate (%)", "rate", 8.5, 0, MAX_RATE, "any"),
     numeric("Loan tenure (years)", "years", 20, 1, MAX_YEARS, 1)
   ]);
-  const results = el("dl", { className: "discovery-fields" });
+  const results = el("dl", { className: "property-emi__results" });
   const notice = el("p", { attributes: { role: "status" } });
   const labels = { monthly: "Monthly EMI", principal: "Loan principal", interest: "Total interest", repayment: "Total repayment" };
   const chart = el("meter", { attributes: { min: 0, max: 1, "aria-label": "Principal share of total repayment" } });
@@ -50,8 +50,13 @@ function mountCalculator(property) {
   }
   controls.addEventListener("submit", (event) => event.preventDefault());
   controls.addEventListener("input", update);
-  calculator.append(el("h2", { text: "Estimate your EMI" }), controls, notice, results, chart,
-    el("p", { text: "Illustrative estimate only. Excludes processing fees, taxes, insurance and other charges." }));
+  calculator.classList.add("property-emi");
+  calculator.append(el("p", { className: "ev-eyebrow", text: "Plan the numbers" }),
+    el("h2", { text: "Estimate your EMI" }),
+    el("p", { className: "property-emi__intro", text: "Explore an illustrative monthly repayment based on the asking price." }),
+    el("div", { className: "property-emi__layout" }, [controls, el("div", { className: "property-emi__outcome" }, [results, chart])]),
+    notice,
+    el("p", { className: "property-emi__disclaimer", text: "Illustrative estimate only. Excludes processing fees, taxes, insurance and other charges." }));
   update();
 }
 

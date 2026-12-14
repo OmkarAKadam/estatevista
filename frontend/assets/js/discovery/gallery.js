@@ -9,6 +9,7 @@ const zoom = dialog.querySelector("[data-gallery-zoom]");
 const viewport = dialog.querySelector("[data-gallery-viewport]");
 const full = viewport.querySelector("img");
 const count = dialog.querySelector("[data-gallery-count]");
+const inlineCount = document.querySelector("#detailImageCount");
 const controls = [...document.querySelectorAll("[data-gallery-step]")];
 const placeholder = window.EVPropertyCard.PLACEHOLDER_IMAGE;
 let assets = [];
@@ -42,11 +43,14 @@ function showImage(image, asset, width, responsive = false) {
 function select(index) {
   active = index;
   const image = assets[active];
+  main.classList.add("is-changing");
+  requestAnimationFrame(() => requestAnimationFrame(() => main.classList.remove("is-changing")));
   showImage(main, image, 1200, true);
   const position = "Image " + (active + 1) + " of " + assets.length;
   caption.textContent = image.fallback ? "No photograph is available for this property." : position;
   count.textContent = position;
-  [...thumbs.children].forEach((thumb, i) => thumb.setAttribute("aria-pressed", String(i === active)));
+  if (inlineCount) inlineCount.textContent = image.fallback ? "Photograph unavailable" : assets.length > 1 ? position : "1 photograph";
+  [...thumbs.children].forEach((thumb) => thumb.setAttribute("aria-pressed", String(Number(thumb.dataset.imageIndex) === active)));
   if (dialog.open) {
     resetZoom();
     showImage(full, image, 1600);
@@ -61,7 +65,7 @@ function keys(event) {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   event.preventDefault();
   step(event.key === "ArrowRight" ? 1 : -1);
-  if (thumbs.contains(event.target)) thumbs.children[active]?.focus();
+  if (thumbs.contains(event.target)) thumbs.querySelector(`[data-image-index="${active}"]`)?.focus();
 }
 
 function gestures(surface) {
@@ -92,11 +96,13 @@ function mount({ property } = {}) {
   thumbs.hidden = assets.length < 2;
   controls.forEach((control) => { control.hidden = assets.length < 2; });
   if (!real) assets = [{ url: placeholder, alt: "Property photograph unavailable", fallback: true }];
-  if (assets.length > 1) assets.forEach((asset, i) => {
+  if (assets.length > 1) assets.slice(1, 3).forEach((asset, offset) => {
+    const i = offset + 1;
     const button = document.createElement("button");
     button.className = "property-gallery__thumb";
     button.type = "button";
     button.setAttribute("aria-label", "Show image " + (i + 1) + " of " + assets.length);
+    button.dataset.imageIndex = String(i);
     const image = document.createElement("img");
     image.width = 160;
     image.height = 120;

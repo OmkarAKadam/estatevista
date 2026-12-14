@@ -59,44 +59,103 @@
       <div class="container ev-container">
         <div id="propertyDetail" hidden>
           <div class="property-detail__layout">
+            <div class="property-detail__identity">
+              <div class="property-detail__identity-copy">
+                <p class="ev-eyebrow">A closer look</p>
+                <h1 class="property-detail__title" id="detailTitle">Property details</h1>
+                <p class="property-detail__location" id="detailLocation"></p>
+              </div>
+              <div class="property-detail__identity-meta">
+                <p class="property-detail__price" id="detailPrice"></p>
+                <div class="property-detail__badges" id="detailBadges"></div>
+              </div>
+              <div class="property-detail__actions" aria-label="Property actions">
+                <button class="btn btn-primary" type="button" data-inquiry-focus>Enquire about this property</button>
+                <button class="btn btn-secondary ev-chat-action" type="button" data-chat-message-agent hidden>Message agent</button>
+                <span data-compare-detail></span>
+                <span id="detailFavoriteHost" class="property-detail__favorite"></span>
+                <span class="ev-chat-property-feedback" data-chat-property-feedback role="status" aria-live="polite" hidden></span>
+                <a class="property-detail__back" href="properties.html">Back to properties</a>
+              </div>
+              <div class="discovery-toolbar property-detail__share" data-share-property hidden></div>
+            </div>
+
             <div class="property-detail__gallery">
               <figure class="property-gallery">
                 <div class="property-gallery__main">
                   <img id="detailMainImage" src="assets/images/brand/property-placeholder.svg"
                        alt="Property photograph" width="1200" height="900" decoding="async">
+                  <button class="property-gallery__view" type="button" data-gallery-open hidden>View all photos</button>
+                  <span class="property-gallery__count" id="detailImageCount" aria-live="polite"></span>
                 </div>
                 <div class="property-gallery__thumbs" id="detailThumbs" role="group" aria-label="Property image thumbnails"></div>
-                <div class="discovery-toolbar" aria-label="Gallery controls">
+                <div class="property-gallery__controls" aria-label="Gallery controls">
                   <button class="btn btn-outline-secondary" type="button" data-gallery-step="-1" hidden>Previous image</button>
                   <button class="btn btn-outline-secondary" type="button" data-gallery-step="1" hidden>Next image</button>
-                  <button class="btn btn-outline-secondary" type="button" data-gallery-open hidden>Open image gallery</button>
                 </div>
-                <figcaption class="property-gallery__caption" id="detailImageCaption"></figcaption>
+                <figcaption class="visually-hidden property-gallery__caption" id="detailImageCaption"></figcaption>
               </figure>
             </div>
 
-            <div class="property-detail__summary">
-              <p class="ev-eyebrow">Property details</p>
-              <h1 class="property-detail__title" id="detailTitle">Property details</h1>
-              <p class="property-detail__location" id="detailLocation"></p>
-              <p class="property-detail__price" id="detailPrice"></p>
-              <div class="property-detail__badges" id="detailBadges"></div>
-
-              <dl class="property-facts" id="detailFacts"></dl>
-
-              <div class="property-detail__actions">
-                <button class="btn btn-primary" type="button" data-inquiry-focus>Enquire about this home</button>
-                <button class="btn btn-secondary ev-chat-action" type="button" data-chat-message-agent hidden>Message agent</button>
-                <a class="btn btn-secondary" href="properties.html">Back to properties</a>
-                <span data-compare-detail></span>
-                <span id="detailFavoriteHost" class="property-detail__favorite"></span>
-                <span class="ev-chat-property-feedback" data-chat-property-feedback role="status" aria-live="polite" hidden></span>
-              </div>
-              <div class="discovery-toolbar" data-share-property hidden></div>
-            </div>
           </div>
 
-          <section class="property-detail__section property-detail__section--wide ev-inquiry-panel"
+          <div class="property-detail__body">
+          <div class="property-detail__content">
+            <section class="property-detail__section property-detail__section--wide property-detail__section--description" aria-labelledby="detailDescriptionHeading">
+              <p class="ev-eyebrow">The property</p>
+              <h2 id="detailDescriptionHeading">About this property</h2>
+              <p id="detailDescription"></p>
+            </section>
+
+            <section class="property-detail__section property-detail__section--specs" aria-labelledby="detailSpecsHeading">
+              <p class="ev-eyebrow">At a glance</p>
+              <h2 id="detailSpecsHeading">Property specifications</h2>
+              <dl class="property-facts" id="detailFacts"></dl>
+            </section>
+
+            <section class="property-detail__section property-detail__section--amenities" aria-labelledby="detailAmenitiesHeading">
+              <p class="ev-eyebrow">Considered details</p>
+              <h2 id="detailAmenitiesHeading">Features & amenities</h2>
+              <p id="detailAmenities"></p>
+            </section>
+
+            <section class="property-detail__section property-detail__section--wide property-detail__section--location" id="detailLocationSection" aria-labelledby="detailLocationHeading">
+              <div class="property-location-map__head">
+                <div>
+                  <p class="ev-eyebrow">The neighbourhood</p>
+                  <h2 id="detailLocationHeading">Location</h2>
+                  <p class="property-location-map__summary" id="detailLocationSummary">Map location is not available for this property.</p>
+                </div>
+                <p class="property-location-map__coords" id="detailLocationCoords" hidden></p>
+              </div>
+              <div class="ev-map-shell ev-map-shell--detail">
+                <div class="ev-map-canvas-wrap">
+                  <div id="detailMap" class="ev-map-canvas ev-map-canvas--detail" aria-label="Property location map" role="region"></div>
+                  <div class="ev-map-overlay" id="detailMapOverlay" hidden>
+                    <div class="ev-map-overlay__card">
+                      <p class="ev-map-overlay__title" id="detailMapOverlayTitle">Map unavailable</p>
+                      <p class="ev-map-overlay__message" id="detailMapOverlayMessage"></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="property-location-map__note" id="detailLocationNote">Exact map location is shown only when coordinates were provided for this listing.</p>
+            </section>
+          </div>
+
+          <aside class="property-detail__aside" aria-label="Contact about this property">
+            <section class="property-agent-panel" aria-label="Property contact">
+              <p class="ev-eyebrow">Your point of contact</p>
+              <div class="property-agent-panel__identity" id="propertyAgentIdentity" hidden>
+                <span class="property-agent-avatar" id="propertyAgentAvatar" aria-hidden="true"></span>
+                <h2 id="propertyAgentHeading">Speak with the listing agent</h2>
+              </div>
+              <h2 id="propertyAgentHeadingFallback">Speak with the listing agent</h2>
+              <p>Ask a question or arrange a visit to learn more about this property.</p>
+              <div id="propertyWorkflowActions" class="property-workflow-actions" hidden></div>
+            </section>
+
+            <section class="property-detail__section ev-inquiry-panel property-detail__inquiry"
                    id="inquirySection" aria-labelledby="inquiryHeading" hidden>
             <h2 id="inquiryHeading">Enquire about this home</h2>
             <p class="ev-inquiry-panel__property" id="inquiryPropertyTitle">Send an inquiry about this property</p>
@@ -132,47 +191,9 @@
               <p>You can review its status in your inquiry history. The agent has not been contacted beyond this recorded inquiry.</p>
               <a class="btn btn-primary" id="inquiryHistoryLink" href="dashboard/buyer/inquiries.html">View my inquiries</a>
             </div>
-          </section>
-
-          <div class="property-detail__content">
-            <section class="property-detail__section property-detail__section--wide" aria-labelledby="detailDescriptionHeading">
-              <h2 id="detailDescriptionHeading">About this property</h2>
-              <p id="detailDescription"></p>
             </section>
-
-            <section class="property-detail__section" aria-labelledby="detailSpecsHeading">
-              <h2 id="detailSpecsHeading">Property specifications</h2>
-              <dl class="property-specs" id="detailSpecs"></dl>
-            </section>
-
-            <section class="property-detail__section" aria-labelledby="detailAmenitiesHeading">
-              <h2 id="detailAmenitiesHeading">Amenities</h2>
-              <p id="detailAmenities"></p>
-            </section>
-
-            <section class="property-detail__section property-detail__section--wide" data-emi hidden></section>
-            <div class="property-detail__section property-detail__section--wide" id="propertyWorkflowActions" hidden></div>
-            <section class="property-detail__section property-detail__section--wide" id="detailLocationSection" aria-labelledby="detailLocationHeading">
-              <div class="property-location-map__head">
-                <div>
-                  <h2 id="detailLocationHeading">Location</h2>
-                  <p class="property-location-map__summary" id="detailLocationSummary">Map location is not available for this property.</p>
-                </div>
-                <p class="property-location-map__coords" id="detailLocationCoords" hidden></p>
-              </div>
-              <div class="ev-map-shell ev-map-shell--detail">
-                <div class="ev-map-canvas-wrap">
-                  <div id="detailMap" class="ev-map-canvas ev-map-canvas--detail" aria-label="Property location map" role="region"></div>
-                  <div class="ev-map-overlay" id="detailMapOverlay" hidden>
-                    <div class="ev-map-overlay__card">
-                      <p class="ev-map-overlay__title" id="detailMapOverlayTitle">Map unavailable</p>
-                      <p class="ev-map-overlay__message" id="detailMapOverlayMessage"></p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <p class="property-location-map__note" id="detailLocationNote">Exact map location is shown only when coordinates were provided for this listing.</p>
-            </section>
+          </div>
+          <section class="property-detail__section property-detail__section--wide" data-emi hidden></section>
           </div>
         </div>
 
@@ -218,7 +239,7 @@
           </a>
         </div>
         <div class="ev-skeleton-grid row g-4" id="relatedSkeleton" aria-hidden="true" hidden></div>
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" id="relatedGrid"></div>
+        <div class="property-track" data-property-track id="relatedGrid" aria-busy="false"></div>
       </div>
     </section>
     <dialog class="discovery-gallery-dialog" data-gallery-dialog aria-label="Property image gallery">
@@ -284,6 +305,8 @@
   <script type="module" src="assets/js/auth/auth-init.js"></script>
   <script type="module" src="/assets/js/discovery/compare-entry.js"></script>
   <script type="module" src="/assets/js/discovery/detail-engagement.js"></script>
+  <script type="module" src="/assets/js/discovery/property-detail-presentation.js"></script>
   <script type="module" src="/assets/js/discovery/gallery.js"></script>
+  <script type="module" src="/assets/js/property-carousel.js"></script>
 </body>
 </html>

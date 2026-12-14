@@ -407,6 +407,10 @@
       detail.residentialDetails && typeof detail.residentialDetails === "object"
         ? detail.residentialDetails
         : {};
+    var commercial =
+      detail.commercialDetails && typeof detail.commercialDetails === "object"
+        ? detail.commercialDetails
+        : {};
     var amenities = (Array.isArray(detail.amenities) ? detail.amenities : [])
       .map(function (amenity) {
         return amenity && typeof amenity === "object" ? text(amenity.name) : "";
@@ -418,13 +422,13 @@
     return {
       id: text(detail.id),
       title: text(detail.title) || "Property details",
-      description: text(detail.description),
+      description: typeof detail.description === "string" ? detail.description.replace(/\r\n?/g, "\n").trim() : "",
       type: CARD.normalizeApiType(detail),
       subtype: text(detail.subtype),
       category: text(detail.category),
       listingType: text(detail.listingType).toUpperCase(),
       status: text(detail.status).toLowerCase() || "published",
-      price: Number.isFinite(Number(detail.price)) ? Number(detail.price) : null,
+      price: detail.price !== null && detail.price !== undefined && Number.isFinite(Number(detail.price)) ? Number(detail.price) : null,
       locality: text(location.locality),
       city: text(location.city),
       location: location,
@@ -433,6 +437,9 @@
       areaUnit: text(detail.areaUnit),
       bedrooms: Number(residential.bedrooms),
       bathrooms: Number(residential.bathrooms),
+      residentialDetails: residential,
+      commercialDetails: commercial,
+      primaryAgent: detail.primaryAgent && typeof detail.primaryAgent === "object" ? detail.primaryAgent : null,
       amenities: amenities,
       publicAgentId: text(detail.publicAgentId),
       images: orderedImages(detail, images)
@@ -467,8 +474,8 @@
         label: "Listing type",
         value: CARD.listingTypeLabel(property.listingType) || text(property.listingType)
       },
-      { label: "Bedrooms", value: CARD.countLabel(property.bedrooms, "bedroom") },
-      { label: "Bathrooms", value: CARD.countLabel(property.bathrooms, "bathroom") },
+      { label: "Bedrooms", value: property.category === "RESIDENTIAL" ? CARD.countLabel(property.bedrooms, "bedroom") : "" },
+      { label: "Bathrooms", value: property.category === "RESIDENTIAL" ? CARD.countLabel(property.bathrooms, "bathroom") : "" },
       { label: "Built-up area", value: areaLabel(property) }
     ];
 
@@ -483,6 +490,31 @@
         return;
       }
 
+      var wrapper = el("div", "property-facts__item");
+      wrapper.appendChild(el("dt", null, item.label));
+      wrapper.appendChild(el("dd", null, item.value));
+      facts.appendChild(wrapper);
+    });
+
+    var details = property.category === "COMMERCIAL" ? property.commercialDetails : property.residentialDetails;
+    var extra = property.category === "COMMERCIAL"
+      ? [
+          { label: "Washrooms", value: CARD.countLabel(Number(details.washrooms), "washroom") },
+          { label: "Parking", value: CARD.countLabel(Number(details.parkingSpaces), "parking space") },
+          { label: "Floor", value: details.floorNumber !== null && details.floorNumber !== undefined && details.floorNumber !== "" ? "Floor " + details.floorNumber : "" },
+          { label: "Total floors", value: CARD.countLabel(Number(details.totalFloors), "floor") },
+          { label: "Suitable for", value: text(details.suitableFor) },
+          { label: "Power backup", value: typeof details.powerBackup === "boolean" ? (details.powerBackup ? "Available" : "Not available") : "" }
+        ]
+      : [
+          { label: "Furnishing", value: CARD.humanizeEnum(details.furnishingStatus) },
+          { label: "Parking", value: CARD.countLabel(Number(details.parkingSpaces), "parking space") },
+          { label: "Floor", value: details.floorNumber !== null && details.floorNumber !== undefined && details.floorNumber !== "" ? "Floor " + details.floorNumber : "" },
+          { label: "Total floors", value: CARD.countLabel(Number(details.totalFloors), "floor") },
+          { label: "Balconies", value: CARD.countLabel(Number(details.balconies), "balcony") }
+        ];
+    extra.forEach(function (item) {
+      if (!item.value) return;
       var wrapper = el("div", "property-facts__item");
       wrapper.appendChild(el("dt", null, item.label));
       wrapper.appendChild(el("dd", null, item.value));
@@ -615,7 +647,6 @@
     var specs = byId("detailSpecs");
     var status = CARD.statusBadge(property.status);
     var items = [
-      { label: "Property ID", value: text(property.id) },
       { label: "Listing type", value: CARD.listingTypeLabel(property.listingType) },
       { label: "Category", value: CARD.humanizeEnum(property.category) },
       { label: "Subtype", value: CARD.humanizeEnum(property.subtype) },
@@ -644,10 +675,10 @@
   }
 
   function renderDescription(property) {
-    setText(
-      "detailDescription",
-      text(property.description) || "No description has been supplied for this property."
-    );
+    var description = byId("detailDescription");
+    var section = description && description.closest("section");
+    if (description) description.textContent = property.description;
+    if (section) section.hidden = !text(property.description);
   }
 
   function renderAmenities(property) {
@@ -661,15 +692,9 @@
           })
       : [];
 
-    if (amenities.length > 0) {
-      setText("detailAmenities", amenities.join(" \u00B7 "));
-      return;
-    }
-
-    setText(
-      "detailAmenities",
-      "No amenity details have been supplied for this property."
-    );
+    var section = byId("detailAmenities")?.closest("section");
+    setText("detailAmenities", amenities.join(" \u00B7 "));
+    if (section) section.hidden = amenities.length === 0;
   }
 
   function renderBadges(property) {
