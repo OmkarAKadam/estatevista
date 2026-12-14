@@ -1,71 +1,122 @@
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-const chapters = [...document.querySelectorAll("[data-chapter]")];
+const journeyChapters = [...document.querySelectorAll("[data-chapter]")];
 const journeyImages = [...document.querySelectorAll("[data-journey-image]")];
+const journeyCaptions = [
+  "Begin with a place that draws you in.",
+  "Bring the useful details into view.",
+  "Connect when the next step feels right."
+];
 
-function activateChapter(index) {
-  chapters.forEach((chapter, position) => {
+function activateJourney(index) {
+  if (index < 0 || index >= journeyChapters.length) return;
+  journeyChapters.forEach((chapter, position) => {
     chapter.classList.toggle("is-active", position === index);
     if (position === index) chapter.setAttribute("aria-current", "step");
     else chapter.removeAttribute("aria-current");
   });
   journeyImages.forEach((image, position) => image.classList.toggle("is-active", position === index));
+  const caption = document.querySelector("[data-journey-caption]");
+  const count = document.querySelector("[data-journey-count]");
+  const progress = document.querySelector("[data-journey-progress]");
+  if (caption) caption.textContent = journeyCaptions[index];
+  if (count) count.textContent = String(index + 1).padStart(2, "0");
+  if (progress) progress.style.width = `${((index + 1) / journeyChapters.length) * 100}%`;
 }
 
-if ("IntersectionObserver" in window && !reducedMotion.matches && chapters.length) {
-  const chapterObserver = new IntersectionObserver((entries) => {
-    const visible = entries.filter((entry) => entry.isIntersecting)
-      .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-    if (visible) activateChapter(chapters.indexOf(visible.target));
-  }, { rootMargin: "-32% 0px -32% 0px", threshold: [0, .2, .5, .8] });
-  chapters.forEach((chapter) => chapterObserver.observe(chapter));
+function observeChapters(nodes, callback) {
+  if (!nodes.length) return;
+  if ("IntersectionObserver" in window) {
+    let active = -1;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      const index = nodes.indexOf(visible.target);
+      if (index !== active) {
+        active = index;
+        callback(index);
+      }
+    }, { rootMargin: "-36% 0px -36% 0px", threshold: [0, .2, .45, .7, 1] });
+    nodes.forEach((node) => observer.observe(node));
+    return;
+  }
+
+  let scheduled = false;
+  const update = () => {
+    scheduled = false;
+    const marker = window.innerHeight * .5;
+    const index = nodes.reduce((best, node, current) => {
+      const rect = node.getBoundingClientRect();
+      const distance = Math.abs((rect.top + rect.bottom) / 2 - marker);
+      return distance < best.distance ? { index: current, distance } : best;
+    }, { index: 0, distance: Infinity }).index;
+    callback(index);
+  };
+  window.addEventListener("scroll", () => {
+    if (!scheduled) {
+      scheduled = true;
+      requestAnimationFrame(update);
+    }
+  }, { passive: true });
+  update();
 }
 
-const featureTabs = [...document.querySelectorAll("[data-feature]")];
-const featureImage = document.querySelector("[data-feature-image]");
-const featurePanel = document.getElementById("featurePanel");
-const featureCaptions = ["Explore at your own pace", "See meaningful differences", "Find the right point of contact", "Make space for your next step"];
-const featureDescriptions = [
-  ["/assets/images/heroes/hero-home-exterior.webp", "Contemporary home framed by its landscape"],
-  ["/assets/images/categories/apartments.webp", "Apartment building with contemporary architecture"],
-  ["/assets/images/heroes/studio-court.webp", "Quiet architectural courtyard with greenery"],
-  ["/assets/images/about/studio-interior.webp", "Light-filled interior with natural materials"]
+observeChapters(journeyChapters, activateJourney);
+
+const featureChapters = [...document.querySelectorAll("[data-feature-chapter]")];
+const featureImages = [...document.querySelectorAll("[data-feature-image]")];
+const featureButtons = [...document.querySelectorAll("[data-feature-select]")];
+const featureCaptions = [
+  "Explore by place, type and the details that matter.",
+  "See compatible property details alongside one another.",
+  "Find a professional and start a conversation.",
+  "Explore visit scheduling and financial tools on eligible listings."
 ];
 
-function selectFeature(index, moveFocus = false) {
-  featureTabs.forEach((tab, position) => {
-    const selected = position === index;
-    tab.setAttribute("aria-selected", String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    if (selected) featurePanel?.setAttribute("aria-labelledby", tab.id);
+function activateFeature(index) {
+  if (index < 0 || index >= featureChapters.length) return;
+  featureChapters.forEach((chapter, position) => {
+    chapter.classList.toggle("is-active", position === index);
+    if (position === index) chapter.setAttribute("aria-current", "step");
+    else chapter.removeAttribute("aria-current");
   });
-  if (moveFocus) featureTabs[index].focus();
-  if (!featureImage || !featureDescriptions[index]) return;
-  const [src, alt] = featureDescriptions[index];
-  const update = () => {
-    featureImage.src = src;
-    featureImage.alt = alt;
-    featureImage.classList.remove("is-changing");
-    featurePanel?.querySelector("[data-feature-caption]")?.replaceChildren(featureCaptions[index]);
-  };
-  if (reducedMotion.matches) update();
-  else {
-    featureImage.classList.add("is-changing");
-    window.setTimeout(update, 160);
-  }
+  featureButtons.forEach((button, position) => button.setAttribute("aria-pressed", String(position === index)));
+  featureImages.forEach((image, position) => image.classList.toggle("is-active", position === index));
+  const caption = document.querySelector("[data-feature-caption]");
+  const count = document.querySelector("[data-feature-count]");
+  const progress = document.querySelector("[data-feature-progress]");
+  if (caption) caption.textContent = featureCaptions[index];
+  if (count) count.textContent = String(index + 1).padStart(2, "0");
+  if (progress) progress.style.width = `${((index + 1) / featureChapters.length) * 100}%`;
 }
 
-featureTabs.forEach((tab, index) => {
-  tab.addEventListener("click", () => selectFeature(index));
-  tab.addEventListener("focus", () => selectFeature(index));
-  tab.addEventListener("keydown", (event) => {
+observeChapters(featureChapters, activateFeature);
+
+const motionSections = [...document.querySelectorAll("[data-motion-reveal]")];
+if ("IntersectionObserver" in window && motionSections.length) {
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-revealed");
+      observer.unobserve(entry.target);
+    });
+  }, { rootMargin: "0px 0px -8% 0px", threshold: .08 });
+  motionSections.forEach((section) => revealObserver.observe(section));
+} else {
+  motionSections.forEach((section) => section.classList.add("is-revealed"));
+}
+
+featureButtons.forEach((button, index) => {
+  button.addEventListener("click", () => activateFeature(index));
+  button.addEventListener("keydown", (event) => {
     let next = index;
-    if (event.key === "ArrowDown" || event.key === "ArrowRight") next = (index + 1) % featureTabs.length;
-    else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = (index - 1 + featureTabs.length) % featureTabs.length;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") next = (index + 1) % featureButtons.length;
+    else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = (index - 1 + featureButtons.length) % featureButtons.length;
     else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = featureTabs.length - 1;
+    else if (event.key === "End") next = featureButtons.length - 1;
     else return;
     event.preventDefault();
-    selectFeature(next, true);
+    featureButtons[next].focus();
+    activateFeature(next);
+    featureButtons[next].scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
   });
 });
