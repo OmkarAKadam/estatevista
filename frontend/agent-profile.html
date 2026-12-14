@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/assets/css/public-chrome.css">
   <link rel="stylesheet" href="/assets/css/workspace.css">
   <link rel="stylesheet" href="/assets/css/discovery-engagement.css">
+  <link rel="stylesheet" href="/assets/css/compare-agent.css">
 </head>
 <body id="page-top">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
@@ -38,13 +39,16 @@
       </div>
     </nav>
   </header>
-  <main class="container py-5" id="main" tabindex="-1">
-    <section data-agent-profile></section>
-    <p data-agent-status role="status">Loading agent profile…</p>
-    <button type="button" class="btn btn-secondary" data-agent-retry hidden>Try again</button>
-    <section aria-label="Published properties">
-      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" data-agent-listings></div>
+  <main class="public-editorial agent-page" id="main" tabindex="-1">
+    <nav class="public-page-crumb" aria-label="Breadcrumb"><a href="/properties.html">Properties</a><span aria-hidden="true">/</span><span>Agent profile</span></nav>
+    <p class="agent-page__status" data-agent-status role="status" aria-live="polite">Loading agent profile…</p>
+    <button type="button" class="btn btn-outline-secondary" data-agent-retry hidden>Try again</button>
+    <section data-agent-profile aria-label="Public agent profile"></section>
+    <section class="agent-listings" aria-labelledby="agentListingsHeading">
+      <div class="agent-listings__heading"><div><p class="public-page-eyebrow">Explore represented homes</p><h2 id="agentListingsHeading">Properties by this agent</h2></div><p data-agent-listing-count></p></div>
+      <div class="property-track agent-listings__track" data-property-track data-agent-listings aria-busy="true"></div>
       <div data-agent-pagination></div>
+      <p class="agent-listings__empty" data-agent-empty hidden>This agent has no published properties right now.</p>
     </section>
     <aside class="discovery-bar" data-compare-bar hidden aria-label="Comparison">
       <a data-compare-count href="/compare.html">Compare properties</a>
@@ -81,6 +85,7 @@
     </div>
   </footer>
   <script src="/assets/js/property-card.js" defer></script>
+  <script type="module" src="/assets/js/property-carousel.js"></script>
   <script type="module" src="/assets/js/favorites/favorites-bridge.js"></script>
   <script type="module" src="/assets/js/workflows/agent-profile.js"></script>
   <script type="module" src="/assets/js/discovery/compare-entry.js"></script>

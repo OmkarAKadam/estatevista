@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/assets/css/components.css">
   <link rel="stylesheet" href="/assets/css/public-chrome.css">
   <link rel="stylesheet" href="/assets/css/discovery-engagement.css">
+  <link rel="stylesheet" href="/assets/css/compare-agent.css">
 </head>
 <body id="page-top">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
@@ -37,14 +38,24 @@
       </div>
     </nav>
   </header>
-  <main id="main" class="container py-5" tabindex="-1">
-    <h1>Compare properties</h1>
-    <div class="discovery-toolbar">
-      <a href="/properties.html">Browse properties</a>
-      <button type="button" class="btn btn-outline-secondary" data-clear-comparison hidden>Clear comparison</button>
-    </div>
-    <p role="status" data-comparison-status></p>
-    <div data-comparison></div>
+  <main id="main" class="public-editorial compare-page" tabindex="-1">
+    <nav class="public-page-crumb" aria-label="Breadcrumb"><a href="/properties.html">Properties</a><span aria-hidden="true">/</span><span>Compare</span></nav>
+    <header class="public-page-heading">
+      <p class="public-page-eyebrow">Your property shortlist</p>
+      <h1>Compare your options.</h1>
+      <p>Take a closer look at the details that matter before choosing your next property.</p>
+    </header>
+    <section class="compare-workspace" aria-label="Property comparison">
+      <div class="compare-toolbar">
+        <p data-comparison-count>0 properties selected <span>· up to 3</span></p>
+        <div class="compare-toolbar__actions">
+          <a class="btn btn-primary" href="/properties.html" data-browse-properties>Browse properties</a>
+          <button type="button" class="btn btn-outline-secondary" data-clear-comparison hidden>Clear all</button>
+        </div>
+      </div>
+      <p class="compare-status" role="status" aria-live="polite" data-comparison-status></p>
+      <div data-comparison></div>
+    </section>
   </main>
 
   <footer class="site-footer ev-focus-on-dark" data-public-footer>
