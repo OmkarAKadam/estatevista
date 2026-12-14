@@ -29,10 +29,11 @@ test("Properties catalogue remains a responsive grid with the shared 4:3 card tr
   assert.doesNotMatch(css, /animation\s*:/i);
   assert.match(cards, /--estate-photo-scale:\s*1\.06;\s*--estate-photo-tint:\s*\.22/);
   assert.match(css, /container:\s*discovery-list\s*\/\s*inline-size/);
-  assert.match(css, /@container discovery-list \(min-width: 650px\)/);
+  assert.match(css, /@container discovery-list \(min-width: 680px\)/);
+  assert.match(css, /\.discovery-layout\[data-view="map"\] #propertyGrid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 340px\)/);
   assert.match(css, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*330px\)\)/);
   assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1\.08fr\) minmax\(0,\s*\.92fr\)/);
-  assert.match(css, /top:\s*calc\(var\(--app-nav-height, 72px\) \+ 18px\)/);
+  assert.match(css, /top:\s*calc\(var\(--app-nav-height, 65px\) \+ 18px\)/);
   assert.match(css, /\.discovery \.discovery-grid\.row,\s*\.discovery-panel--contextual \[data-discovery-grid\]\.row \{ width: 100%; margin-inline: 0/);
 });
 

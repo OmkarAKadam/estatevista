@@ -476,7 +476,8 @@
       },
       { label: "Bedrooms", value: property.category === "RESIDENTIAL" ? CARD.countLabel(property.bedrooms, "bedroom") : "" },
       { label: "Bathrooms", value: property.category === "RESIDENTIAL" ? CARD.countLabel(property.bathrooms, "bathroom") : "" },
-      { label: "Built-up area", value: areaLabel(property) }
+      { label: "Built-up area", value: areaLabel(property) },
+      { label: property.category === "RESIDENTIAL" ? "Furnishing" : "Washrooms", value: property.category === "RESIDENTIAL" ? CARD.humanizeEnum(property.residentialDetails.furnishingStatus) : CARD.countLabel(property.commercialDetails.washrooms, "washroom") }
     ];
 
     if (!facts) {
@@ -484,42 +485,22 @@
     }
 
     facts.replaceChildren();
+    var section = facts.closest(".property-overview");
+    var seen = new Set();
 
     items.forEach(function (item) {
-      if (!item.value) {
+      if (!item.value || seen.has(item.label) || facts.children.length >= 5) {
         return;
       }
+      seen.add(item.label);
 
       var wrapper = el("div", "property-facts__item");
       wrapper.appendChild(el("dt", null, item.label));
       wrapper.appendChild(el("dd", null, item.value));
       facts.appendChild(wrapper);
     });
+    if (section) section.hidden = facts.children.length === 0;
 
-    var details = property.category === "COMMERCIAL" ? property.commercialDetails : property.residentialDetails;
-    var extra = property.category === "COMMERCIAL"
-      ? [
-          { label: "Washrooms", value: CARD.countLabel(Number(details.washrooms), "washroom") },
-          { label: "Parking", value: CARD.countLabel(Number(details.parkingSpaces), "parking space") },
-          { label: "Floor", value: details.floorNumber !== null && details.floorNumber !== undefined && details.floorNumber !== "" ? "Floor " + details.floorNumber : "" },
-          { label: "Total floors", value: CARD.countLabel(Number(details.totalFloors), "floor") },
-          { label: "Suitable for", value: text(details.suitableFor) },
-          { label: "Power backup", value: typeof details.powerBackup === "boolean" ? (details.powerBackup ? "Available" : "Not available") : "" }
-        ]
-      : [
-          { label: "Furnishing", value: CARD.humanizeEnum(details.furnishingStatus) },
-          { label: "Parking", value: CARD.countLabel(Number(details.parkingSpaces), "parking space") },
-          { label: "Floor", value: details.floorNumber !== null && details.floorNumber !== undefined && details.floorNumber !== "" ? "Floor " + details.floorNumber : "" },
-          { label: "Total floors", value: CARD.countLabel(Number(details.totalFloors), "floor") },
-          { label: "Balconies", value: CARD.countLabel(Number(details.balconies), "balcony") }
-        ];
-    extra.forEach(function (item) {
-      if (!item.value) return;
-      var wrapper = el("div", "property-facts__item");
-      wrapper.appendChild(el("dt", null, item.label));
-      wrapper.appendChild(el("dd", null, item.value));
-      facts.appendChild(wrapper);
-    });
   }
 
   var detailMapController = null;
@@ -645,18 +626,23 @@
 
   function renderSpecs(property) {
     var specs = byId("detailSpecs");
-    var status = CARD.statusBadge(property.status);
-    var items = [
-      { label: "Listing type", value: CARD.listingTypeLabel(property.listingType) },
-      { label: "Category", value: CARD.humanizeEnum(property.category) },
-      { label: "Subtype", value: CARD.humanizeEnum(property.subtype) },
-      { label: "Status", value: status ? status.label : text(property.status) },
-      { label: "Bedrooms", value: CARD.countLabel(property.bedrooms, "bedroom") },
-      { label: "Bathrooms", value: CARD.countLabel(property.bathrooms, "bathroom") },
-      { label: "Built-up area", value: areaLabel(property) },
-      { label: "Locality", value: text(property.locality) },
-      { label: "City", value: text(property.city) }
-    ];
+    var details = property.category === "COMMERCIAL" ? property.commercialDetails : property.residentialDetails;
+    var floor = details.floorNumber !== null && details.floorNumber !== undefined && details.floorNumber !== ""
+      ? Number(details.floorNumber) === 0 ? "Ground floor" : "Floor " + details.floorNumber : "";
+    var items = property.category === "COMMERCIAL"
+      ? [
+          { label: "Parking", value: CARD.countLabel(details.parkingSpaces, "parking space") },
+          { label: "Floor", value: floor },
+          { label: "Total floors", value: CARD.countLabel(details.totalFloors, "floor") },
+          { label: "Suitable for", value: text(details.suitableFor) },
+          { label: "Power backup", value: typeof details.powerBackup === "boolean" ? (details.powerBackup ? "Available" : "Not available") : "" }
+        ]
+      : [
+          { label: "Parking", value: CARD.countLabel(details.parkingSpaces, "parking space") },
+          { label: "Floor", value: floor },
+          { label: "Total floors", value: CARD.countLabel(details.totalFloors, "floor") },
+          { label: "Balconies", value: CARD.countLabel(details.balconies, "balcony") }
+        ];
 
     if (!specs) {
       return;
@@ -669,9 +655,13 @@
         return;
       }
 
-      specs.appendChild(el("dt", null, item.label));
-      specs.appendChild(el("dd", null, item.value));
+      var wrapper = el("div", "property-specs__item");
+      wrapper.appendChild(el("dt", null, item.label));
+      wrapper.appendChild(el("dd", null, item.value));
+      specs.appendChild(wrapper);
     });
+    var section = specs.closest("section");
+    if (section) section.hidden = specs.children.length === 0;
   }
 
   function renderDescription(property) {

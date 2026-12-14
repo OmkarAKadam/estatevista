@@ -112,7 +112,7 @@ test("collection motion waits for interaction, visibility and user preferences",
   callbacks.resize();
   assert.equal(timers.size,0);
 });
-test("hero scheduling respects visibility, focus, explicit pause and reduced motion", async () => {
+test("hero advances under a resting pointer and respects focus, explicit pause and reduced motion", async () => {
   const node = () => ({
     events: {}, children: [], dataset: {}, classList: { toggle() {} },
     addEventListener(k, fn) { this.events[k] = fn; }, setAttribute(k, v) { this[k] = v; },
@@ -131,16 +131,23 @@ test("hero scheduling respects visibility, focus, explicit pause and reduced mot
   hero.contains = active => active === play;
   document.querySelector = () => hero;
   document.createElement = tag => tag === "button" && !play.type ? Object.assign(play, {type:"button"}) : node();
-  let observe, timer;
+  let observe, timer, timerDelay;
   vm.runInNewContext(await source("home-scenes.js"), {
     document, matchMedia: () => motion, queueMicrotask,
-    setTimeout: fn => { timer = fn; return 1; }, clearTimeout: () => { timer = null; },
+    setTimeout: (fn, delay) => { timer = fn; timerDelay = delay; return 1; }, clearTimeout: () => { timer = null; },
     IntersectionObserver: class {constructor(fn) { observe = fn; } observe() {} }
   });
   observe([{isIntersecting:true}]);
   assert.equal(typeof timer, "function");
-  await timer();
+  assert.equal(timerDelay, 7000);
+  hero.events.pointerenter?.({ pointerType: "mouse" });
+  assert.equal(typeof timer, "function");
+  await elements.get("[data-next]").onclick();
   assert.equal(slides[1].inert, false);
+  assert.equal(timerDelay, 7000, "manual navigation must begin a fresh autoplay interval");
+  assert.equal(typeof timer, "function");
+  await timer();
+  assert.equal(slides[2].inert, false);
   assert.ok(slides[0].inert);
   document.activeElement = play;
   hero.events.focusin();
@@ -162,8 +169,10 @@ test("hero scheduling respects visibility, focus, explicit pause and reduced mot
   motion.matches = true;
   motion.events.change();
   assert.equal(timer,null);
+  play.onclick();
+  assert.equal(timer, null, "reduced motion must not schedule autoplay after an explicit Play action");
   await elements.get("[data-prev]").onclick();
-  assert.equal(slides[0].inert,false);
+  assert.equal(slides[1].inert,false, "manual navigation remains available under reduced motion");
 });
 
 test("the homepage exposes one initial scene and groups conditional collections before categories", async () => {

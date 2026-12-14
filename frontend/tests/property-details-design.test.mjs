@@ -8,6 +8,7 @@ const controller = await readFile(new URL("../assets/js/property-details.js", im
 const gallery = await readFile(new URL("../assets/js/discovery/gallery.js", import.meta.url), "utf8");
 const presentation = await readFile(new URL("../assets/js/discovery/property-detail-presentation.js", import.meta.url), "utf8");
 const carousel = await readFile(new URL("../assets/js/property-carousel.js", import.meta.url), "utf8");
+const engagement = await readFile(new URL("../assets/js/discovery/detail-engagement.js", import.meta.url), "utf8");
 
 test("Property Details uses the editorial gallery, identity and contact composition", () => {
   assert.match(html, /property-detail__identity/);
@@ -16,12 +17,21 @@ test("Property Details uses the editorial gallery, identity and contact composit
   assert.match(html, /property-detail__body/);
   assert.match(html, /property-agent-panel/);
   assert.match(html, /id="inquirySection"/);
+  assert.match(html, /class="property-overview"/);
+  assert.match(html, /class="property-specs property-specs--grid"/);
+  assert.match(html, /<details class="property-share" id="propertyShare"/);
+  assert.match(html, /property-agent-panel__inquiry/);
+  assert.match(html, /Enquire about this property<\/h2>/);
   assert.match(css, /\.property-detail__identity\s*\{/);
   assert.match(css, /\.property-detail__body\s*\{[^}]*grid-template-columns/);
   assert.match(css, /\.property-detail__aside\.is-sticky-eligible\s*\{[^}]*position:\s*sticky/);
   assert.match(presentation, /contactColumn\.getBoundingClientRect\(\)\.height <= available/);
   assert.match(css, /@media \(max-width: 575\.98px\)/);
   assert.match(presentation, /window\.innerHeight - navHeight - 36/);
+  assert.match(css, /\.property-gallery\s*\{[^}]*height:\s*clamp\(340px, 43vw, 560px\)/);
+  assert.match(css, /\.property-overview \.property-facts\s*\{[^}]*repeat\(5, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.ev-map-canvas--detail \{[^}]*height: clamp\(340px, 32vw, 460px\)/);
+  assert.match(css, /\.property-detail__inquiry \.ev-inquiry-panel__state:not\(\[hidden\]\) \{ display: grid; gap: 10px; \}/);
 });
 
 test("Detail presentation uses existing property contracts and omits empty optional sections", () => {
@@ -33,6 +43,10 @@ test("Detail presentation uses existing property contracts and omits empty optio
   assert.match(controller, /getPublishedDetail\(id/);
   assert.match(controller, /listPublishedImages\(id/);
   assert.match(controller, /getRelatedProperties\(id/);
+  assert.match(controller, /facts\.children\.length >= 5/);
+  assert.match(controller, /Ground floor/);
+  assert.match(controller, /property\.category === "COMMERCIAL"/);
+  assert.match(controller, /property-specs__item/);
 });
 
 test("Property gallery and related rail reuse the existing accessible controllers", () => {
@@ -43,4 +57,6 @@ test("Property gallery and related rail reuse the existing accessible controller
   assert.match(html, /src="\/assets\/js\/property-carousel\.js"/);
   assert.match(html, /class="property-track" data-property-track id="relatedGrid"/);
   assert.match(carousel, /mountPropertyCarousel/);
+  assert.match(engagement, /shareDisclosure\.open = false/);
+  assert.match(engagement, /calculator/);
 });

@@ -7,7 +7,6 @@ let index = 0;
 let requested = 0;
 let paused = motion.matches;
 let visible = false;
-let hovering = false;
 let timer;
 let touch;
 
@@ -25,7 +24,7 @@ function schedule() {
   clearTimeout(timer);
   play.setAttribute("aria-label", paused ? "Play slideshow" : "Pause slideshow");
   play.textContent = paused ? "Play" : "Pause";
-  if (paused || !visible || document.hidden || hovering || hero.contains(document.activeElement)) return;
+  if (motion.matches || paused || !visible || document.hidden || hero.contains(document.activeElement)) return;
   timer = setTimeout(() => change(index + 1), 7000);
 }
 
@@ -67,8 +66,6 @@ controls.hidden = false;
 controls.querySelector("[data-prev]").onclick = () => change(requested - 1);
 controls.querySelector("[data-next]").onclick = () => change(requested + 1);
 play.onclick = () => { paused = !paused; schedule(); };
-hero.addEventListener("pointerenter", event => { hovering = event.pointerType === "mouse"; schedule(); });
-hero.addEventListener("pointerleave", () => { hovering = false; schedule(); });
 hero.addEventListener("focusin", schedule);
 hero.addEventListener("focusout", () => queueMicrotask(schedule));
 hero.addEventListener("touchstart", event => { touch = event.touches[0]; clearTimeout(timer); }, { passive: true });

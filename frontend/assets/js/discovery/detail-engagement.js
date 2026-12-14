@@ -6,7 +6,19 @@ import { galleryUrl } from "./gallery-media.js";
 
 const calculator = document.querySelector("[data-emi]");
 const sharingHost = document.querySelector("[data-share-property]");
+const shareDisclosure = document.querySelector("#propertyShare");
 let current = null;
+
+shareDisclosure.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && shareDisclosure.open) {
+    event.preventDefault();
+    shareDisclosure.open = false;
+    shareDisclosure.querySelector("summary").focus();
+  }
+});
+document.addEventListener("click", (event) => {
+  if (shareDisclosure.open && !shareDisclosure.contains(event.target)) shareDisclosure.open = false;
+});
 
 function mountCalculator(property) {
   calculator.replaceChildren();
@@ -88,6 +100,7 @@ function mountShare(property) {
     el("a", { text: "Share via WhatsApp", attributes: { href: whatsapp, target: "_blank", rel: "noopener noreferrer" } }),
     link("Share via email", email), manual, status].filter(Boolean));
   sharingHost.hidden = false;
+  shareDisclosure.hidden = false;
   metadata(property, url);
 }
 
@@ -111,6 +124,8 @@ function show({ property } = {}) {
   document.querySelectorAll("[data-property-preview]").forEach((node) => node.remove());
   calculator.hidden = true;
   sharingHost.hidden = true;
+  shareDisclosure.hidden = true;
+  shareDisclosure.open = false;
   if (property?.status !== "published" || !propertyId(property.id)) return;
   recordView(property.id);
   mountCalculator(property);

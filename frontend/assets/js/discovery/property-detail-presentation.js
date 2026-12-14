@@ -6,6 +6,17 @@ const agentHeading = document.querySelector("#propertyAgentHeading");
 const agentHeadingFallback = document.querySelector("#propertyAgentHeadingFallback");
 const agentAvatar = document.querySelector("#propertyAgentAvatar");
 const contactColumn = document.querySelector(".property-detail__aside");
+const facts = document.querySelector("#detailFacts");
+const factIcons = { Bedrooms: "bed", Bathrooms: "bath", "Built-up area": "area" };
+
+function decorateFacts() {
+  if (!facts) return;
+  for (const item of facts.querySelectorAll(".property-facts__item")) {
+    const label = item.querySelector("dt");
+    const icon = factIcons[label?.textContent];
+    if (icon) label.prepend(createIcon(icon, { size: 16 }));
+  }
+}
 
 function syncStickyContact() {
   if (!contactColumn) return;
@@ -16,6 +27,7 @@ function syncStickyContact() {
 
 function render({ property } = {}) {
   if (!property) return;
+  decorateFacts();
   if (amenities) {
     amenities.replaceChildren(...(property.amenities ?? []).map((name) => {
       const item = document.createElement("span");

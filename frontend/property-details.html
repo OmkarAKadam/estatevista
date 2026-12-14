@@ -70,14 +70,14 @@
                 <div class="property-detail__badges" id="detailBadges"></div>
               </div>
               <div class="property-detail__actions" aria-label="Property actions">
-                <button class="btn btn-primary" type="button" data-inquiry-focus>Enquire about this property</button>
-                <button class="btn btn-secondary ev-chat-action" type="button" data-chat-message-agent hidden>Message agent</button>
                 <span data-compare-detail></span>
                 <span id="detailFavoriteHost" class="property-detail__favorite"></span>
-                <span class="ev-chat-property-feedback" data-chat-property-feedback role="status" aria-live="polite" hidden></span>
+                <details class="property-share" id="propertyShare" hidden>
+                  <summary aria-label="Share property">Share</summary>
+                  <div class="property-share__menu" data-share-property hidden></div>
+                </details>
                 <a class="property-detail__back" href="properties.html">Back to properties</a>
               </div>
-              <div class="discovery-toolbar property-detail__share" data-share-property hidden></div>
             </div>
 
             <div class="property-detail__gallery">
@@ -99,6 +99,10 @@
 
           </div>
 
+          <section class="property-overview" aria-label="Property overview">
+            <dl class="property-facts" id="detailFacts"></dl>
+          </section>
+
           <div class="property-detail__body">
           <div class="property-detail__content">
             <section class="property-detail__section property-detail__section--wide property-detail__section--description" aria-labelledby="detailDescriptionHeading">
@@ -110,7 +114,7 @@
             <section class="property-detail__section property-detail__section--specs" aria-labelledby="detailSpecsHeading">
               <p class="ev-eyebrow">At a glance</p>
               <h2 id="detailSpecsHeading">Property specifications</h2>
-              <dl class="property-facts" id="detailFacts"></dl>
+              <dl class="property-specs property-specs--grid" id="detailSpecs"></dl>
             </section>
 
             <section class="property-detail__section property-detail__section--amenities" aria-labelledby="detailAmenitiesHeading">
@@ -152,12 +156,14 @@
               </div>
               <h2 id="propertyAgentHeadingFallback">Speak with the listing agent</h2>
               <p>Ask a question or arrange a visit to learn more about this property.</p>
+              <button class="btn btn-primary property-agent-panel__inquiry" type="button" data-inquiry-focus>Enquire about this property</button>
+              <button class="btn btn-secondary ev-chat-action" type="button" data-chat-message-agent hidden>Message agent</button>
+              <span class="ev-chat-property-feedback" data-chat-property-feedback role="status" aria-live="polite" hidden></span>
               <div id="propertyWorkflowActions" class="property-workflow-actions" hidden></div>
-            </section>
 
             <section class="property-detail__section ev-inquiry-panel property-detail__inquiry"
                    id="inquirySection" aria-labelledby="inquiryHeading" hidden>
-            <h2 id="inquiryHeading">Enquire about this home</h2>
+              <h2 id="inquiryHeading">Enquire about this property</h2>
             <p class="ev-inquiry-panel__property" id="inquiryPropertyTitle">Send an inquiry about this property</p>
 
             <div class="ev-inquiry-panel__state" id="inquiryPrompt" hidden>
@@ -191,6 +197,7 @@
               <p>You can review its status in your inquiry history. The agent has not been contacted beyond this recorded inquiry.</p>
               <a class="btn btn-primary" id="inquiryHistoryLink" href="dashboard/buyer/inquiries.html">View my inquiries</a>
             </div>
+            </section>
             </section>
           </div>
           <section class="property-detail__section property-detail__section--wide" data-emi hidden></section>
