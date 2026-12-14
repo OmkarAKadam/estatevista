@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Contact us — EstateVista</title>
-  <meta name="description" content="Contact EstateVista, a fictional property discovery company.">
+  <title>Contact EstateVista — Start a conversation</title>
+  <meta name="description" content="Get in touch with EstateVista about the property discovery platform.">
   <link rel="icon" href="/assets/images/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
   <link rel="stylesheet" href="assets/css/theme.css">
@@ -14,7 +14,6 @@
 </head>
 <body id="page-top">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
-
   <header class="site-header public-header" data-site-header data-public-header="standard">
     <nav class="site-nav public-nav ev-container ev-container--wide" aria-label="Primary">
       <a class="site-brand" href="/index.html"><img class="site-brand__wordmark" src="/assets/images/brand/estatevista-wordmark.svg" alt="EstateVista" width="1063" height="266"></a>
@@ -39,114 +38,25 @@
     </nav>
   </header>
 
-  <main id="main" tabindex="-1">
-    <section class="contact-hero">
-      <div class="container ev-container">
-        <p class="ev-eyebrow">Get in touch</p>
-        <h1 class="contact-hero__title">Tell us what you are looking for.</h1>
-        <p class="ev-lede">Use the form below to contact the EstateVista team. To reach a listing agent, sign in and use the inquiry action on the property page.</p>
-        <p class="contact-hero__notice">EstateVista is fictional. The address, email address and phone number on this page are invented for this demonstration and do not belong to a real company.</p>
-      </div>
-    </section>
+  <main id="main" tabindex="-1" class="contact-editorial">
+    <section class="contact-start" aria-labelledby="contactTitle"><div class="ce-wrap contact-start__grid">
+      <div class="contact-start__intro"><p class="ev-eyebrow">Contact / Start a conversation</p><h1 id="contactTitle">Good conversations open doors.</h1><p>Have a question about EstateVista or need a hand finding your way around? Tell us a little about it and we’ll take it from there.</p><p class="contact-illustration-note">EstateVista is a demonstration project. Messages are submitted through the configured service.</p><figure><img src="/assets/images/heroes/studio-court.webp" alt="Quiet architectural courtyard framed by warm natural materials" width="1100" height="1400" fetchpriority="high"><figcaption>A thoughtful place to begin.</figcaption></figure></div>
+      <section class="contact-form-panel" aria-labelledby="contactFormHeading"><p class="ev-eyebrow">We’re listening</p><h2 id="contactFormHeading">Send us a message</h2><p class="contact-form-panel__intro">Tell us how we can help. For a question about a particular home, open its property page to contact the listing agent directly.</p>
+        <noscript><p class="contact-form__alert" role="alert">Enable JavaScript to send a message using this form.</p></noscript>
+        <form class="contact-form" id="contactForm" novalidate><div class="contact-form__grid">
+          <div class="contact-form__field"><label class="form-label" for="contactName">Full name <span aria-hidden="true">*</span></label><input class="form-control" id="contactName" name="name" type="text" autocomplete="name" maxlength="80" required aria-describedby="contactNameError"><p class="contact-form__error" id="contactNameError" hidden></p></div>
+          <div class="contact-form__field"><label class="form-label" for="contactEmail">Email address <span aria-hidden="true">*</span></label><input class="form-control" id="contactEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="120" required aria-describedby="contactEmailError"><p class="contact-form__error" id="contactEmailError" hidden></p></div>
+          <div class="contact-form__field contact-form__field--full"><label class="form-label" for="contactSubject">Subject <span aria-hidden="true">*</span></label><select class="form-select" id="contactSubject" name="subject" required aria-describedby="contactSubjectError"><option value="">Choose a subject</option><option value="general">General enquiry</option><option value="viewing">Request a viewing</option><option value="buying">Buying guidance</option><option value="selling">Selling a home</option><option value="other">Something else</option></select><p class="contact-form__error" id="contactSubjectError" hidden></p></div>
+          <div class="contact-form__field contact-form__field--full"><label class="form-label" for="contactMessage">Message <span aria-hidden="true">*</span></label><textarea class="form-control" id="contactMessage" name="message" rows="5" minlength="20" maxlength="1200" required spellcheck="true" aria-describedby="contactMessageHelp contactMessageError"></textarea><p class="form-text" id="contactMessageHelp">Please write between 20 and 1,200 characters. Do not include sensitive personal information.</p><p class="contact-form__error" id="contactMessageError" hidden></p></div>
+        </div><p class="contact-form__alert" id="formAlert" role="alert" hidden></p><div class="contact-form__actions"><button class="btn btn-primary" type="submit" id="contactSubmit">Send message</button><p class="contact-form__hint">Your message is sent only after you choose Send message.</p></div><div class="contact-status" id="formStatus" role="status" aria-live="polite" aria-atomic="true"></div></form>
+      </section>
+    </div></section>
 
-    <section class="contact-page" aria-labelledby="contactFormHeading">
-      <div class="container ev-container">
-        <div class="contact-layout" data-reveal>
-          <aside class="contact-info" aria-labelledby="contactInfoHeading">
-            <h2 id="contactInfoHeading">Studio details</h2>
-            <p class="contact-info__notice">These details are part of the demonstration. The email and phone links are presentational only; no one monitors them.</p>
+    <section class="contact-pathways ce-section" aria-labelledby="pathwaysTitle"><div class="ce-wrap"><p class="ev-eyebrow">A useful place to start</p><h2 id="pathwaysTitle">A few different ways forward.</h2><div class="contact-pathways__list"><article><span>01</span><div><h3>Looking for a property?</h3><p>Browse the collection by location, type and the details that matter to you.</p></div><a href="/properties.html">Explore properties <span aria-hidden="true">↗</span></a></article><article><span>02</span><div><h3>Have a question about a listing?</h3><p>Open the property page to find its agent and send a listing-specific inquiry.</p></div><a href="/properties.html">Find a property <span aria-hidden="true">↗</span></a></article><article><span>03</span><div><h3>Need help with the platform?</h3><p>Send us a note using the form above and include what you were trying to do.</p></div><a href="#contactFormHeading" data-focus-form>Return to the form <span aria-hidden="true">↑</span></a></article><article><span>04</span><div><h3>New to EstateVista?</h3><p>Learn about the ideas and tools behind this property discovery experience.</p></div><a href="/about.html">About EstateVista <span aria-hidden="true">↗</span></a></article></div></div></section>
 
-            <dl class="contact-info__list">
-              <div class="contact-info__item">
-                <dt>Address</dt>
-                <dd>
-                  <address>
-                    14 Meridian Court<br>
-                    Indiranagar, Bengaluru 560038<br>
-                    India
-                  </address>
-                </dd>
-              </div>
-              <div class="contact-info__item">
-                <dt>Email</dt>
-                <dd><a href="mailto:hello@estatevista.example">hello@estatevista.example</a></dd>
-              </div>
-              <div class="contact-info__item">
-                <dt>Telephone</dt>
-                <dd><a href="tel:+918045671200">+91 80 4567 1200</a></dd>
-              </div>
-              <div class="contact-info__item">
-                <dt>Office hours</dt>
-                <dd>Monday to Friday, 9:00–18:00 IST <span class="contact-info__illustrative">(illustrative)</span></dd>
-              </div>
-            </dl>
+    <section class="contact-faq ce-section" aria-labelledby="faqTitle"><div class="ce-wrap contact-faq__grid"><div><p class="ev-eyebrow">A few helpful answers</p><h2 id="faqTitle">Before we begin.</h2></div><div class="contact-faq__list"><details><summary>How do I contact an agent about a property?</summary><p>Open the property details page and use its inquiry or communication action. Some actions may require signing in.</p></details><details><summary>Can I compare properties?</summary><p>Yes. Add up to three compatible properties to comparison to review their available details side by side.</p></details><details><summary>Can I arrange a visit?</summary><p>Eligible listings offer a visit-scheduling action on the property details page. Availability depends on the listing and your account eligibility.</p></details><details><summary>What should I use the contact form for?</summary><p>Use this form for general questions about the platform. For a specific property, contact the listing through its property page.</p></details><details><summary>How do I start exploring?</summary><p>Browse properties and use the available filters or map view to narrow your search.</p></details></div></div></section>
 
-            <p class="contact-info__note">Messages submitted through the form are sent to the EstateVista contact inbox.</p>
-          </aside>
-
-          <div class="contact-form-panel">
-            <h2 id="contactFormHeading">Send a message</h2>
-            <p class="contact-form-panel__intro">All fields are required. Your entries stay in this browser tab and are checked locally when you submit. Nothing is sent or saved.</p>
-
-            <noscript>
-              <p class="contact-form__alert" role="alert">Enable JavaScript to send a message using this form.</p>
-            </noscript>
-
-            <form class="contact-form" id="contactForm" novalidate>
-              <div class="contact-form__grid">
-                <div class="contact-form__field">
-                  <label class="form-label" for="contactName">Full name <span class="contact-form__required" aria-hidden="true">*</span></label>
-                  <input class="form-control" id="contactName" name="name" type="text"
-                         autocomplete="name" maxlength="80" required
-                         aria-describedby="contactNameError">
-                  <p class="contact-form__error" id="contactNameError" hidden></p>
-                </div>
-
-                <div class="contact-form__field">
-                  <label class="form-label" for="contactEmail">Email address <span class="contact-form__required" aria-hidden="true">*</span></label>
-                  <input class="form-control" id="contactEmail" name="email" type="email"
-                         autocomplete="email" inputmode="email" maxlength="120" required
-                         aria-describedby="contactEmailError">
-                  <p class="contact-form__error" id="contactEmailError" hidden></p>
-                </div>
-
-                <div class="contact-form__field contact-form__field--full">
-                  <label class="form-label" for="contactSubject">Subject <span class="contact-form__required" aria-hidden="true">*</span></label>
-                  <select class="form-select" id="contactSubject" name="subject" required
-                          aria-describedby="contactSubjectError">
-                    <option value="">Choose a subject</option>
-                    <option value="general">General enquiry</option>
-                    <option value="viewing">Request a viewing</option>
-                    <option value="buying">Buying guidance</option>
-                    <option value="selling">Selling a home</option>
-                    <option value="other">Something else</option>
-                  </select>
-                  <p class="contact-form__error" id="contactSubjectError" hidden></p>
-                </div>
-
-                <div class="contact-form__field contact-form__field--full">
-                  <label class="form-label" for="contactMessage">Message <span class="contact-form__required" aria-hidden="true">*</span></label>
-                  <textarea class="form-control" id="contactMessage" name="message" rows="6"
-                            minlength="20" maxlength="1200" required spellcheck="true"
-                            aria-describedby="contactMessageHelp contactMessageError"></textarea>
-                  <p class="form-text" id="contactMessageHelp">Please write between 20 and 1,200 characters. Do not include sensitive personal information.</p>
-                  <p class="contact-form__error" id="contactMessageError" hidden></p>
-                </div>
-              </div>
-
-              <p class="contact-form__alert" id="formAlert" role="alert" hidden></p>
-
-              <div class="contact-form__actions">
-                <button class="btn btn-primary" type="submit" id="contactSubmit">Send message</button>
-                <p class="contact-form__hint">Replies go to the email address you enter.</p>
-              </div>
-
-              <div class="contact-status" id="formStatus" role="status" aria-live="polite" aria-atomic="true"></div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </section>
+    <section class="contact-close"><div class="ce-wrap contact-close__grid"><div><p class="ev-eyebrow">Your next move</p><h2>There’s a place for every possibility.</h2><p>Discover what could be next.</p><a class="btn btn-on-dark" href="/properties.html">Explore properties <span aria-hidden="true">↗</span></a></div><img src="/assets/images/heroes/hero-home-exterior.webp" alt="Warmly lit home set within a quiet green landscape" width="1100" height="760" loading="lazy"></div></section>
   </main>
 
   <footer class="site-footer ev-focus-on-dark" data-public-footer>
@@ -177,10 +87,6 @@
       </div>
     </div>
   </footer>
-
-  <script src="assets/js/main.js" defer></script>
-  <script type="module" src="assets/js/contact.js"></script>
-  <script type="module" src="assets/js/favorites/favorites-bridge.js"></script>
-  <script type="module" src="assets/js/auth/auth-init.js"></script>
+  <script src="assets/js/main.js" defer></script><script type="module" src="assets/js/favorites/favorites-bridge.js"></script><script type="module" src="assets/js/auth/auth-init.js"></script><script type="module" src="assets/js/contact.js"></script><script type="module" src="assets/js/contact-page.js"></script>
 </body>
 </html>

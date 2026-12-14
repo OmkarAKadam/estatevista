@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>About us — EstateVista</title>
-  <meta name="description" content="About EstateVista, a fictional property discovery company.">
+  <title>About EstateVista — A clearer way to discover property</title>
+  <meta name="description" content="Discover the thinking behind EstateVista and a considered approach to exploring property.">
   <link rel="icon" href="/assets/images/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
   <link rel="stylesheet" href="assets/css/theme.css">
@@ -14,7 +14,6 @@
 </head>
 <body id="page-top">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
-
   <header class="site-header public-header" data-site-header data-public-header="standard">
     <nav class="site-nav public-nav ev-container ev-container--wide" aria-label="Primary">
       <a class="site-brand" href="/index.html"><img class="site-brand__wordmark" src="/assets/images/brand/estatevista-wordmark.svg" alt="EstateVista" width="1063" height="266"></a>
@@ -39,231 +38,31 @@
     </nav>
   </header>
 
-  <main id="main" tabindex="-1">
-    <section class="about-hero">
-      <div class="container ev-container">
-        <div class="about-hero__grid">
-          <div class="about-hero__copy">
-            <p class="ev-eyebrow">The studio</p>
-            <h1 class="about-hero__title">A calmer way to discover a home.</h1>
-            <p class="ev-lede">EstateVista is a fictional property discovery studio built around a simple idea: a home is easier to understand when the listing is clear, the photography is representative and the details are easy to compare.</p>
-            <p class="about-hero__notice">EstateVista is a demonstration project. The company, its team and every listing on this site are invented.</p>
-            <div class="about-hero__actions">
-              <a class="btn btn-primary" href="properties.html">Explore properties</a>
-              <a class="btn btn-secondary" href="contact.html">Contact the studio</a>
-            </div>
-          </div>
-
-          <figure class="about-hero__figure">
-            <img class="about-hero__image" src="assets/images/about/studio-interior.webp"
-                 alt="Sunlit studio interior with a wooden table, plants and soft neutral furnishings"
-                 width="900" height="1100" loading="eager" decoding="async">
-            <figcaption class="about-hero__caption">The EstateVista studio, as imagined for this demonstration. Fictional imagery and content.</figcaption>
-          </figure>
-        </div>
+  <main id="main" tabindex="-1" class="atelier-about">
+    <section class="aa-hero" aria-labelledby="aboutTitle">
+      <div class="aa-wrap">
+        <p class="ev-eyebrow aa-kicker">About EstateVista <span>— a different perspective</span></p>
+        <h1 id="aboutTitle">Beyond four walls.<br><em>Closer to what matters.</em></h1>
+        <div class="aa-hero__foot"><p>Finding a place begins with possibility. We bring the details into focus, so each next step feels a little clearer.</p><a class="aa-scroll" href="#idea"><span>Discover our perspective</span><span aria-hidden="true">↓</span></a></div>
       </div>
+      <figure class="aa-hero__photo"><img src="/assets/images/heroes/hero-home-exterior.webp" alt="Contemporary home opening onto a green landscape" width="1500" height="900" fetchpriority="high"><figcaption>Space to imagine what comes next.</figcaption></figure>
     </section>
 
-    <section class="about-story ev-section" aria-labelledby="aboutStoryHeading" data-reveal>
-      <div class="container ev-container">
-        <div class="about-story__grid">
-          <div class="about-story__heading">
-            <p class="ev-eyebrow">Who we are</p>
-            <h2 id="aboutStoryHeading">A small studio with a narrow brief.</h2>
-          </div>
-          <div class="about-story__body">
-            <p>EstateVista is a fictional property discovery company. The application pairs a lightweight static frontend with a Spring Boot backend for accounts, listings, inquiries and messaging, while the public pages present the collection with a consistent visual language and a compact demonstration dataset.</p>
-            <p>The collection is deliberately short. Each record uses the same fields, so homes can be compared side by side without marketing language filling the gaps. Where information is missing, the page says so rather than inventing a detail.</p>
-            <p>The result is a studio identity built on clarity, restraint and respect for the people doing the searching.</p>
-            <p class="about-story__note">Fictional company notice: no award, certification, customer count, sales figure or year of experience on this page describes a real business.</p>
-          </div>
-        </div>
-      </div>
+    <section class="aa-story aa-section" id="idea" aria-labelledby="ideaTitle">
+      <div class="aa-wrap aa-story__grid"><figure class="aa-story__photo"><img src="/assets/images/about/studio-interior.webp" alt="Warm, light-filled interior with natural materials" width="900" height="1100" loading="lazy"><span class="aa-photo-note">Room for a new point of view</span></figure><div class="aa-story__copy"><p class="ev-eyebrow">01 / The idea behind EstateVista</p><h2 id="ideaTitle">Finding a place is more than finding a property.</h2><p>A home is measured in the everyday moments it makes possible. EstateVista is a property discovery experience shaped around that simple thought.</p><p>We bring photographs, location and practical details together, giving you room to explore at your own pace and decide what feels right.</p></div></div>
     </section>
 
-    <section class="about-pillars ev-section" aria-labelledby="aboutPillarsHeading">
-      <div class="container ev-container">
-        <div class="ev-section-head">
-          <div class="ev-section-head__text">
-            <p class="ev-eyebrow">What guides us</p>
-            <h2 id="aboutPillarsHeading">Mission and vision</h2>
-            <p class="ev-section-intro">Two statements that shape how this demonstration is designed, written and tested.</p>
-          </div>
-        </div>
+    <section class="aa-manifesto" aria-labelledby="guidesTitle"><div class="aa-wrap aa-manifesto__inner"><p class="ev-eyebrow">02 / What guides us</p><h2 id="guidesTitle">Good decisions begin with a clearer perspective.</h2><ol class="aa-principles"><li><span>01</span><div><h3>Clarity</h3><p>Meaningful property information, without unnecessary complexity.</p></div></li><li><span>02</span><div><h3>Connection</h3><p>Bringing property seekers and real estate professionals together.</p></div></li><li><span>03</span><div><h3>Confidence</h3><p>Supporting more informed decisions through useful discovery tools.</p></div></li></ol></div></section>
 
-        <div class="row g-4">
-          <div class="col-md-6">
-            <article class="about-pillar">
-              <p class="ev-eyebrow">Mission</p>
-              <h3>Make property discovery legible.</h3>
-              <p>Give every listing a clear structure — price, location, size and status — so a visitor can understand a home before deciding whether it deserves a closer look.</p>
-            </article>
-          </div>
-          <div class="col-md-6">
-            <article class="about-pillar">
-              <p class="ev-eyebrow">Vision</p>
-              <h3>A more honest listing culture.</h3>
-              <p>Imagine a market where photography is representative, specifications are complete and the small print is easy to find. EstateVista is a small demonstration of that direction.</p>
-            </article>
-          </div>
-        </div>
-      </div>
-    </section>
+    <section class="aa-journey aa-section" aria-labelledby="journeyTitle"><div class="aa-wrap"><div class="aa-journey__head"><p class="ev-eyebrow">03 / The EstateVista experience</p><h2 id="journeyTitle">From the first look to the next move.</h2></div><div class="aa-journey__grid"><div class="aa-journey__visual" aria-hidden="true"><img class="is-active" src="/assets/images/heroes/hero-home-exterior.webp" alt="" width="1500" height="900" loading="lazy" data-journey-image="0"><img src="/assets/images/heroes/studio-court.webp" alt="" width="1500" height="900" loading="lazy" data-journey-image="1"><img src="/assets/images/about/studio-interior.webp" alt="" width="900" height="1100" loading="lazy" data-journey-image="2"><span>One considered step at a time</span></div><div class="aa-chapters"><article class="aa-chapter" data-chapter="0"><p>01 <span>Discover</span></p><h3>Start with what draws you in.</h3><div><p>Explore properties by place, price and the details that matter to your search.</p><a href="/properties.html">Explore properties <span aria-hidden="true">↗</span></a></div></article><article class="aa-chapter" data-chapter="1"><p>02 <span>Evaluate</span></p><h3>See the details in context.</h3><div><p>Compare compatible properties side by side and keep recently viewed places close.</p><a href="/properties.html">Browse the collection <span aria-hidden="true">↗</span></a></div></article><article class="aa-chapter" data-chapter="2"><p>03 <span>Connect</span></p><h3>Take the next step when you’re ready.</h3><div><p>Open a property page to learn more, contact its agent or arrange an eligible visit.</p><a href="/properties.html">Find a property <span aria-hidden="true">↗</span></a></div></article></div></div></div></section>
 
-    <section class="about-values ev-section" aria-labelledby="aboutValuesHeading" data-reveal>
-      <div class="container ev-container">
-        <div class="ev-section-head">
-          <div class="ev-section-head__text">
-            <p class="ev-eyebrow">Core values</p>
-            <h2 id="aboutValuesHeading">Three principles we keep returning to</h2>
-            <p class="ev-section-intro">These values are design commitments for the project, not claims about a real company's record.</p>
-          </div>
-        </div>
+    <section class="aa-audience aa-section" aria-labelledby="audienceTitle"><div class="aa-wrap"><p class="ev-eyebrow">04 / Made for the way you move</p><h2 id="audienceTitle">Different journeys. Shared possibilities.</h2><div class="aa-audience__grid"><article class="aa-audience__item"><a class="aa-audience__photo" href="/properties.html"><img src="/assets/images/categories/villas.webp" alt="Contemporary villa framed by a leafy garden" width="900" height="1125" loading="lazy"><span>For property seekers</span></a><div><h3>Find a space that fits your life.</h3><p>Explore, compare and connect at your own pace.</p><a href="/properties.html">Discover properties <span aria-hidden="true">↗</span></a></div></article><article class="aa-audience__item aa-audience__item--offset"><a class="aa-audience__photo" href="/login.html"><img src="/assets/images/heroes/studio-court.webp" alt="Quiet architectural courtyard with natural stone and greenery" width="900" height="1125" loading="lazy"><span>For property professionals</span></a><div><h3>Present spaces with purpose.</h3><p>Share property details and connect with interested buyers through the platform.</p><a href="/login.html">Log in to your account <span aria-hidden="true">↗</span></a></div></article></div></div></section>
 
-        <div class="row g-4">
-          <div class="col-md-6 col-lg-4">
-            <article class="about-value">
-              <span class="about-value__index" aria-hidden="true">01</span>
-              <h3>Clarity before decoration</h3>
-              <p>Typography, spacing and hierarchy do the work. Decoration never competes with the details that help someone choose.</p>
-            </article>
-          </div>
-          <div class="col-md-6 col-lg-4">
-            <article class="about-value">
-              <span class="about-value__index" aria-hidden="true">02</span>
-              <h3>Restraint in what we claim</h3>
-              <p>No invented amenities, no vague superlatives and no performance figures presented as fact. If the dataset does not support a statement, the page does not make it.</p>
-            </article>
-          </div>
-          <div class="col-md-6 col-lg-4">
-            <article class="about-value">
-              <span class="about-value__index" aria-hidden="true">03</span>
-              <h3>Respect for the visitor</h3>
-              <p>Readable type, visible focus, keyboard-friendly controls and layouts that work on a small screen are part of the design, not an afterthought.</p>
-            </article>
-          </div>
-        </div>
-      </div>
-    </section>
+    <section class="aa-interlude" aria-label="A place for possibility"><img src="/assets/images/heroes/hero-home-exterior.webp" alt="" width="1500" height="900" loading="lazy"><p>Every space holds a possibility.</p></section>
 
-    <section class="about-why ev-section" aria-labelledby="aboutWhyHeading">
-      <div class="container ev-container">
-        <div class="about-why__grid">
-          <div class="about-why__heading">
-            <p class="ev-eyebrow">Why EstateVista</p>
-            <h2 id="aboutWhyHeading">Built for comparison, not for pressure.</h2>
-            <p class="ev-section-intro">The site is intentionally quiet. Its job is to present the collection clearly and then get out of the way.</p>
-          </div>
+    <section class="aa-features aa-section" aria-labelledby="featuresTitle"><div class="aa-wrap"><div class="aa-features__head"><p class="ev-eyebrow">05 / Considered in every detail</p><h2 id="featuresTitle">Less complexity.<br><em>More possibility.</em></h2></div><div class="aa-features__grid"><div class="aa-feature-list" role="tablist" aria-label="EstateVista features"><button type="button" role="tab" id="featureTab0" aria-controls="featurePanel" aria-selected="true" tabindex="0" data-feature="0"><span>01</span><span><strong>Explore with perspective</strong><small>Map discovery and useful filters</small></span><span aria-hidden="true">↗</span></button><button type="button" role="tab" id="featureTab1" aria-controls="featurePanel" aria-selected="false" tabindex="-1" data-feature="1"><span>02</span><span><strong>Compare with clarity</strong><small>Side-by-side property information</small></span><span aria-hidden="true">↗</span></button><button type="button" role="tab" id="featureTab2" aria-controls="featurePanel" aria-selected="false" tabindex="-1" data-feature="2"><span>03</span><span><strong>Connect meaningfully</strong><small>Agent profiles, inquiries and conversations</small></span><span aria-hidden="true">↗</span></button><button type="button" role="tab" id="featureTab3" aria-controls="featurePanel" aria-selected="false" tabindex="-1" data-feature="3"><span>04</span><span><strong>Plan your next step</strong><small>Visits and financial planning tools</small></span><span aria-hidden="true">↗</span></button></div><div class="aa-feature-picture" id="featurePanel" role="tabpanel" aria-labelledby="featureTab0"><img src="/assets/images/heroes/hero-home-exterior.webp" alt="Contemporary home framed by its landscape" width="900" height="1125" loading="lazy" data-feature-image><span data-feature-caption>Explore at your own pace</span></div></div></div></section>
 
-          <ul class="about-why__list">
-            <li class="about-why__item">
-              <h3>Listings built from structured data</h3>
-              <p>Every card and detail page is rendered from the same local dataset, so price, location and specifications stay consistent.</p>
-            </li>
-            <li class="about-why__item">
-              <h3>A comparison-first layout</h3>
-              <p>Key facts sit together, with a specification list that makes differences between homes easy to scan.</p>
-            </li>
-            <li class="about-why__item">
-              <h3>Photography given room</h3>
-              <p>Images keep their aspect ratio and are presented at a useful size on every screen.</p>
-            </li>
-            <li class="about-why__item">
-              <h3>No pressure tactics</h3>
-              <p>There are no countdowns, fake scarcity or unsupported claims. The site is designed to inform, not to hurry.</p>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="about-services ev-section" aria-labelledby="aboutServicesHeading">
-      <div class="container ev-container">
-        <div class="ev-section-head">
-          <div class="ev-section-head__text">
-            <p class="ev-eyebrow">Service highlights</p>
-            <h2 id="aboutServicesHeading">What the experience covers</h2>
-            <p class="ev-section-intro">These are the experiences this demonstration is built to explore, not services delivered by a real company.</p>
-          </div>
-        </div>
-
-        <div class="row g-4">
-          <div class="col-md-4">
-            <article class="about-service">
-              <h3>Curated discovery</h3>
-              <p>Browse by property type, location, keyword and price range, then sort the results to compare homes on your own terms.</p>
-            </article>
-          </div>
-          <div class="col-md-4">
-            <article class="about-service">
-              <h3>Clear property pages</h3>
-              <p>Each listing brings together price, location, specifications and a selectable image gallery in one readable view.</p>
-            </article>
-          </div>
-          <div class="col-md-4">
-            <article class="about-service">
-              <h3>A direct enquiry path</h3>
-              <p>The contact form validates your message locally. Because this is a demonstration, nothing is sent or stored.</p>
-            </article>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="about-team ev-section" aria-labelledby="aboutTeamHeading" data-reveal>
-      <div class="container ev-container">
-        <div class="ev-section-head">
-          <div class="ev-section-head__text">
-            <p class="ev-eyebrow">The team</p>
-            <h2 id="aboutTeamHeading">The people behind the fictional studio</h2>
-            <p class="ev-section-intro">Illustrative profiles. These people are fictional, and initials stand in for portraits because no team photography is included in this demonstration.</p>
-          </div>
-        </div>
-
-        <div class="row g-4">
-          <div class="col-md-4">
-            <article class="about-person">
-              <span class="about-person__initials" aria-hidden="true">AR</span>
-              <h3>Ananya Rao</h3>
-              <p class="about-person__role">Founder and principal</p>
-              <p>Sets the studio's point of view and keeps the collection small enough to present properly.</p>
-            </article>
-          </div>
-          <div class="col-md-4">
-            <article class="about-person">
-              <span class="about-person__initials" aria-hidden="true">DM</span>
-              <h3>Dev Malhotra</h3>
-              <p class="about-person__role">Design lead</p>
-              <p>Looks after the design system, the listing layouts and the small details that make pages feel calm.</p>
-            </article>
-          </div>
-          <div class="col-md-4">
-            <article class="about-person">
-              <span class="about-person__initials" aria-hidden="true">MI</span>
-              <h3>Meera Iyer</h3>
-              <p class="about-person__role">Listings editor</p>
-              <p>Keeps property copy tied to the dataset and removes any claim the records cannot support.</p>
-            </article>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="about-cta" aria-labelledby="aboutCtaHeading">
-      <div class="container ev-container">
-        <div class="about-cta__inner">
-          <div class="about-cta__copy">
-            <p class="ev-eyebrow">Start exploring</p>
-            <h2 id="aboutCtaHeading">Find a home worth a closer look.</h2>
-            <p>Browse the current fictional collection or send a demonstration enquiry. Every listing is clearly labelled as fictional.</p>
-          </div>
-          <div class="about-cta__actions">
-            <a class="btn btn-on-dark" href="properties.html">Explore properties</a>
-            <a class="btn btn-secondary" href="contact.html">Contact us</a>
-          </div>
-        </div>
-      </div>
-    </section>
+    <section class="aa-close"><div class="aa-wrap"><p class="ev-eyebrow">Your next chapter</p><h2>Something extraordinary begins with a discovery.</h2><p>Find the space that brings your next chapter to life.</p><div><a class="btn btn-on-dark" href="/properties.html">Explore properties</a><a class="btn aa-outline" href="/contact.html">Get in touch</a></div></div></section>
   </main>
 
   <footer class="site-footer ev-focus-on-dark" data-public-footer>
@@ -298,5 +97,6 @@
   <script src="assets/js/main.js" defer></script>
   <script type="module" src="assets/js/favorites/favorites-bridge.js"></script>
   <script type="module" src="assets/js/auth/auth-init.js"></script>
+  <script type="module" src="assets/js/about.js"></script>
 </body>
 </html>
