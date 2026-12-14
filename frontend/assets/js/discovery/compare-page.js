@@ -116,6 +116,7 @@ function propertyHeading(property) {
 }
 
 function renderTable(properties) {
+  compareResizeObserver?.disconnect();
   const values = properties.map(attributes);
   const all = values.flat();
   const groups = [];
@@ -127,7 +128,7 @@ function renderTable(properties) {
   properties.forEach(() => colgroup.append(el("col", { className: "compare-table__property-column" })));
   table.append(colgroup);
   table.append(el("thead", {}, [el("tr", {}, [
-    el("th", { className: "compare-table__corner", text: "Compared properties", attributes: { scope: "col" } }),
+    el("th", { className: "compare-table__corner", text: "Property", attributes: { scope: "col" } }),
     ...properties.map(propertyHeading)
   ])]));
   const body = el("tbody");
@@ -135,8 +136,10 @@ function renderTable(properties) {
   for (const group of groups) {
     const rows = uniqueRows.filter(row => row.group === group && row.value != null && !(Array.isArray(row.value) && !row.value.length));
     if (!rows.length) continue;
+    const groupLabels = { PROPERTY: "Property overview", "HOME DETAILS": "Residential details", "COMMERCIAL DETAILS": "Commercial details", FEATURES: "Features & amenities" };
+    const heading = groupLabels[group.toUpperCase()] || label(group);
     body.append(el("tr", { className: "compare-table__group-row" }, [
-      el("th", { text: group, attributes: { colspan: String(properties.length + 1), scope: "colgroup" } })
+      el("th", { text: heading, attributes: { colspan: String(properties.length + 1), scope: "colgroup" } })
     ]));
     for (const row of rows) {
       const cells = values.map(items => items.find(item => item.group === group && item.name === row.name));
@@ -151,15 +154,24 @@ function renderTable(properties) {
   }
   table.append(body);
   const scroll = el("div", { className: "compare-scroll", attributes: {
-    tabindex: "0", role: "region", "aria-label": "Side-by-side property comparison",
-    "aria-describedby": "compareScrollHint"
+    tabindex: "0", role: "region", "aria-label": "Side-by-side property comparison"
   } }, [table]);
-  const hint = properties.length > 1
-    ? el("p", { className: "compare-scroll-hint", attributes: { id: "compareScrollHint" }, text: "On smaller screens, scroll within this comparison to view each property." }) : null;
-  host.replaceChildren(...(hint ? [hint, scroll] : [scroll]));
+  const hint = el("p", { className: "compare-scroll-hint", attributes: { id: "compareScrollHint", hidden: "" }, text: "Scroll horizontally to view each property." });
+  host.replaceChildren(hint, scroll);
+  const updateHint = () => {
+    const needed = scroll.scrollWidth > scroll.clientWidth + 1;
+    hint.hidden = !needed;
+    if (needed) scroll.setAttribute("aria-describedby", hint.id);
+    else scroll.removeAttribute("aria-describedby");
+  };
+  requestAnimationFrame(updateHint);
+  window.addEventListener("resize", updateHint, { passive: true });
+  compareResizeObserver = new ResizeObserver(updateHint);
+  compareResizeObserver.observe(scroll);
 }
 
 let revision = 0;
+let compareResizeObserver;
 async function render() {
   const current = ++revision;
   const ids = comparison.read();

@@ -36,9 +36,9 @@ test("Comparison rows remain semantic, category-specific and handle missing, fal
 });
 
 test("Comparison photography and horizontal scrolling have bounded responsive geometry", () => {
-  assert.match(styles, /\.compare-property__photo\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*10[^}]*max-height:\s*320px/);
+  assert.match(styles, /\.compare-property__photo\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*10[^}]*max-height:\s*280px/);
   assert.match(styles, /\.compare-property__photo img\s*\{[^}]*width:\s*100%[^}]*height:\s*100%[^}]*object-fit:\s*cover/);
-  assert.match(styles, /\.compare-scroll\s*\{[^}]*max-width:\s*100%[^}]*overflow:\s*auto/);
+  assert.match(styles, /\.compare-scroll\s*\{[^}]*max-width:\s*100%[^}]*overflow-x:\s*auto/);
   assert.match(styles, /\.compare-table__attribute\s*\{[^}]*position:\s*sticky/);
   assert.match(styles, /\.compare-table--count-1\s*\{[^}]*min-width:\s*780px/);
   assert.match(styles, /\.compare-scroll:has\(\.compare-table--count-1\)\s*\{ width: fit-content; \}/);

@@ -4,10 +4,73 @@
 .discovery-fields label { flex: 1 1 11rem; }
 .discovery-fields dd { font-weight: 700; }
 .discovery-compare-action { position: relative; z-index: 2; align-self: start; }
-.discovery-compare-feedback { font-size: .875rem; }
+.discovery-compare-toast[hidden] { display: none; }
 .discovery-bar {
-  background: #fff; border-block-start: 1px solid #d9ded6; padding: 0.55rem 1rem;
-  display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center;
+  position: fixed;
+  z-index: 1040;
+  inset: auto 20px calc(18px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  width: min(100% - 40px, 560px);
+  margin-inline: auto;
+  padding: 11px 12px;
+  border: 1px solid rgba(var(--ev-forest-900-rgb), .28);
+  border-radius: var(--ev-radius-md);
+  background: var(--ev-forest-900);
+  color: var(--ev-white);
+  box-shadow: var(--ev-shadow-md);
+  animation: compare-tray-enter 220ms var(--ev-ease-out) both;
+}
+.discovery-bar[hidden] { display: none !important; }
+.discovery-compare-tray__mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--ev-radius-sm); background: rgba(255,255,255,.1); color: var(--ev-white); }
+.discovery-compare-tray__count { display: grid; gap: 2px; min-width: 0; color: var(--ev-white); text-decoration: none; }
+.discovery-compare-tray__count-copy { display: grid; gap: 2px; }
+.discovery-compare-tray__count strong { font-size: var(--ev-text-sm); font-weight: 700; }
+.discovery-compare-tray__count small { color: rgba(255,255,255,.75); font-size: var(--ev-text-xs); }
+.discovery-compare-tray__go { min-height: 42px; padding: 10px 15px; border: 1px solid var(--ev-white); border-radius: var(--ev-radius-sm); background: var(--ev-white); color: var(--ev-forest-900); font-size: var(--ev-text-sm); font-weight: 700; text-decoration: none; }
+.discovery-compare-tray__go:hover { background: var(--ev-success-tint); color: var(--ev-forest-900); }
+.discovery-compare-tray__clear { min-width: 38px; min-height: 42px; padding: 0 7px; border: 0; background: transparent; color: rgba(255,255,255,.85); font: inherit; font-size: var(--ev-text-xs); text-decoration: underline; text-underline-offset: 3px; }
+.discovery-compare-tray__clear-icon { display: none; }
+.discovery-compare-tray__clear:hover { color: var(--ev-white); }
+.discovery-compare-toast {
+  position: fixed;
+  z-index: 1041;
+  inset: auto 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  width: min(100% - 40px, 440px);
+  margin-inline: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--ev-color-border);
+  border-radius: var(--ev-radius-sm);
+  background: var(--ev-color-surface);
+  color: var(--ev-forest-900);
+  box-shadow: var(--ev-shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 200ms ease, transform 200ms ease, bottom 200ms ease;
+}
+.discovery-compare-toast.is-visible { opacity: 1; transform: translateY(0); }
+.discovery-compare-toast.is-error { border-color: var(--ev-danger); color: var(--ev-danger-strong); }
+body.has-discovery-compare-tray { padding-bottom: 92px; }
+body.has-discovery-compare-tray .discovery-compare-toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+@keyframes compare-tray-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 440px) {
+  .discovery-bar { inset-inline: 12px; width: auto; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px; padding: 9px; }
+  .discovery-compare-tray__mark { width: 34px; height: 34px; }
+  .discovery-compare-tray__count small { display: none; }
+  .discovery-compare-tray__go { min-height: 40px; padding-inline: 8px; white-space: nowrap; }
+  .discovery-compare-tray__clear { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; text-decoration: none; }
+  .discovery-compare-tray__clear-icon { display: block; }
+  .discovery-compare-tray__clear-label { display: none; }
+  .discovery-compare-toast { inset-inline: 12px; width: auto; }
+  body.has-discovery-compare-tray { padding-bottom: 140px; }
+  body.has-discovery-compare-tray .discovery-compare-toast { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .discovery-bar, .discovery-compare-toast { transition: none; animation: none; }
+  .discovery-compare-toast { transform: none; }
 }
 .discovery-scroll { overflow-x: auto; }
 .discovery-comparison { width: max-content; min-width: 100%; }
