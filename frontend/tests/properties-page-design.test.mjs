@@ -49,7 +49,7 @@ test("Primary search panel has a deliberate wide row and responsive intermediate
 
 test("C.2 updates preserve the existing shared footer and public header variants", () => {
   assert.match(html, /data-public-header="standard"/);
-  assert.match(html, /<footer class="site-footer ev-focus-on-dark" data-public-footer>/);
+  assert.match(html, /<footer class="site-footer ev-focus-on-dark" data-public-footer data-footer-reveal>/);
   assert.match(html, /data-current-year>2026<\/span> EstateVista/);
   assert.match(html, /Back to top <span aria-hidden="true">/);
 });

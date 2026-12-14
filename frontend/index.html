@@ -294,14 +294,14 @@
     </aside>
   </main>
 
-  <footer class="site-footer ev-focus-on-dark" data-public-footer>
+  <footer class="site-footer ev-focus-on-dark" data-public-footer data-footer-reveal>
     <div class="ev-container">
       <div class="site-footer__main">
         <div class="site-footer__identity">
-        <a class="site-footer__brand" href="/index.html"><img class="site-footer__wordmark" src="/assets/images/brand/estatevista-wordmark.svg" alt="EstateVista" width="1063" height="266"></a>
-          <p>Thoughtfully chosen homes across India.</p>
+          <h2 class="site-footer__statement">Good places.<br><em>Better beginnings.</em></h2>
+          <p>Discover spaces that fit the way you live and work.</p>
         </div>
-        <nav class="site-footer__navigation" aria-label="Footer">
+        <nav class="site-footer__navigation" aria-label="Footer navigation">
           <div>
             <h2 class="site-footer__heading">Explore</h2>
             <ul class="site-footer__links"><li><a href="/index.html" aria-current="page">Home</a></li><li><a href="/properties.html">Properties</a></li><li><a href="/compare.html">Compare</a></li></ul>
@@ -316,9 +316,12 @@
           </div>
         </nav>
       </div>
+      <div class="site-footer__signature">
+        <a class="site-footer__brand" href="/index.html"><img class="site-footer__wordmark" src="/assets/images/brand/estatevista-wordmark-on-dark.svg" alt="EstateVista" width="1063" height="266"></a>
+      </div>
       <div class="site-footer__bottom">
         <p>© <span data-current-year>2026</span> EstateVista</p>
-        <a class="site-footer__top" href="#page-top">Back to top <span aria-hidden="true">↑</span></a>
+        <a class="site-footer__top" href="#page-top" data-footer-top>Back to top <span aria-hidden="true">↑</span></a>
       </div>
     </div>
   </footer>
@@ -334,5 +337,6 @@
   <script type="module" src="assets/js/auth/auth-init.js"></script>
   <script type="module" src="/assets/js/discovery/compare-entry.js"></script>
   <script type="module" src="/assets/js/discovery/suggestions.js"></script>
+  <script type="module" src="/assets/js/public-footer.js"></script>
 </body>
 </html>

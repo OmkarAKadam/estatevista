@@ -7,6 +7,7 @@ export const publicPages = [
 ];
 const compactPages = new Set(["login", "register", "account-email", "activate", "404"]);
 const logo = "/assets/images/brand/estatevista-wordmark.svg";
+const footerLogo = "/assets/images/brand/estatevista-wordmark-on-dark.svg";
 const publicLinks = [["Home", "index"], ["Properties", "properties"], ["About", "about"], ["Contact", "contact"]];
 
 function link(label, page, current) {
@@ -14,8 +15,9 @@ function link(label, page, current) {
 }
 
 function wordmark(className) {
+  const source = className.includes("footer") ? footerLogo : logo;
   return '      <a class="' + className + '" href="/index.html"><img class="site-' +
-    (className === "site-brand" ? 'brand' : 'footer') + '__wordmark" src="' + logo +
+    (className === "site-brand" ? 'brand' : 'footer') + '__wordmark" src="' + source +
     '" alt="EstateVista" width="1063" height="266"></a>';
 }
 
@@ -64,14 +66,14 @@ export function publicFooter(page) {
   ].join("\n");
 
   return [
-    '  <footer class="site-footer ev-focus-on-dark" data-public-footer>',
+    '  <footer class="site-footer ev-focus-on-dark" data-public-footer data-footer-reveal>',
     '    <div class="ev-container">',
     '      <div class="site-footer__main">',
     '        <div class="site-footer__identity">',
-    "  " + wordmark("site-footer__brand"),
-    '          <p>Thoughtfully chosen homes across India.</p>',
+    '          <h2 class="site-footer__statement">Good places.<br><em>Better beginnings.</em></h2>',
+    '          <p>Discover spaces that fit the way you live and work.</p>',
     '        </div>',
-    '        <nav class="site-footer__navigation" aria-label="Footer">',
+    '        <nav class="site-footer__navigation" aria-label="Footer navigation">',
     '          <div>',
     '            <h2 class="site-footer__heading">Explore</h2>',
     '            <ul class="site-footer__links"><li>' + link("Home", "index", page) + '</li><li>' + link("Properties", "properties", page) + '</li><li>' + link("Compare", "compare", page) + '</li></ul>',
@@ -86,9 +88,12 @@ export function publicFooter(page) {
     '          </div>',
     '        </nav>',
     '      </div>',
+    '      <div class="site-footer__signature">',
+    "  " + wordmark("site-footer__brand"),
+    '      </div>',
     '      <div class="site-footer__bottom">',
     "  " + copyright,
-    '        <a class="site-footer__top" href="#page-top">Back to top <span aria-hidden="true">↑</span></a>',
+    '        <a class="site-footer__top" href="#page-top" data-footer-top>Back to top <span aria-hidden="true">↑</span></a>',
     '      </div>',
     '    </div>',
     '  </footer>'
@@ -116,6 +121,9 @@ async function sync() {
     // as well so session initialization is consistent with the other public pages.
     if (!result.includes("auth/auth-init.js")) {
       result = result.replace(/<\/body>/, '  <script type="module" src="/assets/js/auth/auth-init.js"></script>\n</body>');
+    }
+    if (!result.includes("assets/js/public-footer.js")) {
+      result = result.replace(/<\/body>/, '  <script type="module" src="/assets/js/public-footer.js"></script>\n</body>');
     }
     if (result !== source) await writeFile(file, result);
   }
