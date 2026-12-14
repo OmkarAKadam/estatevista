@@ -38,5 +38,8 @@ test("Contact keeps the backend form contract and offers usable pathways and dis
   assert.match(pageController, /prefers-reduced-motion/);
   assert.match(css, /details\[open\]/);
   assert.match(css, /@media \(max-width: 767\.98px\)/);
+  assert.match(css, /contact-start__intro \{ display: contents; \}/);
+  assert.match(css, /\.contact-form-panel \{ order: 4; \}/);
+  assert.match(css, /\.contact-start__intro figure \{ order: 6;/);
   assert.doesNotMatch(html, /hello@estatevista\.example|\+91 80 4567 1200|14 Meridian Court/);
 });
