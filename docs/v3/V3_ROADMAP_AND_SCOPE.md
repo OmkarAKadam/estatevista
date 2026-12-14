@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | V3 Roadmap and Scope |
-| Status | **Stages 1–4, 5.0, 5.1 and 5.2 approved and closed by the owner** |
+| Status | **Stages 1–4, 5.0, 5.1, 5.2 and Sections A, B, C.1 and C.2 approved and closed; C.3 implemented awaiting owner review** |
 | Baseline | `v2.0.0-s7` (`0b0a914540974f60ccbbc9b9608794768af1b515`) |
 | Target release | `v3.0.0` |
 | Stage 1 branch | `v3-stage-1-initialization-audit` |
@@ -82,7 +82,7 @@ No excluded item may be implemented without owner approval and evidence of a mat
 - Stages execute in order unless the owner approves a documented dependency-driven reorder.
 - A stage is only "started" after owner review/approval of the previous stage's completion report (or explicit owner instruction).
 - The owner confirmed Stages 1–5 are approved and closed when assigning A-IV at the Stage 5 baseline.
-- Stages 6–8 form a consolidated frontend redesign initiative. The owner approved and closed Sections A and B, and approved and closed C.1 when assigning C.2. C.2 is implemented and ready for owner visual and functional review.
+- Stages 6–8 form a consolidated frontend redesign initiative. The owner approved and closed Sections A and B, C.1 and C.2. C.3 is implemented and awaiting owner visual and functional review; it is not formally approved or closed.
 - Findings may be recorded for later stages, but fixes belong to the stage where they are approved.
 
 ## 6. V3 definition of done (release-level)
@@ -103,7 +103,7 @@ No excluded item may be implemented without owner approval and evidence of a mat
 | 4. Map and location infrastructure | **Approved and closed** at `4e3d2adc94e83782478fb4c61403a34aacfbc5b5` | Backend paired optional coordinates; Flyway V25; geographic viewport + existing filters; deterministic Demo/Full coordinates; pinned same-origin MapLibre 6.21.0; OpenFreeMap Liberty; discovery map + grouped markers; `Search this area`; detail maps; admin/agent location picker; explicit geolocation; minimal CSP/Permissions-Policy; [V3_STAGE4_2_MAP_LOCATION.md](V3_STAGE4_2_MAP_LOCATION.md); evidence `docs/validation/v3/stage-4/`. No Stage 5. |
 | 5. New feature development | **Approved and closed** | Stage 5.1 delivered visits, reporting and moderation, public agent profiles, and audit history. Stage 5.2 delivered ranked suggestions, local comparison and recent history, EMI, sharing and gallery controls. Consolidated local verification and the functional handoff are recorded in `docs/validation/stage-5-report.md`. |
 | 6. Frontend design foundation | **Sections A and B approved and closed** per the C.1 assignment. | See the [Verdant Atelier decision record](V3_DECISION_RECORD.md#5-verdant-atelier-frontend-foundation). Local A-IV evidence is indexed in `docs/validation/v3-redesign-a-iv-report.md`. The public navigation and compact footers are recorded in `docs/validation/v3-redesign-b-1-report.md`. Remaining shared components are recorded in `docs/validation/v3-redesign-b-2-to-b-5-report.md`. |
-| 7. Public website redesign | C.1 approved and closed by the owner. C.2 implemented and awaiting owner review. | [Homepage and shared collection contract](V3_DECISION_RECORD.md#c1-homepage-and-contextual-property-collections), [Properties page decision](V3_DECISION_RECORD.md#c2-properties-page). Local reports: `docs/validation/v3-redesign-c-1-report.md` and ignored `docs/validation/v3-redesign-c-2/report.md`. About requires owner visual review before implementation; C.8 owns the deferred footer. |
+| 7. Public website redesign | C.1 and C.2 approved and closed by the owner. C.3 implemented; awaiting owner visual and functional review. | [Homepage and shared collection contract](V3_DECISION_RECORD.md#c1-homepage-and-contextual-property-collections), [Properties page decision](V3_DECISION_RECORD.md#c2-properties-page), [Property details decision](V3_DECISION_RECORD.md#c3-property-details-page). Local reports: `docs/validation/v3-redesign-c-1-report.md`, ignored `docs/validation/v3-redesign-c-2/report.md` and `docs/validation/v3-redesign-c-3/report.md`. About requires owner visual discussion before implementation; C.8 owns the deferred footer. |
 | 8. Authenticated interface redesign | Not started |  |
 | 9. Consolidated testing and optimization | Not started |  |
 | 10. Production deployment and closure | Not started |  |
