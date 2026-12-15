@@ -14,8 +14,8 @@ function link(label, page, current) {
   return '<a href="/' + page + '.html"' + (current === page ? ' aria-current="page"' : '') + '>' + label + '</a>';
 }
 
-function wordmark(className) {
-  const source = className.includes("footer") ? footerLogo : logo;
+function wordmark(className, sourceOverride = null) {
+  const source = sourceOverride || (className.includes("footer") ? footerLogo : logo);
   return '      <a class="' + className + '" href="/index.html"><img class="site-' +
     (className === "site-brand" ? 'brand' : 'footer') + '__wordmark" src="' + source +
     '" alt="EstateVista" width="1063" height="266"></a>';
@@ -54,9 +54,9 @@ export function publicHeader(page) {
 export function publicFooter(page) {
   const copyright = '      <p>© <span data-current-year>2026</span> EstateVista</p>';
   if (compactPages.has(page)) return [
-    '  <footer class="site-footer site-footer--compact ev-focus-on-dark" data-public-footer>',
+    '  <footer class="site-footer site-footer--compact" data-public-footer>',
     '    <div class="ev-container site-footer__compact-row">',
-    wordmark("site-footer__brand"),
+    wordmark("site-footer__brand", logo),
     copyright,
     '      <nav aria-label="Footer">',
     '        <ul class="site-footer__links"><li>' + link("Home", "index", page) + '</li><li>' + link("Browse properties", "properties", page) + '</li></ul>',

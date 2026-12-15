@@ -49,6 +49,23 @@ test("full footer uses the approved wordmark, compact editorial layout, and work
   }
 });
 
+test("compact authentication and error footers use the light horizontal variant", async () => {
+  const css = await readFile(new URL("../assets/css/public-chrome.css", import.meta.url), "utf8");
+  for (const page of compactPages) {
+    const footer = publicFooter(page);
+    assert.match(footer, /<footer class="site-footer site-footer--compact" data-public-footer>/);
+    assert.match(footer, /src="\/assets\/images\/brand\/estatevista-wordmark\.svg" alt="EstateVista"/);
+    assert.doesNotMatch(footer, /estatevista-wordmark-on-dark|ev-focus-on-dark/);
+    assert.match(footer, /data-current-year/);
+    assert.match(footer, /Browse properties/);
+  }
+  assert.match(css, /\.site-footer--compact\s*\{[^}]*border-block-start: 1px solid var\(--ev-hairline\);[^}]*background: var\(--ev-ivory-50\);[^}]*color: var\(--ev-forest-900\)/);
+  assert.match(css, /grid-template-columns: minmax\(140px, 1fr\) auto minmax\(220px, 1fr\)/);
+  assert.match(css, /\.site-footer--compact :is\(a, button\):focus-visible \{ outline-color: var\(--ev-color-focus\); \}/);
+  assert.match(css, /\.site-footer--compact \.site-footer__compact-row \{\s*grid-template-columns: minmax\(110px, 1fr\) auto/);
+  assert.match(css, /\.site-footer--compact \.site-footer__compact-row \{ grid-template-columns: 1fr; gap: 0; \}/);
+});
+
 test("footer motion stays progressive and Back to top respects reduced motion and keyboard focus", async () => {
   const module = await readFile(new URL("../assets/js/public-footer.js", import.meta.url), "utf8");
   const css = await readFile(new URL("../assets/css/public-chrome.css", import.meta.url), "utf8");
@@ -62,15 +79,28 @@ test("footer motion stays progressive and Back to top respects reduced motion an
   assert.doesNotMatch(css, /\.site-footer__wordmark\s*\{[^}]*opacity:\s*0/);
 });
 
-test("dark footer wordmark reuses the approved vector geometry with token colors", async () => {
+test("dark footer wordmark reuses approved geometry with accessible Linen and Bronze colors", async () => {
   const original = await readFile(new URL("../assets/images/brand/estatevista-wordmark.svg", import.meta.url), "utf8");
   const footer = await readFile(new URL("../assets/images/brand/estatevista-wordmark-on-dark.svg", import.meta.url), "utf8");
   const paths = (svg) => [...svg.matchAll(/<path\b[^>]*\/>/g)].map(([path]) => path.replace(/fill="#[0-9A-Fa-f]{6}"/, 'fill="COLOR"'));
   assert.deepEqual(paths(footer), paths(original));
   assert.match(footer, /width="1063" height="266"/);
   assert.match(footer, /fill="#FAF8F5"/);
-  assert.match(footer, /fill="#9DB5A5"/);
+  assert.match(footer, /fill="#C4AB7C"/);
+  assert.doesNotMatch(footer, /fill="#9DB5A5"/);
   assert.match(footer, /derived from the approved EstateVista wordmark/);
+
+  const luminance = (hex) => {
+    const rgb = hex.match(/[A-Fa-f0-9]{2}/g).map((part) => parseInt(part, 16) / 255);
+    const linear = rgb.map((channel) => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
+    return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+  };
+  const contrast = (foreground, background) => {
+    const a = luminance(foreground), b = luminance(background);
+    return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  };
+  assert.ok(contrast("C4AB7C", "1E3A2E") >= 4.5, "Vista bronze has AA contrast on Deep Forest");
+  assert.ok(contrast("FAF8F5", "1E3A2E") >= 4.5, "Estate Linen has AA contrast on Deep Forest");
 });
 
 test("footer account links preserve guest and role-aware account destinations", async () => {
