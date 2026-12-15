@@ -2975,13 +2975,24 @@ Search panel field order on mobile: keyword, category, listing type, submit. Kee
 
 ### 14.7 Authentication pages
 
+Login, registration, recovery requests and account activation share the same
+authentication shell and stylesheet. Login and Register use the same form/photo
+split and control styles; recovery and activation use the same layout with
+mode-specific copy and the existing controller behaviors. The architectural
+panel reuses the local `studio-court.webp` marketing image as decorative
+photography; it is not a property listing image and is omitted from the mobile
+layout. The approved compact public footer remains shared and unchanged.
+
 | Range | Layout |
 |---|---|
-| `< 576px` | Full-width card with 16px page margins; no card shadow if it adds visual noise; stacked actions |
-| `576–991.98px` | Centred card, max 480px |
-| `≥ 992px` | Centred card, max 440–520px, with generous vertical space |
+| `< 768px` | Form-first single column; decorative photo hidden; registration fields stack below 420px; compact footer wraps |
+| `768–1119.98px` | Centred form-first column (max 620px) followed by a wide, secondary photo panel |
+| `≥ 1120px` | Form region approximately 45%, architectural photo approximately 55%; form max 490px; flexible height |
 
-- The public header remains but may be reduced to brand plus a back link if the full navigation crowds the card. Keep the footer.
+- Use Cormorant Garamond headings, Manrope functional text and the existing Forest, Linen, Bronze, Sage and Warm Sand tokens. `--ev-sand-100` remains `#F0EAE0`.
+- Google Sign-In uses a local multicolor Google mark and retains the real `/oauth2/authorization/google` route. Its visibility still follows the server availability response.
+- Account email supports the existing recovery request and buyer activation resend modes. `activate.html` continues to handle buyer activation, invitation setup, password recovery/password establishment and managed-account setup through the existing token hash, endpoints and lifecycle rules.
+- Keep explicit labels, 48px form controls, associated field errors, in-memory token handling and generic recovery responses. Do not expose token values or reveal account existence.
 - Keyboard opening on mobile must not hide the active field or the submit button.
 
 ### 14.8 Dashboard shell
