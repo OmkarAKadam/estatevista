@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/assets/css/public-chrome.css">
   <link rel="stylesheet" href="assets/css/auth.css">
 </head>
-<body id="page-top">
+<body id="page-top" class="auth-document" data-auth-view="login">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
 
   <header class="site-header public-header" data-site-header data-public-header="compact">
@@ -39,21 +39,21 @@
 
   <main id="main" tabindex="-1">
     <section class="auth-page">
-      <div class="container ev-container">
-        <div class="auth-shell">
+      <div class="ev-container auth-layout">
+        <div class="auth-main">
           <div class="auth-intro">
             <p class="ev-eyebrow">Welcome back</p>
-            <h1 class="auth-intro__title">Welcome back.</h1>
-            <p class="ev-lede auth-intro__lede">Sign in to continue to your EstateVista account.</p>
+            <h1 class="auth-intro__title">Good to see you again.</h1>
+            <p class="ev-lede auth-intro__lede">Sign in to continue your property journey.</p>
           </div>
 
-          <div class="auth-card">
-            <h2 class="auth-card__title">Log in</h2>
+          <section class="auth-card" aria-labelledby="login-heading">
+            <h2 class="auth-card__title" id="login-heading">Sign in</h2>
             <p class="auth-card__intro">Enter your account details to continue.</p>
 
             <div id="googleAuthSection" class="auth-google" hidden>
               <a class="btn btn-outline-secondary w-100 auth-google__btn" id="googleSignInLink" href="/oauth2/authorization/google">
-                <span aria-hidden="true" class="auth-google__icon">G</span>
+                <img class="auth-google__icon" src="/assets/images/brand/google-g.svg" alt="" width="20" height="20">
                 <span>Continue with Google</span>
               </a>
               <p class="auth-google__note">Google sign-in is available for buyer accounts.</p>
@@ -87,16 +87,23 @@
                 <button class="btn btn-primary" type="submit" id="loginSubmit" disabled>Log in</button>
               </div>
             </form>
-          <p><a href="/account-email.html">Forgot your password?</a></p>
-          <p><a href="/account-email.html?mode=activation">Resend buyer activation email</a></p>
-          <p><a href="/activate.html">Activate a provisioned account</a></p>
+            <nav class="auth-utility-links" aria-label="Account help">
+              <a href="/account-email.html">Forgot your password?</a>
+              <a href="/account-email.html?mode=activation">Resend activation email</a>
+              <a href="/activate.html">Activate a provisioned account</a>
+            </nav>
 
             <p class="auth-switch">
               New to EstateVista?
               <a href="register.html" id="loginRegisterLink">Create an account</a>
             </p>
-          </div>
+          </section>
         </div>
+        <aside class="auth-visual" aria-label="EstateVista homes">
+          <img src="/assets/images/heroes/studio-court.webp" alt="" width="1600" height="900" fetchpriority="high">
+          <div class="auth-visual__shade" aria-hidden="true"></div>
+          <div class="auth-visual__caption"><p>ESTATEVISTA · A PLACE TO BEGIN</p><h2>Good places.<br><em>Better beginnings.</em></h2></div>
+        </aside>
       </div>
     </section>
   </main>

@@ -1,6 +1,6 @@
 import { apiRequest } from "../core/api.js";
 import { applyApiFieldErrors, clearFieldErrors, setFieldError, setFormBusy, setPasswordVisibility } from "../auth/auth-ui.js";
-import { errorMessage } from "./ui.js";
+import { errorMessage, showStatus } from "./ui.js";
 
 export function passwordIssue(password, confirmation) {
   const length = Array.from(password).length;
@@ -23,22 +23,42 @@ function startActivation(form) {
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }
   const buyer = mode === "buyer";
+  const invitation = mode === "invite";
   const recovery = mode === "recovery";
+  const eyebrow = document.querySelector("[data-activation-eyebrow]");
+  const heading = document.querySelector(".auth-intro__title");
+  const resend = document.querySelector("[data-activation-resend]");
   if (retained) {
     token.required = false;
     token.closest(".auth-field").hidden = true;
   }
   if (buyer) {
+    eyebrow.textContent = "Email confirmation";
+    heading.textContent = "Confirm your email.";
     for (const input of [newPassword, confirmation]) {
       input.required = false;
       input.closest(".auth-field").hidden = true;
     }
     document.getElementById("activationFormHeading").textContent = "Confirm your email";
     document.querySelector("[data-activation-intro]").textContent = "Paste the one-time code from your email to activate your buyer account.";
+    submit.textContent = "Confirm email";
+    if (resend) resend.hidden = false;
+  } else if (invitation) {
+    eyebrow.textContent = "Your invitation";
+    heading.textContent = "A new place to begin.";
+    document.getElementById("activationFormHeading").textContent = "Set up your account";
+    document.querySelector("[data-activation-intro]").textContent = "Enter the one-time code from your invitation and choose a password to get started.";
+    submit.textContent = "Accept invitation";
   } else if (recovery) {
-    document.querySelector("h1").textContent = "Choose your password.";
+    eyebrow.textContent = "Account recovery";
+    heading.textContent = "Choose a new password.";
+    document.getElementById("activationFormHeading").textContent = "Secure your account";
     document.querySelector("[data-activation-intro]").textContent = "Paste the one-time code from your email and choose a password for your existing account.";
     submit.textContent = "Save password";
+  } else {
+    eyebrow.textContent = "Account setup";
+    heading.textContent = "Your account, ready.";
+    document.querySelector("[data-activation-intro]").textContent = "Enter the one-time activation token you received and choose a password to finish setting up your EstateVista account.";
   }
   const success = recovery ? "Password saved. Sign in with your new password."
     : buyer ? "Account activated. You can now sign in." : "Account activated. Sign in with your new password.";
@@ -53,7 +73,7 @@ function startActivation(form) {
     retained = null;
     clearFieldErrors(form);
     hidePasswords();
-    status.textContent = completed ? success : "";
+    showStatus(status, completed ? success : "", completed ? "success" : null);
     setFormBusy(form, submit, false);
     submit.disabled = completed;
   };
@@ -67,7 +87,7 @@ function startActivation(form) {
       const input = !rawToken ? token : newPassword.value !== confirmation.value ? confirmation : newPassword;
       const message = !rawToken ? "Enter the one-time code from your email." : issue;
       setFieldError(input, message);
-      status.textContent = message;
+      showStatus(status, message, "error");
       input.focus();
       return;
     }
@@ -77,7 +97,7 @@ function startActivation(form) {
     const body = JSON.stringify(buyer ? { token: rawToken } : { token: rawToken, newPassword: newPassword.value });
     form.reset();
     hidePasswords();
-    status.textContent = buyer ? "Activating account…" : "Saving password…";
+    showStatus(status, buyer ? "Activating account…" : "Saving password…", "loading");
     setFormBusy(form, submit, true, "Please wait…");
     try {
       const endpoint = buyer ? "/auth/activation/confirm" : recovery ? "/auth/recovery/complete" : "/auth/reset-password";
@@ -86,7 +106,7 @@ function startActivation(form) {
       completed = true;
       retained = null;
       form.hidden = true;
-      status.textContent = success;
+      showStatus(status, success, "success");
     } catch (error) {
       if (task.signal.aborted) return;
       const validation = error.status === 400 && applyApiFieldErrors(form, {
@@ -94,9 +114,10 @@ function startActivation(form) {
           .filter(({ field }) => field === "newPassword" || field === "password")
           .map(() => ({ field: "newPassword", message: "Choose a password that meets the password policy." }))
       });
-      status.textContent = validation ? "Choose a password that meets the password policy." :
+      const message = validation ? "Choose a password that meets the password policy." :
         error.status === 400 ? "This token is invalid, expired or no longer usable. Request a new token if needed." :
           error.status === 403 ? "Could not verify this request. Reload this page and try again." : errorMessage(error);
+      showStatus(status, message, "error");
     } finally {
       if (!task.signal.aborted) {
         request = null;

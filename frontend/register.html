@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/assets/css/public-chrome.css">
   <link rel="stylesheet" href="assets/css/auth.css">
 </head>
-<body id="page-top">
+<body id="page-top" class="auth-document" data-auth-view="register">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
 
   <header class="site-header public-header" data-site-header data-public-header="compact">
@@ -39,21 +39,21 @@
 
   <main id="main" tabindex="-1">
     <section class="auth-page">
-      <div class="container ev-container">
-        <div class="auth-shell">
+      <div class="ev-container auth-layout">
+        <div class="auth-main">
           <div class="auth-intro">
-            <p class="ev-eyebrow">Join EstateVista</p>
-            <h1 class="auth-intro__title">Find a place worth calling home.</h1>
-            <p class="ev-lede auth-intro__lede">Create a buyer account to save properties, send inquiries and keep conversations with agents in one place.</p>
+            <p class="ev-eyebrow">Your next chapter</p>
+            <h1 class="auth-intro__title">Find your place with us.</h1>
+            <p class="ev-lede auth-intro__lede">Create your EstateVista account and start exploring.</p>
           </div>
 
-          <div class="auth-card">
-            <h2 class="auth-card__title">Create your account</h2>
+          <section class="auth-card" aria-labelledby="register-heading">
+            <h2 class="auth-card__title" id="register-heading">Create your account</h2>
             <p class="auth-card__intro">All fields except phone number are required.</p>
 
             <div id="googleAuthSection" class="auth-google" hidden>
               <a class="btn btn-outline-secondary w-100 auth-google__btn" id="googleSignInLink" href="/oauth2/authorization/google">
-                <span aria-hidden="true" class="auth-google__icon">G</span>
+                <img class="auth-google__icon" src="/assets/images/brand/google-g.svg" alt="" width="20" height="20">
                 <span>Continue with Google</span>
               </a>
               <p class="auth-google__note">Use Google to create a buyer account. Agent and administrator accounts use the existing managed process.</p>
@@ -134,8 +134,13 @@
               Already have an account?
               <a href="login.html">Log in</a>
             </p>
-          </div>
+          </section>
         </div>
+        <aside class="auth-visual" aria-label="EstateVista homes">
+          <img src="/assets/images/heroes/studio-court.webp" alt="" width="1600" height="900" loading="lazy">
+          <div class="auth-visual__shade" aria-hidden="true"></div>
+          <div class="auth-visual__caption"><p>ESTATEVISTA · A PLACE TO BEGIN</p><h2>Good places.<br><em>Better beginnings.</em></h2></div>
+        </aside>
       </div>
     </section>
   </main>

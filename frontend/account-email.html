@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/assets/css/public-chrome.css">
   <link rel="stylesheet" href="/assets/css/auth.css">
 </head>
-<body id="page-top">
+<body id="page-top" class="auth-document" data-auth-view="account-email">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
   <header class="site-header public-header" data-site-header data-public-header="compact">
     <nav class="site-nav public-nav ev-container ev-container--wide" aria-label="Primary">
@@ -35,18 +35,34 @@
     </nav>
   </header>
   <main id="main" class="auth-page" tabindex="-1">
-    <div class="container ev-container">
-      <section class="auth-card" aria-labelledby="email-heading">
-        <h1 id="email-heading" class="auth-card__title">Reset your password</h1>
-        <p>Enter your buyer account email, including the verified address you use with Google.</p>
-        <form id="accountEmailForm" class="auth-form" method="post">
-          <label for="accountEmail" class="form-label">Email address</label>
-          <input id="accountEmail" class="form-control" type="email" name="email" maxlength="254" autocomplete="email" required>
-          <button class="btn btn-primary" type="submit" disabled>Request email</button>
-        </form>
-        <p id="accountEmailStatus" role="status" aria-live="polite" tabindex="-1"></p>
-        <a href="/login.html">Back to sign in</a>
-      </section>
+    <div class="ev-container auth-layout">
+      <div class="auth-main">
+        <div class="auth-intro">
+          <p class="ev-eyebrow" data-email-eyebrow>Account access</p>
+          <h1 id="email-heading" class="auth-intro__title">A fresh start.</h1>
+          <p class="ev-lede auth-intro__lede" data-email-intro>Enter the email address on your buyer account. We’ll send a secure link if the account is eligible.</p>
+        </div>
+        <section class="auth-card" aria-labelledby="email-form-heading">
+          <h2 id="email-form-heading" class="auth-card__title">Request a secure email</h2>
+          <form id="accountEmailForm" class="auth-form" method="post" aria-busy="false">
+            <div class="auth-field">
+              <label for="accountEmail" class="form-label">Email address</label>
+              <input id="accountEmail" class="form-control" type="email" name="email" maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" aria-describedby="accountEmailHint" required>
+              <p class="auth-field__hint" id="accountEmailHint">For your privacy, the response is the same whether or not an account can receive this email.</p>
+            </div>
+            <button class="btn btn-primary auth-submit" type="submit" disabled>Request reset email</button>
+          </form>
+          <p id="accountEmailStatus" class="auth-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+          <nav class="auth-utility-links auth-utility-links--single" aria-label="Account access links">
+            <a href="/login.html">Back to sign in</a>
+          </nav>
+        </section>
+      </div>
+      <aside class="auth-visual" aria-label="EstateVista homes">
+        <img src="/assets/images/heroes/studio-court.webp" alt="" width="1600" height="900" loading="lazy">
+        <div class="auth-visual__shade" aria-hidden="true"></div>
+        <div class="auth-visual__caption"><p>ESTATEVISTA · A PLACE TO BEGIN</p><h2>Good places.<br><em>Better beginnings.</em></h2></div>
+      </aside>
     </div>
   </main>
 

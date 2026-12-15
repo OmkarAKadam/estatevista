@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/assets/css/public-chrome.css">
   <link rel="stylesheet" href="/assets/css/auth.css">
 </head>
-<body id="page-top">
+<body id="page-top" class="auth-document" data-auth-view="activate">
   <a class="ev-skip-link" href="#main">Skip to main content</a>
   <header class="site-header public-header" data-site-header data-public-header="compact">
     <nav class="site-nav public-nav ev-container ev-container--wide" aria-label="Primary">
@@ -36,25 +36,25 @@
     </nav>
   </header>
   <main id="main" class="auth-page" tabindex="-1">
-    <div class="container ev-container">
-      <div class="auth-shell">
+    <div class="ev-container auth-layout">
+      <div class="auth-main">
         <div class="auth-intro">
-          <p class="ev-eyebrow">Account setup</p>
-          <h1 class="auth-intro__title">Activate your account.</h1>
-          <p class="ev-lede auth-intro__lede" data-activation-intro>Enter the one-time activation token you received and choose a password to finish setting up your EstateVista account.</p>
+          <p class="ev-eyebrow" data-activation-eyebrow>Account access</p>
+          <h1 class="auth-intro__title">A secure step.</h1>
+          <p class="ev-lede auth-intro__lede" data-activation-intro>Enter the one-time code from your email and follow the steps to continue.</p>
         </div>
         <section class="auth-card" aria-labelledby="activationFormHeading">
           <h2 class="auth-card__title" id="activationFormHeading">Set your password</h2>
           <form class="auth-form" data-activation-form method="post" autocomplete="off">
             <div class="auth-field">
               <label class="form-label" for="activationToken">Activation token</label>
-              <input class="form-control" id="activationToken" name="token" type="password" required maxlength="200" autocomplete="off" spellcheck="false">
+              <input class="form-control" id="activationToken" name="token" type="password" required maxlength="200" autocomplete="off" spellcheck="false" aria-describedby="activationToken-error">
               <p class="auth-field__error" id="activationToken-error" data-field-error data-error-for="activationToken" hidden></p>
             </div>
             <div class="auth-field">
               <label class="form-label" for="activationPassword">New password</label>
               <div class="auth-password">
-                <input class="form-control" id="activationPassword" name="newPassword" type="password" required autocomplete="new-password" aria-describedby="activation-policy">
+                <input class="form-control" id="activationPassword" name="newPassword" type="password" required autocomplete="new-password" aria-describedby="activation-policy activationPassword-error">
                 <button class="auth-password__toggle" type="button" data-password-toggle="activationPassword" aria-controls="activationPassword" aria-label="Show new password" aria-pressed="false">Show</button>
               </div>
               <p class="auth-field__hint" id="activation-policy">Use 10–64 characters (72 UTF-8 bytes max). Avoid common passwords, your name, your email username and EstateVista.</p>
@@ -63,7 +63,7 @@
             <div class="auth-field">
               <label class="form-label" for="activationConfirm">Confirm new password</label>
               <div class="auth-password">
-                <input class="form-control" id="activationConfirm" name="confirmation" type="password" required autocomplete="new-password">
+                <input class="form-control" id="activationConfirm" name="confirmation" type="password" required autocomplete="new-password" aria-describedby="activationConfirm-error">
                 <button class="auth-password__toggle" type="button" data-password-toggle="activationConfirm" aria-controls="activationConfirm" aria-label="Show password confirmation" aria-pressed="false">Show</button>
               </div>
               <p class="auth-field__error" id="activationConfirm-error" data-field-error data-error-for="activationConfirm" hidden></p>
@@ -73,9 +73,17 @@
             </div>
           </form>
           <p class="auth-feedback" data-activation-status role="status" aria-live="polite" tabindex="-1"></p>
-          <p class="auth-switch"><a href="/login.html">Back to sign in</a></p>
+          <nav class="auth-utility-links auth-utility-links--single" aria-label="Account access links">
+            <a href="/account-email.html?mode=activation" data-activation-resend hidden>Request a new activation email</a>
+            <a href="/login.html">Back to sign in</a>
+          </nav>
         </section>
       </div>
+      <aside class="auth-visual" aria-label="EstateVista homes">
+        <img src="/assets/images/heroes/studio-court.webp" alt="" width="1600" height="900" loading="lazy">
+        <div class="auth-visual__shade" aria-hidden="true"></div>
+        <div class="auth-visual__caption"><p>ESTATEVISTA · A PLACE TO BEGIN</p><h2>Good places.<br><em>Better beginnings.</em></h2></div>
+      </aside>
     </div>
   </main>
 
