@@ -35,6 +35,15 @@ function initialsNode(conversation) {
   return element("span", "conversation-row__avatar", initialsFor(textOrEmpty(conversation.propertyTitle)));
 }
 
+function conversationDescription(conversation, role) {
+  if (role === "BUYER") {
+    return conversation.propertyStatus === "PUBLISHED"
+      ? "Property agent · Active listing"
+      : "Property agent · Listing unavailable";
+  }
+  return "Buyer";
+}
+
 function conversationHref(conversation, role) {
   return new URL(
     `/dashboard/${role.toLowerCase()}/conversation.html?id=${encodeURIComponent(conversation.conversationId)}`,
@@ -64,7 +73,7 @@ export function renderConversationList(container, conversations, options = {}) {
       "conversation-row__participant",
       conversation.propertyTitle
     );
-    const property = element("span", "conversation-row__property", role === "BUYER" ? "Property agent" : "Buyer");
+    const property = element("span", "conversation-row__property", conversationDescription(conversation, role));
     const preview = element("span", "conversation-row__preview");
     if (conversation.lastMessageId) {
       preview.textContent = conversation.unreadCount > 0 ? "New messages" : "View messages";

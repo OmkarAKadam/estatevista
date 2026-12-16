@@ -234,6 +234,22 @@ test("conversation links are encoded URLs with accessible unread counts", () => 
   const preview = findByClass(link, "conversation-row__preview");
   assert.equal(preview.textContent, "New messages");
   assert.equal(preview.children.length, 0);
+
+  const agentList = new FakeNode("ul");
+  renderConversationList(agentList, [{ conversationId: ID, propertyTitle: "Villa", propertyStatus: "PUBLISHED" }], { role: "AGENT" });
+  assert.equal(findByClass(agentList, "conversation-row__property").textContent, "Buyer");
+});
+
+test("Buyer conversation rows distinguish unavailable property references without adding controls", () => {
+  const list = new FakeNode("ul");
+  renderConversationList(list, [
+    { conversationId: ID, propertyTitle: "Archived House", propertyStatus: "ARCHIVED", unreadCount: 0 }
+  ], { role: "BUYER" });
+
+  const row = list.children[0].children[0];
+  assert.equal(row.children.length, 3);
+  assert.equal(findByClass(row, "conversation-row__participant").textContent, "Archived House");
+  assert.equal(findByClass(row, "conversation-row__property").textContent, "Property agent · Listing unavailable");
 });
 
 test("safe text and visibility helpers do not introduce markup", () => {

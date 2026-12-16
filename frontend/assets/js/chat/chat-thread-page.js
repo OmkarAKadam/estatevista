@@ -791,7 +791,14 @@ function autoResizeInput() {
     return;
   }
   refs.input.style.height = "auto";
-  const lineHeight = 24;
+  const inputStyle = window.getComputedStyle(refs.input);
+  const measuredLineHeight = Number.parseFloat(inputStyle.lineHeight);
+  const measuredFontSize = Number.parseFloat(inputStyle.fontSize);
+  const lineHeight = Number.isFinite(measuredLineHeight)
+    ? measuredLineHeight
+    : Number.isFinite(measuredFontSize)
+      ? measuredFontSize * 1.5
+      : 24;
   refs.input.style.height = `${Math.min(refs.input.scrollHeight, lineHeight * 5)}px`;
 }
 
