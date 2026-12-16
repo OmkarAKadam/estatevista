@@ -130,8 +130,11 @@ export function mountVisits(context) {
     path,
     filters: [field("Visit status", "status", { choices: options(visitStatuses) }),
       ...(role === "ADMIN" ? [field("Property ID", "propertyId", { maxlength: 36 })] : [])],
-    render: (item, refresh) => panel(
-      labelKey(item.status) + (item.expired ? " · Schedule elapsed" : ""), [
+    render: (item, refresh) => {
+      const schedule = item.scheduledAt || item.proposedAt || item.requestedAt;
+      const card = panel(
+        labelKey(item.status) + (item.expired ? " · Schedule elapsed" : ""), [
+        schedule ? el("p", { className: "buyer-visit-date", text: formatIst(schedule) }) : null,
         propertyLink(item), line("Requested", formatIst(item.requestedAt)),
         line("Proposed", formatIst(item.proposedAt)),
         line(item.status === "RESCHEDULE_PROPOSED" ? "Previous appointment" : "Appointment", formatIst(item.scheduledAt)),
@@ -139,7 +142,10 @@ export function mountVisits(context) {
         role === "ADMIN" ? line("Buyer ID", item.buyerId) : null,
         role === "ADMIN" ? line("Agent ID", item.agentId) : null,
         actions(item, path, context, refresh)
-      ])
+      ]);
+      if (role === "BUYER") card.classList.add("buyer-visit-card");
+      return card;
+    }
   });
 }
 
@@ -158,7 +164,8 @@ export function mountReports(context) {
       field("Category", "category", { choices: [["", "All"], ...categories] }),
       field("Property ID", "propertyId", { maxlength: 36 }), ...dateFilters()
     ] : [],
-    render: (item, refresh, form, load) => panel(labelKey(item.status), [
+    render: (item, refresh, form, load) => {
+      const card = panel(labelKey(item.status), [
       propertyLink(item), line("Category", categories.find(([key]) => key === item.category)?.[1]),
       line("Submitted", formatIst(item.createdAt)), line("Description", item.description),
       line("Outcome", item.outcome && labelKey(item.outcome)), line("Resolution", item.resolutionReason),
@@ -173,7 +180,10 @@ export function mountReports(context) {
         void pending();
         return refresh(notice);
       }) : null
-    ])
+      ]);
+      if (!admin) card.classList.add("buyer-report-card");
+      return card;
+    }
   });
 }
 

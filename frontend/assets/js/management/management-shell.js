@@ -84,6 +84,8 @@ export function initManagementShell({ role, active = "properties", owner = false
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
   const revision = getAuthRevision();
+  const previousWorkspaceRole = document.body.getAttribute("data-workspace-role");
+  document.body.setAttribute("data-workspace-role", role);
   const entries = roleLinks(role).filter(([key]) => !["notifications", "profile"].includes(key));
   const ownerLink = ["users", "Account management", "/dashboard/admin/users.html"];
   if (owner) entries.push(ownerLink);
@@ -140,6 +142,8 @@ export function initManagementShell({ role, active = "properties", owner = false
     sidebar.replaceChildren();
     sidebar.hidden = true;
     document.body.classList.remove("workspace-ready");
+    if (previousWorkspaceRole === null) document.body.removeAttribute("data-workspace-role");
+    else document.body.setAttribute("data-workspace-role", previousWorkspaceRole);
     sidebar.removeAttribute("data-open");
     sidebar.inert = !window.matchMedia("(min-width: 992px)").matches;
   }

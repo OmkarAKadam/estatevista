@@ -61,6 +61,7 @@ function buyerPreviews(favorites, inquiries) {
   ) ?? [];
   const updates = inquiries?.data ?? [];
   const savedPanel = panel("Recently saved", [
+    el("p", { className: "workspace-panel-note", text: "A short list of properties you have saved." }),
     saved.length ? el("ul", { className: "workspace-saved" }, saved.map(({ propertyId, property }) =>
       el("li", {}, [el("a", { attributes: { href: "/property-details.html?id=" + propertyId } }, [
         el("img", { attributes: { src: safeImageUrl(property.primaryImageUrl), alt: "", width: 82, height: 55, loading: "lazy" } }),
@@ -70,6 +71,7 @@ function buyerPreviews(favorites, inquiries) {
     link("View saved properties", "/favorites.html")
   ]);
   const inquiryPanel = panel("Recent inquiries", [
+    el("p", { className: "workspace-panel-note", text: "Updates from the properties you have contacted." }),
     updates.length ? el("ul", { className: "stage-list" }, updates.map((item) =>
       el("li", {}, [
         el("strong", { text: item.propertyTitle || "Property unavailable" }),
@@ -79,6 +81,19 @@ function buyerPreviews(favorites, inquiries) {
     link("View inquiries", "/dashboard/buyer/inquiries.html")
   ]);
   return [savedPanel, inquiryPanel];
+}
+
+function buyerVisitSummary(pending, confirmed, href) {
+  const section = panel("Visit requests", [
+    el("p", { className: "workspace-panel-note", text: "Your current requests by status." }),
+    el("div", { className: "workspace-visit-summary" }, [
+      el("div", {}, [el("span", { text: "Pending" }), el("strong", { text: String(pending.meta.totalElements) })]),
+      el("div", {}, [el("span", { text: "Confirmed" }), el("strong", { text: String(confirmed.meta.totalElements) })])
+    ]),
+    link("View visits", href)
+  ]);
+  section.classList.add("workspace-visit-panel");
+  return section;
 }
 
 export async function mountOverview(context) {
@@ -99,8 +114,9 @@ export async function mountOverview(context) {
   const shortcuts = new Map(roleLinks(role).map(([key, , href]) => [key, href]));
   const heading = el("header", { className: "workspace-heading workspace-overview-heading" }, [
     el("div", {}, [
-      el("h1", { text: buyer ? (firstName ? "Welcome, " + firstName : "Your property search") : ROLE_NAMES[role] + " overview" }),
-      el("p", { text: buyer ? "Pick up where you left off." : agent ? "Your listings, inquiries and conversations." : "Platform activity and listing operations." })
+      ...(buyer ? [el("p", { className: "workspace-eyebrow", text: "YOUR ESTATEVISTA" })] : []),
+      el("h1", { text: buyer ? (firstName ? "Welcome back, " + firstName : "Your property search") : ROLE_NAMES[role] + " overview" }),
+      el("p", { text: buyer ? "Your saved homes, conversations, and upcoming steps in one place." : agent ? "Your listings, inquiries and conversations." : "Platform activity and listing operations." })
     ]),
     link(buyer ? "Browse properties" : agent ? "View assigned properties" : "Create property",
       buyer ? shortcuts.get("explore") : agent ? shortcuts.get("properties") : "/dashboard/admin/property-create.html", "btn btn-primary")
@@ -135,7 +151,7 @@ export async function mountOverview(context) {
     if (buyer) panels.push(...buyerPreviews(favorites, inquiries));
     else panels.push(panel("Assigned property lifecycle", [breakdown(properties.byStatus, PROPERTY)]));
     if (pendingVisits && confirmedVisits) {
-      panels.push(panel(buyer ? "My Visits" : "Visit Requests", [
+      panels.push(buyer ? buyerVisitSummary(pendingVisits, confirmedVisits, shortcuts.get("visits")) : panel("Visit Requests", [
         el("p", { text: "Pending · " + pendingVisits.meta.totalElements }),
         el("p", { text: "Confirmed · " + confirmedVisits.meta.totalElements }),
         link(buyer ? "View my visits" : "Manage visit requests", shortcuts.get("visits"))
