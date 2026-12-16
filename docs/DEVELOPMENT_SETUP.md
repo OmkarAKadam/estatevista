@@ -117,6 +117,8 @@ node dev-server.mjs
 
 The frontend development server uses the API on `http://localhost:8080` by default. For local credentialed requests, use the same hostname consistently in the page URL and the API target. The API and WebSocket origin allowlists must cover the frontend origin.
 
+The port-5500 server is static-only and does not proxy Spring routes. Google sign-in launched from `http://localhost:5500/` therefore requests `/oauth2/authorization/google` on port 5500 and receives a static-server 404, even though frontend API calls target port 8080. Use `http://localhost:8080/` for the complete Google OAuth flow: Spring handles both `/oauth2/authorization/google` and `/login/oauth2/code/google` on the same origin, and local configuration registers the callback `http://localhost:8080/login/oauth2/code/google`. Do not point the OAuth callback at the static development server.
+
 ---
 
 
