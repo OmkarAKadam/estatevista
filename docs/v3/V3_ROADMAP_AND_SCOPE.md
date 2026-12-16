@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | V3 Roadmap and Scope |
-| Status | **Stages 1-4, 5.0-5.2 and Sections A-C approved and closed by owner; D.1-D.4 implemented and awaiting owner review** |
+| Status | **Stages 1-4, 5.0-5.2 and Sections A-D and E.1-E.5 approved and closed by owner; E.6-E.7 implemented and awaiting owner review** |
 | Baseline | `v2.0.0-s7` (`0b0a914540974f60ccbbc9b9608794768af1b515`) |
 | Target release | `v3.0.0` |
 | Stage 1 branch | `v3-stage-1-initialization-audit` |
@@ -82,7 +82,7 @@ No excluded item may be implemented without owner approval and evidence of a mat
 - Stages execute in order unless the owner approves a documented dependency-driven reorder.
 - A stage is only "started" after owner review/approval of the previous stage's completion report (or explicit owner instruction).
 - The owner confirmed Stages 1–5 are approved and closed when assigning A-IV at the Stage 5 baseline.
-- Stages 6-8 form a consolidated frontend redesign initiative. The owner approved and closed Sections A, B, C and D. E.1-E.5 Buyer Workspace redesign is implemented and awaits owner visual/functional review; E.6-E.7 and subsequent workspace redesigns have not started. About-page visual review is retained. Section C and D evidence is local under ignored `docs/validation/` paths.
+- Stages 6-8 form a consolidated frontend redesign initiative. Sections A-D and E.1-E.5 are approved and closed. E.6-E.7 Buyer messaging is implemented and awaits owner visual/functional review; Section F Agent Workspace and later redesigns have not started. About-page visual review is retained. Section C and D evidence is local under ignored `docs/validation/` paths.
 - Findings may be recorded for later stages, but fixes belong to the stage where they are approved.
 
 ## 6. V3 definition of done (release-level)
@@ -104,7 +104,7 @@ No excluded item may be implemented without owner approval and evidence of a mat
 | 5. New feature development | **Approved and closed** | Stage 5.1 delivered visits, reporting and moderation, public agent profiles, and audit history. Stage 5.2 delivered ranked suggestions, local comparison and recent history, EMI, sharing and gallery controls. Consolidated local verification and the functional handoff are recorded in `docs/validation/stage-5-report.md`. |
 | 6. Frontend design foundation | **Sections A and B approved and closed** per the C.1 assignment. | See the [Verdant Atelier decision record](V3_DECISION_RECORD.md#5-verdant-atelier-frontend-foundation). Local A-IV evidence is indexed in `docs/validation/v3-redesign-a-iv-report.md`. The public navigation and compact footers are recorded in `docs/validation/v3-redesign-b-1-report.md`. Remaining shared components are recorded in `docs/validation/v3-redesign-b-2-to-b-5-report.md`. |
 | 7. Public website redesign | **Approved and closed by the owner** at `c8dac27c4a97f7bef3785f9f34f1255cd7a75364` on 15 December 2026. | C.1-C.8 and consolidated Section C verification are complete. Final C.8-focused frontend regression passed 142/142; packaging copied 187 frontend resources. Owner C.8 approval and Section C closure are recorded in [the decision record](V3_DECISION_RECORD.md#c8-public-footer-redesign) and [findings register](V3_FINDINGS_AND_STAGE2_SCOPE.md#stages-6-8-section-c-closure-and-section-d-disposition). Historical and final C.8 evidence remains local in ignored `docs/validation/v3-redesign-c-8/` and `docs/validation/v3-c-8-refinement/`. |
-| 8. Authenticated interface redesign | Section D approved and closed; E.1-E.5 Buyer Workspace implemented and awaiting owner review. | Section D account pages remain on the shared authentication shell. Buyer overview, favorites, inquiries, visits and reports use Buyer-scoped Verdant Atelier presentation while retaining existing APIs and role rules. Frontend regression passes 152/152. Fixture browser measurements and screenshots are in ignored `docs/validation/v3-redesign-e-i/`. E.6-E.7 and agent/admin redesigns have not started. Stages 9 and 10 remain not started. |
+| 8. Authenticated interface redesign | Sections D and E.1-E.5 approved and closed; E.6-E.7 implemented and awaiting owner review. | Buyer overview, favorites, inquiries, visits, reports, conversation collection and active messaging use Buyer-scoped Verdant Atelier presentation while retaining existing APIs, authorization, cursor history and STOMP behavior. E-II frontend regression passes 154 tests. Controlled fixture screenshots and browser interaction results are in ignored `docs/validation/v3-redesign-e-ii/`; no live messaging backend or cross-role delivery was exercised. Agent/Admin redesigns have not started. Stages 9 and 10 remain not started. |
 | 9. Consolidated testing and optimization | Not started |  |
 | 10. Production deployment and closure | Not started |  |
 
