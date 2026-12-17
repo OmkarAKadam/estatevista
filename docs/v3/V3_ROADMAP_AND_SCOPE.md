@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | V3 Roadmap and Scope |
-| Status | **Stages 1-4, 5.0-5.2 and Sections A-F approved and closed by owner; Section G implemented and awaiting owner review** |
+| Status | **Stages 1-4, 5.0-5.2 and Sections A-G approved and closed by owner; Section H implemented and awaiting owner review** |
 | Baseline | `v2.0.0-s7` (`0b0a914540974f60ccbbc9b9608794768af1b515`) |
 | Target release | `v3.0.0` |
 | Stage 1 branch | `v3-stage-1-initialization-audit` |
@@ -81,8 +81,8 @@ No excluded item may be implemented without owner approval and evidence of a mat
 ## 5. Stage sequencing rules
 - Stages execute in order unless the owner approves a documented dependency-driven reorder.
 - A stage is only "started" after owner review/approval of the previous stage's completion report (or explicit owner instruction).
-- The owner confirmed Stages 1–5 are approved and closed when assigning A-IV at the Stage 5 baseline.
-- Stages 6-8 form a consolidated frontend redesign initiative. Sections A-F are approved and closed by the owner. Section G G.1-G.11 Administrator Workspace is implemented and awaits owner visual/functional review; Sections H-I and Stages 9-10 have not started. About-page visual review is retained. Section C and D evidence is local under ignored `docs/validation/` paths.
+- The owner confirmed Stages 1â€“5 are approved and closed when assigning A-IV at the Stage 5 baseline.
+- Stages 6-8 form a consolidated frontend redesign initiative. Sections A-G are approved and closed by the owner. Section H H.1-H.3 shared Profile, Notifications and branded 404 pages is implemented and awaits owner visual/functional review; Section I and Stages 9-10 have not started. About-page visual review is retained. Section C and D evidence is local under ignored `docs/validation/` paths.
 - Findings may be recorded for later stages, but fixes belong to the stage where they are approved.
 
 ## 6. V3 definition of done (release-level)
@@ -104,17 +104,17 @@ No excluded item may be implemented without owner approval and evidence of a mat
 | 5. New feature development | **Approved and closed** | Stage 5.1 delivered visits, reporting and moderation, public agent profiles, and audit history. Stage 5.2 delivered ranked suggestions, local comparison and recent history, EMI, sharing and gallery controls. Consolidated local verification and the functional handoff are recorded in `docs/validation/stage-5-report.md`. |
 | 6. Frontend design foundation | **Sections A and B approved and closed** per the C.1 assignment. | See the [Verdant Atelier decision record](V3_DECISION_RECORD.md#5-verdant-atelier-frontend-foundation). Local A-IV evidence is indexed in `docs/validation/v3-redesign-a-iv-report.md`. The public navigation and compact footers are recorded in `docs/validation/v3-redesign-b-1-report.md`. Remaining shared components are recorded in `docs/validation/v3-redesign-b-2-to-b-5-report.md`. |
 | 7. Public website redesign | **Approved and closed by the owner** at `c8dac27c4a97f7bef3785f9f34f1255cd7a75364` on 15 December 2026. | C.1-C.8 and consolidated Section C verification are complete. Final C.8-focused frontend regression passed 142/142; packaging copied 187 frontend resources. Owner C.8 approval and Section C closure are recorded in [the decision record](V3_DECISION_RECORD.md#c8-public-footer-redesign) and [findings register](V3_FINDINGS_AND_STAGE2_SCOPE.md#stages-6-8-section-c-closure-and-section-d-disposition). Historical and final C.8 evidence remains local in ignored `docs/validation/v3-redesign-c-8/` and `docs/validation/v3-c-8-refinement/`. |
-| 8. Authenticated interface redesign | Sections D-F approved and closed; Section G Administrator Workspace implemented and awaiting owner review. | Buyer, Agent and Administrator workspaces share the approved Verdant Atelier foundation while preserving role-specific APIs and authorization. Section F closed at `c880bcd3690c79e144b34800758fb7ddb8be26a7`; its final property-table refinement is in `642c99d`, and the final Section F frontend baseline is 162/162. Section G adopts the compact five-column property table and accessible action menu, groups account management into a responsive semantic table, adds existing-data Admin overview counts, and applies scoped refinements to assignments, inquiry/report/visit workflows and read-only audit history. The focused Edit hover correction applies to both Admin and Agent. Full Section G frontend regression passes 167/167; fixture browser evidence and limitations are in ignored `docs/validation/v3-redesign-g-report.md` and `docs/validation/v3-redesign-g/`. Owner approval of Sections F and E is recorded at the G assignment. Live backend, account/property persistence, Cloudinary, OpenFreeMap, messaging/STOMP, email/OAuth, packaging, hosted and cross-browser checks remain deferred to Stages 9-10. Sections H-I and Stages 9-10 have not started. |
+| 8. Authenticated interface redesign | Sections D-G approved and closed; Section H shared pages implemented and awaiting owner review. | Buyer, Agent and Administrator workspaces share the approved Verdant Atelier foundation while preserving role-specific APIs and authorization. Section F closed at `c880bcd3690c79e144b34800758fb7ddb8be26a7`; its final property-table refinement is in `642c99d`, and the final Section F frontend baseline is 162/162. Section G adopts the compact five-column property table and accessible action menu, groups account management into a responsive semantic table, adds existing-data Admin overview counts, and applies scoped refinements to assignments, inquiry/report/visit workflows and read-only audit history. The focused Edit hover correction applies to both Admin and Agent. Full Section G frontend regression passes 167/167; fixture browser evidence and limitations are in ignored `docs/validation/v3-redesign-g-report.md` and `docs/validation/v3-redesign-g/`. Owner approval of Sections F and E is recorded at the G assignment. Live backend, account/property persistence, Cloudinary, OpenFreeMap, messaging/STOMP, email/OAuth, packaging, hosted and cross-browser checks remain deferred to Stages 9-10. Section I and Stages 9-10 have not started. |
 | 9. Consolidated testing and optimization | Not started |  |
 | 10. Production deployment and closure | Not started |  |
 
 ### Stage 1 disposition
 
-The owner approved and closed Stage 1 on 9 December 2026. The original PostgreSQL verification completed with 732 passes and one seeder assertion failure. The later clean-cluster verification completed with 733 passes, Flyway V1–V20 validated, and Hibernate validation enabled. Frontend verification passed all 80 tests. The final report and raw verification are local under `docs/validation/`. The initial failure remains part of the verification record.
+The owner approved and closed Stage 1 on 9 December 2026. The original PostgreSQL verification completed with 732 passes and one seeder assertion failure. The later clean-cluster verification completed with 733 passes, Flyway V1â€“V20 validated, and Hibernate validation enabled. Frontend verification passed all 80 tests. The final report and raw verification are local under `docs/validation/`. The initial failure remains part of the verification record.
 
 ## 8. Deferred V2 items and V3 verification obligations
 
-These backlog IDs preserve V2 carryovers and acceptance obligations. Sections 2–5 govern what is approved and when it may begin.
+These backlog IDs preserve V2 carryovers and acceptance obligations. Sections 2â€“5 govern what is approved and when it may begin.
 
 | ID | Disposition and acceptance obligation |
 |---|---|
@@ -128,7 +128,7 @@ These backlog IDs preserve V2 carryovers and acceptance obligations. Sections 2�
 | V3-08 | Faculty requirement. Stage 3 Google sign-in and account linking preserve role, status, session and revocation semantics. |
 | V3-09 | Faculty requirement. Stage 2 server-side validation, including direct API rejection of alphabetic phone values and consistent field errors. |
 | V3-10 | Stage 2 quality review. Use evidence for module boundaries, transactions, queries, N+1 risks, logging and dependency changes. |
-| V3-11 | Stages 6–8 Verdant Atelier design foundation and redesign. Verify responsiveness, accessibility, CSP and API compatibility. Preserve the owner’s external design references until adoption is approved. |
+| V3-11 | Stages 6â€“8 Verdant Atelier design foundation and redesign. Verify responsiveness, accessibility, CSP and API compatibility. Preserve the ownerâ€™s external design references until adoption is approved. |
 | V3-12 | Stage 9 verify Firefox, WebKit/Safari, physical mobile devices, keyboard use, screen readers, reduced motion and genuine persisted BFCache. Confirm chat private-state cleanup, off-viewport read behavior and historical-agent reactivation where earlier evidence was incomplete. |
 | V3-13 | Stage 9 establish and measure discovery, inquiry, chat and dashboard performance under representative catalogue size, concurrency and real-time fan-out. |
 | V3-14 | WebSocket idle policy modification remains excluded. STOMP is passive for session idle expiry. |
