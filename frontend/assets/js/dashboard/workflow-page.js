@@ -134,7 +134,7 @@ export function mountVisits(context) {
       const schedule = item.scheduledAt || item.proposedAt || item.requestedAt;
       const card = panel(
         labelKey(item.status) + (item.expired ? " · Schedule elapsed" : ""), [
-        schedule ? el("p", { className: "buyer-visit-date", text: formatIst(schedule) }) : null,
+        schedule ? el("p", { className: "workspace-visit-date buyer-visit-date", text: formatIst(schedule) }) : null,
         propertyLink(item), line("Requested", formatIst(item.requestedAt)),
         line("Proposed", formatIst(item.proposedAt)),
         line(item.status === "RESCHEDULE_PROPOSED" ? "Previous appointment" : "Appointment", formatIst(item.scheduledAt)),
@@ -143,6 +143,7 @@ export function mountVisits(context) {
         role === "ADMIN" ? line("Agent ID", item.agentId) : null,
         actions(item, path, context, refresh)
       ]);
+      card.classList.add("workspace-visit-card");
       if (role === "BUYER") card.classList.add("buyer-visit-card");
       return card;
     }
@@ -214,19 +215,26 @@ export async function mountProfessional(context) {
   if (!context.active()) return;
   const feedback = statusRegion();
   const submit = button("Save professional profile", null, { submit: true, primary: true });
-  const form = el("form", { className: "stage-form" }, [
+  const biography = el("fieldset", { className: "workspace-profile__group" }, [
+    el("legend", { text: "Professional introduction" }),
     field("Biography", "biography", { multiline: true, maxlength: 1000, value: data.biography }),
-    field("Years of experience", "experienceYears", { type: "number", min: 0, max: 80, value: data.experienceYears }),
+    field("Years of experience", "experienceYears", { type: "number", min: 0, max: 80, value: data.experienceYears })
+  ]);
+  const practice = el("fieldset", { className: "workspace-profile__group" }, [
+    el("legend", { text: "Practice" }),
     field("Agency", "agencyName", { maxlength: 150, value: data.agencyName }),
     field("Service area", "serviceArea", { maxlength: 150, value: data.serviceArea }),
     field("Specialization", "specialization", { value: data.specialization,
-      choices: [["", "Select specialization"], ...options(["RESIDENTIAL", "COMMERCIAL", "BOTH"]).slice(1)] }),
+      choices: [["", "Select specialization"], ...options(["RESIDENTIAL", "COMMERCIAL", "BOTH"]).slice(1)] })
+  ]);
+  const contact = el("fieldset", { className: "workspace-profile__group" }, [
+    el("legend", { text: "Business contact" }),
     field("Business phone", "businessPhone", { type: "tel", maxlength: 20, value: data.businessPhone }),
     field("Business email", "businessEmail", { type: "email", maxlength: 255, value: data.businessEmail }),
-    el("label", {}, [el("input", { type: "checkbox", attributes: { name: "publishBusinessContacts",
-      checked: data.publishBusinessContacts } }), " Publish my business contact details"]),
-    submit, feedback
+    el("label", { className: "workspace-profile__publish" }, [el("input", { type: "checkbox", attributes: { name: "publishBusinessContacts",
+      checked: data.publishBusinessContacts } }), " Publish my business contact details"])
   ]);
+  const form = el("form", { className: "stage-form workspace-profile__form" }, [biography, practice, contact, submit, feedback]);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const raw = new FormData(form);

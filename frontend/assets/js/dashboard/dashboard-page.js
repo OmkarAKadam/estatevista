@@ -151,10 +151,13 @@ export async function mountOverview(context) {
     if (buyer) panels.push(...buyerPreviews(favorites, inquiries));
     else panels.push(panel("Assigned property lifecycle", [breakdown(properties.byStatus, PROPERTY)]));
     if (pendingVisits && confirmedVisits) {
-      panels.push(buyer ? buyerVisitSummary(pendingVisits, confirmedVisits, shortcuts.get("visits")) : panel("Visit Requests", [
-        el("p", { text: "Pending · " + pendingVisits.meta.totalElements }),
-        el("p", { text: "Confirmed · " + confirmedVisits.meta.totalElements }),
-        link(buyer ? "View my visits" : "Manage visit requests", shortcuts.get("visits"))
+      panels.push(buyer ? buyerVisitSummary(pendingVisits, confirmedVisits, shortcuts.get("visits")) : panel("Visit requests", [
+        el("p", { className: "workspace-panel-note", text: "Requests awaiting action and confirmed appointments." }),
+        el("div", { className: "workspace-visit-summary" }, [
+          el("div", {}, [el("span", { text: "Pending" }), el("strong", { text: String(pendingVisits.meta.totalElements) })]),
+          el("div", {}, [el("span", { text: "Confirmed" }), el("strong", { text: String(confirmedVisits.meta.totalElements) })])
+        ]),
+        link("Manage visit requests", shortcuts.get("visits"))
       ]));
     }
   }

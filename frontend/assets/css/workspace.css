@@ -619,26 +619,25 @@ dialog.inquiry-detail-panel {
 .mgmt-shell[data-workspace-role="BUYER"] .dash-sidebar__close { color: #203b2d; }
 .mgmt-shell[data-workspace-role="BUYER"] .app-header { background: #fff; }
 
-/* E-II Buyer messaging presentation. Kept on explicit Buyer page wrappers so
-   the shared chat foundation continues to render Agent pages unchanged. */
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging {
+/* Shared E-II Buyer/Agent messaging presentation, scoped by chat role. */
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging {
   --buyer-chat-forest: #1e3a2e;
   --buyer-chat-linen: #faf8f5;
   --buyer-chat-sage: #edf1e9;
   --buyer-chat-line: #e4e6df;
   min-width: 0;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__page-head {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__page-head {
   align-items: end;
   margin-block-end: clamp(14px, 2vw, 24px);
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__page-head h1 {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__page-head h1 {
   margin-block-end: 3px;
   color: var(--buyer-chat-forest);
   font: 600 clamp(1.8rem, 3vw, 2.45rem)/1.05 var(--ev-font-display);
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__page-head p { margin: 0; }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__collection {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__page-head p { margin: 0; }
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__collection {
   max-width: 920px;
   gap: 12px;
   padding: clamp(12px, 2vw, 20px);
@@ -647,14 +646,14 @@ dialog.inquiry-detail-panel {
   background: #fff;
   box-shadow: 0 12px 32px rgb(30 58 46 / 5%);
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__collection [data-chat-summary] {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__collection [data-chat-summary] {
   margin: 0;
   color: #586359;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging .ev-chat-list {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .ev-chat-list {
   gap: 5px;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging .conversation-row {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .conversation-row {
   grid-template-columns: 44px minmax(0, 1fr) auto;
   min-height: 76px;
   padding: 11px 12px;
@@ -663,52 +662,52 @@ dialog.inquiry-detail-panel {
   background: transparent;
   box-shadow: none;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging .conversation-row:is(:hover, :focus-visible) {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .conversation-row:is(:hover, :focus-visible) {
   border-color: #e2e7de;
   background: #f8f9f5;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging .conversation-row.is-active {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .conversation-row.is-active {
   border-color: #d7e0d3;
   border-inline-start: 3px solid #9b8050;
   background: var(--buyer-chat-sage);
   box-shadow: none;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging .conversation-row__avatar {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .conversation-row__avatar {
   width: 42px;
   height: 42px;
   background: #e7ede3;
   color: var(--buyer-chat-forest);
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging .conversation-row__participant {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .conversation-row__participant {
   color: #263d31;
   font-size: .9rem;
   font-weight: 750;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging .conversation-row__property {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .conversation-row__property {
   color: #586359;
   font-size: .76rem;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging .conversation-row__preview {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .conversation-row__preview {
   color: #6a716a;
   font-size: .8rem;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging .conversation-row__unread {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .conversation-row__unread {
   min-width: 1.65rem;
   border-radius: 999px;
   background: var(--buyer-chat-forest);
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging .ev-empty {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .ev-empty {
   margin: 0;
   border-radius: 7px;
   background: var(--buyer-chat-linen);
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging--thread { width: 100%; }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging--thread { width: 100%; }
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout {
   min-height: min(700px, calc(100dvh - var(--workspace-topbar) - 48px));
   gap: 14px;
   align-items: stretch;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout > .ev-chat-workspace {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout > .ev-chat-workspace {
   min-height: 0;
   max-height: none;
   height: min(700px, calc(100dvh - var(--workspace-topbar) - 48px));
@@ -717,19 +716,19 @@ dialog.inquiry-detail-panel {
   background: #fff;
   box-shadow: 0 12px 32px rgb(30 58 46 / 5%);
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout > .workspace-inbox__rail {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout > .workspace-inbox__rail {
   min-width: 0;
   padding: 15px 10px;
   border: 1px solid var(--buyer-chat-line);
   border-radius: 10px;
   background: #fff;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout > .workspace-inbox__rail h2 {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout > .workspace-inbox__rail h2 {
   margin: 0 7px 10px;
   color: var(--buyer-chat-forest);
   font: 600 1.45rem/1.15 var(--ev-font-display);
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header {
   flex-wrap: nowrap;
   align-items: center;
   gap: 14px;
@@ -738,7 +737,7 @@ dialog.inquiry-detail-panel {
   border-color: var(--buyer-chat-line);
   background: #fff;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__back {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__back {
   flex: 0 0 auto;
   min-height: 42px;
   align-content: center;
@@ -748,28 +747,28 @@ dialog.inquiry-detail-panel {
   background: #f5f6f1;
   text-decoration: none;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__identity { flex: 1 1 auto; }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__title {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__identity { flex: 1 1 auto; }
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__title {
   color: var(--buyer-chat-forest);
   font: 600 clamp(1.35rem, 2.2vw, 1.8rem)/1.08 var(--ev-font-display);
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__role { margin: 3px 0 0; }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__listing {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__role { margin: 3px 0 0; }
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__listing {
   display: inline-flex;
   min-height: 36px;
   align-items: center;
   margin-block-start: 4px;
   font-size: .78rem;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__connection { margin: 0; white-space: nowrap; }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__role[aria-live] { text-align: end; }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-connection-banner,
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-alert { margin-inline: 14px; }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-history-wrap {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__connection { margin: 0; white-space: nowrap; }
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__role[aria-live] { text-align: end; }
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-connection-banner,
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-alert { margin-inline: 14px; }
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-history-wrap {
   min-height: 0;
   background: #fafaf7;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-history {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-history {
   flex: 1 1 auto;
   height: auto;
   min-height: 0;
@@ -777,120 +776,229 @@ dialog.inquiry-detail-panel {
   padding: clamp(16px, 3vw, 28px);
   background: #fafaf7;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-history__list {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-history__list {
   width: 100%;
   gap: 12px;
   max-width: 76ch;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .msg { max-width: min(68ch, 76%); }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .msg__bubble {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .msg { max-width: min(68ch, 76%); }
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .msg__bubble {
   padding: 10px 14px;
   border: 1px solid transparent;
   border-radius: 11px;
   font-size: 1rem;
   line-height: 1.55;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .msg--own .msg__bubble {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .msg--own .msg__bubble {
   border-color: var(--buyer-chat-forest);
   border-bottom-right-radius: 4px;
   background: var(--buyer-chat-forest);
   color: #fff;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .msg--other .msg__bubble {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .msg--other .msg__bubble {
   border-color: #e3e6df;
   border-bottom-left-radius: 4px;
   background: #fff;
   color: #293a30;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-composer {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-composer {
   border-color: var(--buyer-chat-line);
   background: #fff;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-composer__input {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-composer__input {
   min-height: max(44px, 2.75em);
   border-color: #d6dbd2;
   border-radius: 7px;
   background: #fff;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-composer__send {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-composer__send {
   min-width: 82px;
   border-color: var(--buyer-chat-forest);
   background: var(--buyer-chat-forest);
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-composer__send:hover:not(:disabled) {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-composer__send:hover:not(:disabled) {
   background: #294b3b;
 }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout [data-chat-load-older] { align-self: center; }
-.mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-new-messages {
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout [data-chat-load-older] { align-self: center; }
+.mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-new-messages {
   border-color: #aebda9;
   color: var(--buyer-chat-forest);
 }
 @media (min-width: 992px) {
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout {
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout {
     grid-template-columns: minmax(265px, 300px) minmax(0, 1fr);
     gap: 16px;
   }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout > .workspace-inbox__rail {
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout > .workspace-inbox__rail {
     display: block;
     overflow: auto;
     max-height: min(700px, calc(100dvh - var(--workspace-topbar) - 48px));
   }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__collection .conversation-row__body { display: grid; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__collection .conversation-row__body { display: grid; }
 }
 @media (max-width: 991.98px) {
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout {
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout {
     display: block;
     min-height: 0;
   }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout > .ev-chat-workspace {
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout > .ev-chat-workspace {
     width: 100%;
     height: min(700px, calc(100dvh - var(--workspace-topbar) - 32px));
     min-height: 380px;
   }
 }
 @media (max-width: 575.98px) {
-  .mgmt-shell[data-chat-scope="buyer"] .workspace-topbar__title {
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-topbar__title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__page-head {
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__page-head {
     align-items: start;
     gap: 8px;
   }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__page-head .ev-section-head__link { max-width: 100%; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__collection { padding: 8px; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__collection .conversation-row {
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__page-head .ev-section-head__link { max-width: 100%; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__collection { padding: 8px; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__collection .conversation-row {
     grid-template-columns: 38px minmax(0, 1fr) auto;
     gap: 8px;
     padding: 9px 7px;
   }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__collection .conversation-row__avatar { width: 36px; height: 36px; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout > .ev-chat-workspace {
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__collection .conversation-row__avatar { width: 36px; height: 36px; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout > .ev-chat-workspace {
     height: min(700px, calc(100dvh - var(--workspace-topbar) - 20px));
     min-height: 340px;
     border-radius: 8px;
   }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header {
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 10px;
     min-height: 0;
     padding: 10px 12px;
   }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__back { grid-column: 1 / -1; justify-self: start; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__identity { grid-column: 1; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header > div:last-child { grid-column: 2; grid-row: 2; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__connection { justify-content: end; white-space: normal; text-align: end; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__role[aria-live] { margin-block-start: 2px; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-composer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-composer__field { grid-template-columns: minmax(0, 1fr) auto; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-composer__send { width: auto; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .msg { max-width: 92%; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__back { grid-column: 1 / -1; justify-self: start; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__identity { grid-column: 1; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header > div:last-child { grid-column: 2; grid-row: 2; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__connection { justify-content: end; white-space: normal; text-align: end; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__role[aria-live] { margin-block-start: 2px; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-composer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-composer__field { grid-template-columns: minmax(0, 1fr) auto; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-composer__send { width: auto; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .msg { max-width: 92%; }
 }
 @media (max-width: 359.98px) {
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__collection .conversation-row__meta { gap: 3px; }
-  .mgmt-shell[data-chat-scope="buyer"] .buyer-messaging__layout .ev-chat-header__connection { font-size: .68rem; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__collection .conversation-row__meta { gap: 3px; }
+  .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__connection { font-size: .68rem; }
+}
+
+/* Agent workspace adopts the approved Buyer workspace surface and type scale.
+   These rules target only Agent identity and shared workflow components. */
+.mgmt-shell[data-workspace-role="AGENT"] {
+  --workspace-rail: 258px;
+  --workspace-gutter: clamp(18px, 3.2vw, 48px);
+  background: #f7f7f2;
+}
+.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar {
+  --ev-focus-ink: var(--ev-color-focus);
+  background: #fbfbf8;
+  color: #273d31;
+  border-inline-end: 1px solid #dfe3d9;
+}
+.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__brand img { filter: none; width: 156px; margin-inline: -10px; }
+.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__label { color: #6c776c; }
+.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__link { color: #39473b; }
+.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__link svg { color: #747d70; }
+.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__link:is(:hover, [aria-current="page"]) { background: #e9eee6; color: #203b2d; }
+.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__link[aria-current="page"] { border-inline-start-color: #9b8050; }
+.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__close { color: #203b2d; }
+.mgmt-shell[data-workspace-role="AGENT"] .app-header { background: #fff; }
+.mgmt-shell[data-workspace-role="AGENT"] .mgmt-content { max-width: 1560px; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-heading { margin-block-end: 24px; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-heading { align-items: center; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-heading h1,
+.mgmt-shell[data-workspace-role="AGENT"] .stage-content > h1 {
+  margin-block: 0 18px;
+  color: #263d30;
+  font: 500 clamp(2rem, 3.1vw, 2.75rem)/1.1 var(--ev-font-display);
+}
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-heading > div > p:last-child { max-width: 58ch; color: #5b665c; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis {
+  grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; overflow: visible; border: 0; background: transparent;
+}
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis > div { padding: 16px clamp(12px, 1.6vw, 22px); border-block: 1px solid #dfe3d9; background: transparent; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis > div:first-child { border-inline-start: 1px solid #dfe3d9; border-radius: 7px 0 0 7px; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis > div:last-child { border-inline-end: 1px solid #dfe3d9; border-radius: 0 7px 7px 0; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis dt { color: #626d62; font-size: .76rem; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis dd { font-size: clamp(1.5rem, 2.1vw, 2rem); }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-grid { gap: 16px; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-grid .stage-panel,
+.mgmt-shell[data-workspace-role="AGENT"] .stage-content .stage-list > .stage-panel {
+  padding: clamp(16px, 2vw, 24px); border-color: #e0e3da; border-radius: 8px; background: #fff; box-shadow: none;
+}
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-grid .stage-panel h2,
+.mgmt-shell[data-workspace-role="AGENT"] .stage-content .stage-panel h2 { font: 500 1.45rem/1.15 var(--ev-font-display); }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-status-list > div { padding-block: 10px; border-color: #e7e9e3; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-status-list dt { font-weight: 550; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-summary {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-block: 12px;
+}
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-summary > div { display: grid; gap: 3px; padding: 12px; border: 1px solid #e2e6dd; border-radius: 6px; background: #fafbf8; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-summary span { color: #59655b; font-size: .8rem; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-summary strong { color: #234333; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-panel-note { margin: -4px 0 12px; color: #687268; font-size: .83rem; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-activity .stage-list > li { border-color: #e6e8e1; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-grid a { color: #31513e; font-weight: 700; text-underline-offset: 3px; }
+.mgmt-shell[data-workspace-role="AGENT"] .stage-content .stage-toolbar { padding: 16px; border: 1px solid #e0e3da; border-radius: 8px; background: #fff; }
+.mgmt-shell[data-workspace-role="AGENT"] .stage-content .stage-panel > p { margin-block: 8px; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-card { position: relative; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-date {
+  display: inline-block; margin: 0 0 9px; padding: 7px 10px; border-radius: 5px;
+  background: #eef2e9; color: #284534; font-size: .86rem; font-weight: 750; font-variant-numeric: tabular-nums;
+}
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-card > p { color: #59655b; overflow-wrap: anywhere; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-card .ev-action-disclosure { margin-block-start: 13px; padding-block-start: 12px; border-top: 1px solid #e6e8e1; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-card .ev-action-disclosure summary { color: #31513e; font-weight: 750; cursor: pointer; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-card .stage-form { margin-block-start: 12px; }
+.mgmt-shell[data-workspace-role="AGENT"] .inquiry-table-wrap { border-color: #e0e3da; border-radius: 8px; }
+.mgmt-shell[data-workspace-role="AGENT"] .mgmt-table th { background: #f3f5ef; }
+.mgmt-shell[data-workspace-role="AGENT"] .mgmt-table tbody tr:hover { background: #f7f8f4; }
+.mgmt-shell[data-workspace-role="AGENT"] .mgmt-page-head h1 { color: #263d30; font: 500 clamp(2rem, 3.1vw, 2.75rem)/1.1 var(--ev-font-display); }
+.mgmt-shell[data-workspace-role="AGENT"] .ev-panel { border-color: #e0e3da; border-radius: 8px; box-shadow: none; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__form { max-width: 100%; gap: 14px; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  min-width: 0; margin: 0; padding: 18px; border: 1px solid #e0e3da; border-radius: 8px; background: #fff;
+}
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group:first-child { grid-column: 1 / -1; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group legend {
+  float: none; width: auto; margin: 0; padding: 0 6px; color: #294333; font: 500 1.25rem/1.2 var(--ev-font-display);
+}
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group:first-child .mgmt-field:first-of-type { grid-column: 1 / -1; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__publish { display: flex; align-items: center; gap: 9px; grid-column: 1 / -1; min-height: 44px; }
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__form > .stage-actions,
+.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__form > [role="status"] { grid-column: 1 / -1; }
+.mgmt-shell[data-workspace-role="AGENT"] :is(.mgmt-page-head, .mgmt-toolbar, .inquiry-toolbar) { min-width: 0; }
+.mgmt-shell[data-workspace-role="AGENT"] .mgmt-form-with-rail { align-items: start; }
+.mgmt-shell[data-workspace-role="AGENT"] .mgmt-form-grid fieldset { border-color: #e0e3da; border-radius: 8px; background: #fff; }
+.mgmt-shell[data-workspace-role="AGENT"] .mgmt-form__actions { position: static; }
+.mgmt-shell[data-workspace-role="AGENT"] .mgmt-image-card { border-color: #e0e3da; border-radius: 8px; box-shadow: none; }
+
+@media (max-width: 1199.98px) {
+  .mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis > div { border: 1px solid #dfe3d9; border-radius: 6px; }
+}
+@media (max-width: 767.98px) {
+  .mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-heading { align-items: start; }
+  .mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-heading > .btn { width: 100%; }
+  .mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group:first-child,
+  .mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group:first-child .mgmt-field:first-of-type { grid-column: auto; }
+}
+@media (max-width: 359.98px) {
+  .mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis { grid-template-columns: minmax(0, 1fr); }
+  .mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis > div { border-radius: 6px; }
 }
 .mgmt-shell[data-workspace-role="BUYER"] .mgmt-content { max-width: 1560px; }
 .mgmt-shell[data-workspace-role="BUYER"] .workspace-heading { margin-block-end: 24px; }

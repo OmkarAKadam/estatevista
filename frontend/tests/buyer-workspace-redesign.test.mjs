@@ -13,7 +13,8 @@ test("Buyer overview uses existing totals and scoped presentation without changi
   assert.match(js, /String\(pending\.meta\.totalElements\)/);
   assert.match(js, /String\(confirmed\.meta\.totalElements\)/);
   assert.match(css, /\.mgmt-shell\[data-workspace-role="BUYER"\] \.workspace-kpis/);
-  assert.doesNotMatch(css, /\.mgmt-shell\[data-workspace-role="AGENT"\]/);
+  assert.match(css, /\.mgmt-shell\[data-workspace-role="AGENT"\] \.workspace-kpis/);
+  assert.match(css, /\.mgmt-shell\[data-workspace-role="AGENT"\] \.workspace-profile__group/);
   assert.doesNotMatch(css, /\.mgmt-shell\[data-workspace-role="ADMIN"\]/);
 });
 
