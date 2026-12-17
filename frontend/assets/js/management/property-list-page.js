@@ -11,6 +11,7 @@ import {
   MANAGEMENT_PAGE_SIZE,
   ROLES,
   STATUS_FILTERS,
+  listingTypeLabel,
   isConsequentialTransition,
   permittedTransitions,
   statusLabel,
@@ -42,6 +43,7 @@ import {
   safeImageUrl,
   statusBadge
 } from "./dom.js";
+import { createPropertyTableActions } from "./property-table.js";
 
 const pageBody = document.body;
 const declaredRole = pageBody.dataset.managementRole === ROLES.AGENT ? ROLES.AGENT : ROLES.ADMIN;
@@ -156,21 +158,44 @@ function actionButton(label, className, action, propertyId) {
 }
 
 function propertyCell(row, editHref) {
+  const title = row.title || "Untitled property";
+  if (state.role !== ROLES.AGENT) {
+    const legacyImage = element("img", {
+      attributes: {
+        src: safeImageUrl(row.primaryImageUrl), alt: "", width: "64", height: "48", loading: "lazy"
+      }
+    });
+    const legacyLink = element("a", { text: title, attributes: { href: editHref } });
+    const legacyMeta = element("span", {
+      text: `${row.subtype || row.category || "Property"} · ${row.slug || row.id || ""}`
+    });
+    return element("div", { className: "mgmt-property-cell" }, [
+      legacyImage,
+      element("div", { className: "mgmt-property-cell__text" }, [legacyLink, legacyMeta])
+    ]);
+  }
   const image = element("img", {
     attributes: {
       src: safeImageUrl(row.primaryImageUrl),
       alt: "",
-      width: "64",
-      height: "48",
+      width: "72",
+      height: "54",
       loading: "lazy"
     }
   });
   const link = element("a", {
-    text: row.title || "Untitled property",
-    attributes: { href: editHref }
+    text: title,
+    attributes: { href: editHref, title, "aria-label": title }
   });
+  const metadata = [
+    labelKey(row.category),
+    row.subtype ? labelKey(row.subtype) : "",
+    formatArea(row.areaValue, row.areaUnit)
+  ]
+    .filter((value) => value && value !== "—");
   const meta = element("span", {
-    text: `${row.subtype || row.category || "Property"} · ${row.slug || row.id || ""}`
+    className: "property-table-property__meta",
+    text: metadata.join(" · ") || "Property"
   });
   return element("div", { className: "mgmt-property-cell" }, [
     image,
@@ -180,6 +205,14 @@ function propertyCell(row, editHref) {
 
 function actionGroup(row) {
   const id = row.id;
+  if (state.role === ROLES.AGENT) {
+    return createPropertyTableActions(row, {
+      role: state.role,
+      onAction: (action, propertyId) => action === "status"
+        ? handleStatusAction(propertyId)
+        : action === "archive" ? handleArchiveAction(propertyId) : undefined
+    });
+  }
   const editHref = `/dashboard/${state.role.toLowerCase()}/property-edit.html?id=${encodeURIComponent(id)}`;
   const imagesHref = `/dashboard/${state.role.toLowerCase()}/property-images.html?id=${encodeURIComponent(id)}`;
   const group = element("div", { className: "mgmt-actions" });
@@ -218,23 +251,40 @@ function renderTable(rows) {
     const id = row.id;
     const editHref = `/dashboard/${state.role.toLowerCase()}/property-edit.html?id=${encodeURIComponent(id)}`;
     const price = formatPrice(row.price, row.currencyCode);
-    const area = formatArea(row.areaValue, row.areaUnit);
-    const city = row.locality && row.city ? `${row.locality}, ${row.city}` : row.city || "—";
+    const locality = typeof row.locality === "string" ? row.locality.trim() : "";
+    const city = typeof row.city === "string" ? row.city.trim() : "";
+    const priceContext = listingTypeLabel(row.listingType);
 
     const tr = element("tr");
+    if (state.role !== ROLES.AGENT) {
+      const legacyCity = row.locality && row.city ? `${row.locality}, ${row.city}` : row.city || "—";
+      tr.append(
+        element("td", {}, [propertyCell(row, editHref)]),
+        element("td", { className: "mgmt-cell-category" }, [
+          element("span", { text: labelKey(row.category) }), element("br"),
+          element("small", { className: "text-muted", text: row.subtype ? labelKey(row.subtype) : "" })
+        ]),
+        element("td", {}, [
+          element("span", { text: legacyCity }), element("br"),
+          element("small", { className: "text-muted", text: formatArea(row.areaValue, row.areaUnit) })
+        ]),
+        element("td", { text: price, className: "mgmt-cell-number" }),
+        element("td", {}, [statusBadge(row.status)]),
+        element("td", {}, [actionGroup(row)])
+      );
+      refs.tbody.append(tr);
+      return;
+    }
     tr.append(
       element("td", {}, [propertyCell(row, editHref)]),
-      element("td", { className: "mgmt-cell-category" }, [
-        element("span", { text: labelKey(row.category) }),
-        element("br"),
-        element("small", { className: "text-muted", text: row.subtype ? labelKey(row.subtype) : "" })
-      ]),
       element("td", {}, [
-        element("span", { text: city }),
-        element("br"),
-        element("small", { className: "text-muted", text: area })
+        element("span", { className: "property-table-location__locality", text: locality || city || "Location not set" }),
+        city && locality ? element("small", { className: "property-table-location__city", text: city }) : null
       ]),
-      element("td", { text: price, className: "mgmt-cell-number" }),
+      element("td", { className: "mgmt-cell-number property-table-price" }, [
+        element("span", { text: price, attributes: { title: price, "aria-label": `${price}${priceContext !== "—" ? `, ${priceContext}` : ""}` } }),
+        priceContext !== "—" ? element("small", { className: "property-table-price__context", text: priceContext }) : null
+      ]),
       element("td", {}, [statusBadge(row.status)]),
       element("td", {}, [actionGroup(row)])
     );
@@ -262,13 +312,30 @@ function renderRecords(rows) {
     const title = element("h3", { className: "mgmt-record__title" }, [
       element("a", {
         text: row.title || "Untitled property",
-        attributes: { href: editHref }
+        attributes: {
+          href: editHref,
+          ...(state.role === ROLES.AGENT
+            ? { title: row.title || "Untitled property", "aria-label": row.title || "Untitled property" }
+            : {})
+        }
       }),
       statusBadge(row.status)
     ]);
+    const mobileMetadata = state.role === ROLES.AGENT
+      ? [
+          labelKey(row.category),
+          row.subtype ? labelKey(row.subtype) : "",
+          formatArea(row.areaValue, row.areaUnit)
+        ].filter((value) => value && value !== "—").join(" · ")
+      : "";
+    const mobileLocation = [row.locality, row.city].filter((value) => typeof value === "string" && value.trim()).join(", ") || "Location not set";
+    const mobilePrice = formatPrice(row.price, row.currencyCode);
+    const mobilePurpose = listingTypeLabel(row.listingType);
     const meta = element("p", {
       className: "mgmt-record__meta",
-      text: `${row.category || "Property"} · ${row.locality || row.city || "Location not set"} · ${formatPrice(row.price, row.currencyCode)}`
+      text: state.role === ROLES.AGENT
+        ? `${mobileMetadata || "Property"} · ${mobileLocation} · ${mobilePrice}${mobilePurpose !== "—" ? ` · ${mobilePurpose}` : ""}`
+        : `${row.category || "Property"} · ${row.locality || row.city || "Location not set"} · ${mobilePrice}`
     });
     const record = element("div", { className: "mgmt-record" }, [
       image,
