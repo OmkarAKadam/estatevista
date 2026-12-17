@@ -102,24 +102,31 @@ export async function mountOverview(context) {
   const agent = role === "AGENT";
   const admin = role === "ADMIN";
   const request = (path) => apiRequest(path, { signal: context.signal });
-  const [overview, favorites, inquiries, pendingVisits, confirmedVisits] = await Promise.all([
+  const [overview, favorites, inquiries, pendingVisits, confirmedVisits, pendingReports, adminPendingVisits] = await Promise.all([
     request("/dashboard/" + role.toLowerCase()),
     buyer ? request("/favorites?page=0&size=3&sort=newest").catch(() => null) : null,
     buyer ? request("/inquiries/me?page=0&size=3&sort=newest").catch(() => null) : null,
     !admin ? request("/visits?size=1&status=PENDING").catch(() => null) : null,
-    !admin ? request("/visits?size=1&status=CONFIRMED").catch(() => null) : null
+    !admin ? request("/visits?size=1&status=CONFIRMED").catch(() => null) : null,
+    admin ? request("/admin/reports?status=PENDING&size=1").catch(() => null) : null,
+    admin ? request("/visits?size=1&status=PENDING").catch(() => null) : null
   ]);
   if (!context.active()) return;
   const { data } = overview;
   const shortcuts = new Map(roleLinks(role).map(([key, , href]) => [key, href]));
+  const headingActions = [link(buyer ? "Browse properties" : agent ? "View assigned properties" : "Create property",
+    buyer ? shortcuts.get("explore") : agent ? shortcuts.get("properties") : "/dashboard/admin/property-create.html", "btn btn-primary")];
+  const pendingReportCount = pendingReports?.meta?.totalElements;
+  if (admin && Number.isSafeInteger(pendingReportCount) && pendingReportCount > 0) {
+    headingActions.push(link(`${pendingReportCount} reports to review`, shortcuts.get("reports"), "btn btn-outline-secondary"));
+  }
   const heading = el("header", { className: "workspace-heading workspace-overview-heading" }, [
     el("div", {}, [
       ...(buyer ? [el("p", { className: "workspace-eyebrow", text: "YOUR ESTATEVISTA" })] : []),
       el("h1", { text: buyer ? (firstName ? "Welcome back, " + firstName : "Your property search") : ROLE_NAMES[role] + " overview" }),
       el("p", { text: buyer ? "Your saved homes, conversations, and upcoming steps in one place." : agent ? "Your listings, inquiries and conversations." : "Platform activity and listing operations." })
     ]),
-    link(buyer ? "Browse properties" : agent ? "View assigned properties" : "Create property",
-      buyer ? shortcuts.get("explore") : agent ? shortcuts.get("properties") : "/dashboard/admin/property-create.html", "btn btn-primary")
+    el("div", { className: "workspace-heading-actions" }, headingActions)
   ]);
 
   let entries;
@@ -129,10 +136,16 @@ export async function mountOverview(context) {
       ["Total properties", data.properties.total, shortcuts.get("properties")],
       ["Published", data.properties.byStatus.PUBLISHED],
       ["Drafts", data.properties.byStatus.DRAFT],
-      ["Accounts", data.accounts.total],
+      ["Buyer accounts", data.accounts.byRole.BUYER],
       ["Agents", data.accounts.byRole.AGENT],
       ["Inquiries", data.inquiries.total, shortcuts.get("inquiries")]
     ];
+    if (Number.isSafeInteger(pendingReportCount)) {
+      entries.push(["Pending reports", pendingReportCount, shortcuts.get("reports")]);
+    }
+    if (Number.isSafeInteger(adminPendingVisits?.meta?.totalElements)) {
+      entries.push(["Pending visits", adminPendingVisits.meta.totalElements, shortcuts.get("visits")]);
+    }
     panels.push(panel("Property lifecycle", [breakdown(data.properties.byStatus, PROPERTY)]));
     panels.push(panel("Account status by role", [
       el("div", { className: "workspace-breakdowns" }, ROLES.map((key) => el("section", {}, [

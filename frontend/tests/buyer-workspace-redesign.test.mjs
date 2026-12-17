@@ -13,9 +13,9 @@ test("Buyer overview uses existing totals and scoped presentation without changi
   assert.match(js, /String\(pending\.meta\.totalElements\)/);
   assert.match(js, /String\(confirmed\.meta\.totalElements\)/);
   assert.match(css, /\.mgmt-shell\[data-workspace-role="BUYER"\] \.workspace-kpis/);
-  assert.match(css, /\.mgmt-shell\[data-workspace-role="AGENT"\] \.workspace-kpis/);
-  assert.match(css, /\.mgmt-shell\[data-workspace-role="AGENT"\] \.workspace-profile__group/);
-  assert.doesNotMatch(css, /\.mgmt-shell\[data-workspace-role="ADMIN"\]/);
+  assert.match(css, /\.mgmt-shell:is\(\[data-workspace-role="AGENT"\], \[data-workspace-role="ADMIN"\]\) \.workspace-kpis/);
+  assert.match(css, /\.mgmt-shell:is\(\[data-workspace-role="AGENT"\], \[data-workspace-role="ADMIN"\]\) \.workspace-profile__group/);
+  assert.match(css, /\.mgmt-shell\[data-workspace-role="BUYER"\]/);
 });
 
 test("Buyer shell role marker is removed or restored on lifecycle disposal", async () => {

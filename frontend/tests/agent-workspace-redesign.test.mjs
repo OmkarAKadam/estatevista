@@ -25,11 +25,10 @@ test("all nine Agent workspace routes retain their existing role guards and page
 });
 
 test("Agent workspace styles share the approved light shell and preserve role isolation", () => {
-  assert.match(css, /\.mgmt-shell\[data-workspace-role="AGENT"\][\s\S]*background: #f7f7f2/);
-  assert.match(css, /\.mgmt-shell\[data-workspace-role="AGENT"\] \.workspace-profile__group/);
-  assert.match(css, /\.mgmt-shell\[data-workspace-role="AGENT"\] \.workspace-visit-date/);
+  assert.match(css, /\.mgmt-shell:is\(\[data-workspace-role="AGENT"\], \[data-workspace-role="ADMIN"\]\)[\s\S]*background: #f7f7f2/);
+  assert.match(css, /\.mgmt-shell:is\(\[data-workspace-role="AGENT"\], \[data-workspace-role="ADMIN"\]\) \.workspace-profile__group/);
+  assert.match(css, /\.mgmt-shell:is\(\[data-workspace-role="AGENT"\], \[data-workspace-role="ADMIN"\]\) \.workspace-visit-date/);
   assert.match(css, /\.mgmt-shell:is\(\[data-chat-scope="buyer"\], \[data-chat-scope="agent"\]\) \.workspace-messaging/);
-  assert.doesNotMatch(css, /data-workspace-role="ADMIN"/);
 });
 
 test("Agent visit summary uses existing API totals and profile grouping keeps all submitted fields", () => {

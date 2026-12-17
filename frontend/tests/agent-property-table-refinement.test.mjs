@@ -3,21 +3,27 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
-const [html, controller, component, styles] = await Promise.all([
+const [html, adminHtml, controller, component, styles] = await Promise.all([
   readFile(new URL("dashboard/agent/properties.html", root), "utf8"),
+  readFile(new URL("dashboard/admin/properties.html", root), "utf8"),
   readFile(new URL("assets/js/management/property-list-page.js", root), "utf8"),
   readFile(new URL("assets/js/management/property-table.js", root), "utf8"),
   readFile(new URL("assets/css/property-management.css", root), "utf8")
 ]);
 
-test("Agent properties use the compact five-column table while Admin markup stays independent", () => {
+test("Agent and Admin properties use the shared compact five-column table", () => {
   const header = html.match(/<thead>[\s\S]*?<\/thead>/)?.[0] ?? "";
   assert.deepEqual([...header.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map((match) => match[1]), [
     "Property", "Location", "Price", "Status", "Actions"
   ]);
   assert.match(html, /data-property-table-variant="compact"/);
-  assert.match(controller, /if \(state\.role === ROLES\.AGENT\)[\s\S]*createPropertyTableActions/);
-  assert.match(controller, /row\.slug/); // Existing Admin rendering remains available without changing its identifiers.
+  const adminHeader = adminHtml.match(/<thead>[\s\S]*?<\/thead>/)?.[0] ?? "";
+  assert.deepEqual([...adminHeader.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map((match) => match[1]), [
+    "Property", "Location", "Price", "Status", "Actions"
+  ]);
+  assert.match(adminHtml, /data-property-table-variant="compact"/);
+  assert.match(controller, /createPropertyTableActions\(row, \{\s*role: state\.role/);
+  assert.doesNotMatch(controller, /row\.slug/);
 });
 
 test("Property metadata, title, location and price retain useful accessible content without slug clutter", () => {
@@ -25,7 +31,7 @@ test("Property metadata, title, location and price retain useful accessible cont
   assert.match(controller, /formatArea\(row\.areaValue, row\.areaUnit\)/);
   assert.match(controller, /attributes: \{ href: editHref, title, "aria-label": title \}/);
   assert.match(controller, /listingTypeLabel\(row\.listingType\)/);
-  assert.match(controller, /const metadata = \[\s*labelKey\(row\.category\),\s*row\.subtype/);
+  assert.match(controller, /row\.category \? labelKey\(row\.category\) : ""[\s\S]*row\.subtype/);
   assert.doesNotMatch(controller, /metadata = \[[^\]]*row\.slug/);
   assert.match(styles, /-webkit-line-clamp:\s*2/);
   assert.match(styles, /overflow-wrap:\s*break-word/);

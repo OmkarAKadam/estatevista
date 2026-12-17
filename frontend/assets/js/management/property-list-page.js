@@ -148,32 +148,8 @@ function filterValues() {
   return values;
 }
 
-function actionButton(label, className, action, propertyId) {
-  return element("button", {
-    className: `btn btn-sm ${className}`.trim(),
-    text: label,
-    type: "button",
-    dataset: { action, propertyId }
-  });
-}
-
 function propertyCell(row, editHref) {
   const title = row.title || "Untitled property";
-  if (state.role !== ROLES.AGENT) {
-    const legacyImage = element("img", {
-      attributes: {
-        src: safeImageUrl(row.primaryImageUrl), alt: "", width: "64", height: "48", loading: "lazy"
-      }
-    });
-    const legacyLink = element("a", { text: title, attributes: { href: editHref } });
-    const legacyMeta = element("span", {
-      text: `${row.subtype || row.category || "Property"} · ${row.slug || row.id || ""}`
-    });
-    return element("div", { className: "mgmt-property-cell" }, [
-      legacyImage,
-      element("div", { className: "mgmt-property-cell__text" }, [legacyLink, legacyMeta])
-    ]);
-  }
   const image = element("img", {
     attributes: {
       src: safeImageUrl(row.primaryImageUrl),
@@ -188,7 +164,7 @@ function propertyCell(row, editHref) {
     attributes: { href: editHref, title, "aria-label": title }
   });
   const metadata = [
-    labelKey(row.category),
+    row.category ? labelKey(row.category) : "",
     row.subtype ? labelKey(row.subtype) : "",
     formatArea(row.areaValue, row.areaUnit)
   ]
@@ -204,41 +180,12 @@ function propertyCell(row, editHref) {
 }
 
 function actionGroup(row) {
-  const id = row.id;
-  if (state.role === ROLES.AGENT) {
-    return createPropertyTableActions(row, {
-      role: state.role,
-      onAction: (action, propertyId) => action === "status"
-        ? handleStatusAction(propertyId)
-        : action === "archive" ? handleArchiveAction(propertyId) : undefined
-    });
-  }
-  const editHref = `/dashboard/${state.role.toLowerCase()}/property-edit.html?id=${encodeURIComponent(id)}`;
-  const imagesHref = `/dashboard/${state.role.toLowerCase()}/property-images.html?id=${encodeURIComponent(id)}`;
-  const group = element("div", { className: "mgmt-actions" });
-
-  group.append(
-    element("a", {
-      className: "btn btn-sm btn-outline-primary",
-      text: "Edit",
-      attributes: { href: editHref }
-    }),
-    element("a", {
-      className: "btn btn-sm btn-outline-secondary",
-      text: "Images",
-      attributes: { href: imagesHref }
-    })
-  );
-
-  const targets = permittedTransitions(row, state.role);
-  if (targets.length > 0) {
-    const label = targets.length === 1 ? transitionLabel(targets[0]) : "Change status";
-    group.append(actionButton(label, "btn-outline-dark", "status", id));
-  }
-  if (isAdmin && row.status !== "ARCHIVED") {
-    group.append(actionButton("Archive", "btn-outline-danger", "archive", id));
-  }
-  return group;
+  return createPropertyTableActions(row, {
+    role: state.role,
+    onAction: (action, propertyId) => action === "status"
+      ? handleStatusAction(propertyId)
+      : action === "archive" ? handleArchiveAction(propertyId) : undefined
+  });
 }
 
 function renderTable(rows) {
@@ -256,25 +203,6 @@ function renderTable(rows) {
     const priceContext = listingTypeLabel(row.listingType);
 
     const tr = element("tr");
-    if (state.role !== ROLES.AGENT) {
-      const legacyCity = row.locality && row.city ? `${row.locality}, ${row.city}` : row.city || "—";
-      tr.append(
-        element("td", {}, [propertyCell(row, editHref)]),
-        element("td", { className: "mgmt-cell-category" }, [
-          element("span", { text: labelKey(row.category) }), element("br"),
-          element("small", { className: "text-muted", text: row.subtype ? labelKey(row.subtype) : "" })
-        ]),
-        element("td", {}, [
-          element("span", { text: legacyCity }), element("br"),
-          element("small", { className: "text-muted", text: formatArea(row.areaValue, row.areaUnit) })
-        ]),
-        element("td", { text: price, className: "mgmt-cell-number" }),
-        element("td", {}, [statusBadge(row.status)]),
-        element("td", {}, [actionGroup(row)])
-      );
-      refs.tbody.append(tr);
-      return;
-    }
     tr.append(
       element("td", {}, [propertyCell(row, editHref)]),
       element("td", {}, [
@@ -312,30 +240,21 @@ function renderRecords(rows) {
     const title = element("h3", { className: "mgmt-record__title" }, [
       element("a", {
         text: row.title || "Untitled property",
-        attributes: {
-          href: editHref,
-          ...(state.role === ROLES.AGENT
-            ? { title: row.title || "Untitled property", "aria-label": row.title || "Untitled property" }
-            : {})
-        }
+        attributes: { href: editHref, title: row.title || "Untitled property", "aria-label": row.title || "Untitled property" }
       }),
       statusBadge(row.status)
     ]);
-    const mobileMetadata = state.role === ROLES.AGENT
-      ? [
-          labelKey(row.category),
-          row.subtype ? labelKey(row.subtype) : "",
-          formatArea(row.areaValue, row.areaUnit)
-        ].filter((value) => value && value !== "—").join(" · ")
-      : "";
+    const mobileMetadata = [
+      labelKey(row.category),
+      row.subtype ? labelKey(row.subtype) : "",
+      formatArea(row.areaValue, row.areaUnit)
+    ].filter((value) => value && value !== "—").join(" · ");
     const mobileLocation = [row.locality, row.city].filter((value) => typeof value === "string" && value.trim()).join(", ") || "Location not set";
     const mobilePrice = formatPrice(row.price, row.currencyCode);
     const mobilePurpose = listingTypeLabel(row.listingType);
     const meta = element("p", {
       className: "mgmt-record__meta",
-      text: state.role === ROLES.AGENT
-        ? `${mobileMetadata || "Property"} · ${mobileLocation} · ${mobilePrice}${mobilePurpose !== "—" ? ` · ${mobilePurpose}` : ""}`
-        : `${row.category || "Property"} · ${row.locality || row.city || "Location not set"} · ${mobilePrice}`
+      text: `${mobileMetadata || "Property"} · ${mobileLocation} · ${mobilePrice}${mobilePurpose !== "—" ? ` · ${mobilePurpose}` : ""}`
     });
     const record = element("div", { className: "mgmt-record" }, [
       image,

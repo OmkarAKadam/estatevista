@@ -22,7 +22,8 @@ import {
   showAccessDenied,
   toast
 } from "./management-shell.js";
-import { agentName, clear, element, query, safeImageUrl, statusBadge } from "./dom.js";
+import { agentName, clear, element, formatArea, query, safeImageUrl, statusBadge } from "./dom.js";
+import { labelKey } from "../dashboard/ui.js";
 import { UUID_PATTERN } from "./property-api.js";
 
 const refs = {
@@ -110,6 +111,8 @@ function filterValues() {
 }
 
 function propertyCell(row) {
+  const details = [row.category ? labelKey(row.category) : "", row.subtype ? labelKey(row.subtype) : "", formatArea(row.areaValue, row.areaUnit)]
+    .filter((value) => value && value !== "—").join(" · ");
   const link = element("a", {
     text: row.title || "Untitled property",
     attributes: {
@@ -121,14 +124,14 @@ function propertyCell(row) {
       attributes: {
         src: safeImageUrl(row.primaryImageUrl),
         alt: "",
-        width: "64",
-        height: "48",
+        width: "72",
+        height: "54",
         loading: "lazy"
       }
     }),
     element("div", { className: "mgmt-property-cell__text" }, [
       link,
-      element("span", { text: row.subtype || row.category || "Property" })
+      element("span", { className: "property-table-property__meta", text: details || "Property" })
     ])
   ]);
 }

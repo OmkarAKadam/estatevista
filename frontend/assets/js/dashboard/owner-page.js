@@ -6,6 +6,7 @@ import { el, button, errorMessage, field, formatDate, formProfile, labelKey,
 const BASE = "/admin/users";
 const ROLES = [["AGENT", "Agent"], ["ADMIN", "Administrator"]];
 const STATUSES = [["ACTIVE", "Active"], ["INACTIVE", "Inactive"], ["SUSPENDED", "Suspended"]];
+const ACCOUNT_STATUS_CLASS = { ACTIVE: "ev-badge--success", INACTIVE: "ev-badge--neutral", SUSPENDED: "ev-badge--danger" };
 
 function openDialog(context, title, content, scrub) {
   const dialog = el("dialog", { className: "stage-dialog", attributes: { "aria-label": title } }, [
@@ -169,7 +170,17 @@ export async function mountAccounts(context) {
   if (first.success !== true || !Array.isArray(first.data)) throw new Error("Invalid account directory");
   const status = statusRegion();
   const statusOfChange = statusRegion();
-  const listing = el("ul", { className: "stage-list" });
+  const listingBody = el("tbody");
+  const listing = el("table", { className: "workspace-admin-table" }, [
+    el("caption", { className: "visually-hidden", text: "Managed administrator and agent accounts" }),
+    el("thead", {}, [el("tr", {}, ["Account", "Role", "Status", "Created", "Last sign-in", "Actions"].map((label) =>
+      el("th", { text: label, attributes: { scope: "col" } }))) ]),
+    listingBody
+  ]);
+  const listingRegion = el("div", {
+    className: "workspace-admin-table-wrap",
+    attributes: { role: "region", tabindex: "0", "aria-label": "Managed accounts" }
+  }, [listing]);
   const pages = el("div");
   const details = el("div");
   const retry = button("Try again", () => load(page));
@@ -204,15 +215,23 @@ export async function mountAccounts(context) {
   function render({ data, meta }) {
     const accounts = data.filter((account) => ["AGENT", "ADMIN"].includes(account.role));
     status.textContent = accounts.length ? "" : "No accounts match these filters.";
-    listing.replaceChildren(...accounts.map((account) => {
-      const open = button("View " + accountTitle(account), () => loadDetail(account.id, true));
-      return el("li", {}, [
-        el("p", { className: "stage-account-summary" }, [
-          el("strong", { text: accountTitle(account) }),
-          [labelKey(account.role), labelKey(account.accountStatus), account.owner ? "Owner" : ""].filter(Boolean).join(" · ")
+    listingBody.replaceChildren(...accounts.map((account) => {
+      const name = accountTitle(account);
+      const open = button("View details", () => loadDetail(account.id, true));
+      open.setAttribute("aria-label", `View details for ${name}`);
+      return el("tr", {}, [
+        el("td", { attributes: { "data-label": "Account" } }, [
+          el("strong", { className: "workspace-admin-account-name", text: name }),
+          el("span", { className: "workspace-admin-account-email", text: account.email }),
+          account.owner ? el("span", { className: "workspace-admin-owner", text: "Owner capability" }) : null
         ]),
-        el("p", { text: account.email }),
-        open
+        el("td", { text: labelKey(account.role), attributes: { "data-label": "Role" } }),
+        el("td", { attributes: { "data-label": "Status" } }, [
+          el("span", { className: `ev-badge ${ACCOUNT_STATUS_CLASS[account.accountStatus] || "ev-badge--neutral"}`, text: labelKey(account.accountStatus) })
+        ]),
+        el("td", { text: formatDate(account.createdAt), attributes: { "data-label": "Created" } }),
+        el("td", { text: formatDate(account.lastLoginAt), attributes: { "data-label": "Last sign-in" } }),
+        el("td", { className: "workspace-admin-account-actions", attributes: { "data-label": "Actions" } }, [open])
       ]);
     }));
     const nav = pagination(meta, load);
@@ -302,6 +321,6 @@ export async function mountAccounts(context) {
   }, { primary: true });
   render(first);
   context.show(panel("Managed accounts", [
-    create, statusOfChange, filters, status, retry, listing, pages
+    create, statusOfChange, filters, status, retry, listingRegion, pages
   ]), details);
 }

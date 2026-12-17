@@ -892,113 +892,186 @@ dialog.inquiry-detail-panel {
   .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging__layout .ev-chat-header__connection { font-size: .68rem; }
 }
 
-/* Agent workspace adopts the approved Buyer workspace surface and type scale.
-   These rules target only Agent identity and shared workflow components. */
-.mgmt-shell[data-workspace-role="AGENT"] {
+/* Admin and Agent workspaces adopt the approved public workspace surface and type scale. */
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) {
   --workspace-rail: 258px;
   --workspace-gutter: clamp(18px, 3.2vw, 48px);
   background: #f7f7f2;
 }
-.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar {
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .dash-sidebar {
   --ev-focus-ink: var(--ev-color-focus);
   background: #fbfbf8;
   color: #273d31;
   border-inline-end: 1px solid #dfe3d9;
 }
-.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__brand img { filter: none; width: 156px; margin-inline: -10px; }
-.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__label { color: #6c776c; }
-.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__link { color: #39473b; }
-.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__link svg { color: #747d70; }
-.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__link:is(:hover, [aria-current="page"]) { background: #e9eee6; color: #203b2d; }
-.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__link[aria-current="page"] { border-inline-start-color: #9b8050; }
-.mgmt-shell[data-workspace-role="AGENT"] .dash-sidebar__close { color: #203b2d; }
-.mgmt-shell[data-workspace-role="AGENT"] .app-header { background: #fff; }
-.mgmt-shell[data-workspace-role="AGENT"] .mgmt-content { max-width: 1560px; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-heading { margin-block-end: 24px; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-heading { align-items: center; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-heading h1,
-.mgmt-shell[data-workspace-role="AGENT"] .stage-content > h1 {
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .dash-sidebar__brand img { filter: none; width: 156px; margin-inline: -10px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .dash-sidebar__label { color: #6c776c; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .dash-sidebar__link { color: #39473b; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .dash-sidebar__link svg { color: #747d70; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .dash-sidebar__link:is(:hover, [aria-current="page"]) { background: #e9eee6; color: #203b2d; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .dash-sidebar__link[aria-current="page"] { border-inline-start-color: #9b8050; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .dash-sidebar__close { color: #203b2d; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .app-header { background: #fff; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-content { max-width: 1560px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-heading { margin-block-end: 24px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-overview-heading { align-items: center; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-overview-heading h1,
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .stage-content > h1 {
   margin-block: 0 18px;
   color: #263d30;
   font: 500 clamp(2rem, 3.1vw, 2.75rem)/1.1 var(--ev-font-display);
 }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-heading > div > p:last-child { max-width: 58ch; color: #5b665c; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis {
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-overview-heading > div > p:last-child { max-width: 58ch; color: #5b665c; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis {
   grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; overflow: visible; border: 0; background: transparent;
 }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis > div { padding: 16px clamp(12px, 1.6vw, 22px); border-block: 1px solid #dfe3d9; background: transparent; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis > div:first-child { border-inline-start: 1px solid #dfe3d9; border-radius: 7px 0 0 7px; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis > div:last-child { border-inline-end: 1px solid #dfe3d9; border-radius: 0 7px 7px 0; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis dt { color: #626d62; font-size: .76rem; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis dd { font-size: clamp(1.5rem, 2.1vw, 2rem); }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-grid { gap: 16px; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-grid .stage-panel,
-.mgmt-shell[data-workspace-role="AGENT"] .stage-content .stage-list > .stage-panel {
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis > div { padding: 16px clamp(12px, 1.6vw, 22px); border-block: 1px solid #dfe3d9; background: transparent; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis > div:first-child { border-inline-start: 1px solid #dfe3d9; border-radius: 7px 0 0 7px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis > div:last-child { border-inline-end: 1px solid #dfe3d9; border-radius: 0 7px 7px 0; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis dt { color: #626d62; font-size: .76rem; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis dd { font-size: clamp(1.5rem, 2.1vw, 2rem); }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-overview-grid { gap: 16px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-overview-grid .stage-panel,
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .stage-content .stage-list > .stage-panel {
   padding: clamp(16px, 2vw, 24px); border-color: #e0e3da; border-radius: 8px; background: #fff; box-shadow: none;
 }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-grid .stage-panel h2,
-.mgmt-shell[data-workspace-role="AGENT"] .stage-content .stage-panel h2 { font: 500 1.45rem/1.15 var(--ev-font-display); }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-status-list > div { padding-block: 10px; border-color: #e7e9e3; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-status-list dt { font-weight: 550; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-summary {
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-overview-grid .stage-panel h2,
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .stage-content .stage-panel h2 { font: 500 1.45rem/1.15 var(--ev-font-display); }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-status-list > div { padding-block: 10px; border-color: #e7e9e3; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-status-list dt { font-weight: 550; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-visit-summary {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-block: 12px;
 }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-summary > div { display: grid; gap: 3px; padding: 12px; border: 1px solid #e2e6dd; border-radius: 6px; background: #fafbf8; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-summary span { color: #59655b; font-size: .8rem; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-summary strong { color: #234333; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-panel-note { margin: -4px 0 12px; color: #687268; font-size: .83rem; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-activity .stage-list > li { border-color: #e6e8e1; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-grid a { color: #31513e; font-weight: 700; text-underline-offset: 3px; }
-.mgmt-shell[data-workspace-role="AGENT"] .stage-content .stage-toolbar { padding: 16px; border: 1px solid #e0e3da; border-radius: 8px; background: #fff; }
-.mgmt-shell[data-workspace-role="AGENT"] .stage-content .stage-panel > p { margin-block: 8px; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-card { position: relative; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-date {
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-visit-summary > div { display: grid; gap: 3px; padding: 12px; border: 1px solid #e2e6dd; border-radius: 6px; background: #fafbf8; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-visit-summary span { color: #59655b; font-size: .8rem; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-visit-summary strong { color: #234333; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-panel-note { margin: -4px 0 12px; color: #687268; font-size: .83rem; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-activity .stage-list > li { border-color: #e6e8e1; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-overview-grid a { color: #31513e; font-weight: 700; text-underline-offset: 3px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-heading-actions .btn { min-height: 42px; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-kpis { gap: 8px; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-kpis > div,
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-kpis > div:first-child,
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-kpis > div:last-child { padding: 14px 16px; border: 1px solid #dfe3d9; border-radius: 7px; background: #fff; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .stage-content .stage-toolbar { padding: 16px; border: 1px solid #e0e3da; border-radius: 8px; background: #fff; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .stage-content .stage-panel > p { margin-block: 8px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-visit-card { position: relative; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-visit-date {
   display: inline-block; margin: 0 0 9px; padding: 7px 10px; border-radius: 5px;
   background: #eef2e9; color: #284534; font-size: .86rem; font-weight: 750; font-variant-numeric: tabular-nums;
 }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-card > p { color: #59655b; overflow-wrap: anywhere; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-card .ev-action-disclosure { margin-block-start: 13px; padding-block-start: 12px; border-top: 1px solid #e6e8e1; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-card .ev-action-disclosure summary { color: #31513e; font-weight: 750; cursor: pointer; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-visit-card .stage-form { margin-block-start: 12px; }
-.mgmt-shell[data-workspace-role="AGENT"] .inquiry-table-wrap { border-color: #e0e3da; border-radius: 8px; }
-.mgmt-shell[data-workspace-role="AGENT"] .mgmt-table th { background: #f3f5ef; }
-.mgmt-shell[data-workspace-role="AGENT"] .mgmt-table tbody tr:hover { background: #f7f8f4; }
-.mgmt-shell[data-workspace-role="AGENT"] .mgmt-page-head h1 { color: #263d30; font: 500 clamp(2rem, 3.1vw, 2.75rem)/1.1 var(--ev-font-display); }
-.mgmt-shell[data-workspace-role="AGENT"] .ev-panel { border-color: #e0e3da; border-radius: 8px; box-shadow: none; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__form { max-width: 100%; gap: 14px; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group {
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-visit-card > p { color: #59655b; overflow-wrap: anywhere; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-visit-card .ev-action-disclosure { margin-block-start: 13px; padding-block-start: 12px; border-top: 1px solid #e6e8e1; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-visit-card .ev-action-disclosure summary { color: #31513e; font-weight: 750; cursor: pointer; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-visit-card .stage-form { margin-block-start: 12px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .inquiry-table-wrap { border-color: #e0e3da; border-radius: 8px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-table th { background: #f3f5ef; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-table tbody tr:hover { background: #f7f8f4; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-page-head h1 { color: #263d30; font: 500 clamp(2rem, 3.1vw, 2.75rem)/1.1 var(--ev-font-display); }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .ev-panel { border-color: #e0e3da; border-radius: 8px; box-shadow: none; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__form { max-width: 100%; gap: 14px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__group {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
   min-width: 0; margin: 0; padding: 18px; border: 1px solid #e0e3da; border-radius: 8px; background: #fff;
 }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group:first-child { grid-column: 1 / -1; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group legend {
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__group:first-child { grid-column: 1 / -1; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__group legend {
   float: none; width: auto; margin: 0; padding: 0 6px; color: #294333; font: 500 1.25rem/1.2 var(--ev-font-display);
 }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group:first-child .mgmt-field:first-of-type { grid-column: 1 / -1; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__publish { display: flex; align-items: center; gap: 9px; grid-column: 1 / -1; min-height: 44px; }
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__form > .stage-actions,
-.mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__form > [role="status"] { grid-column: 1 / -1; }
-.mgmt-shell[data-workspace-role="AGENT"] :is(.mgmt-page-head, .mgmt-toolbar, .inquiry-toolbar) { min-width: 0; }
-.mgmt-shell[data-workspace-role="AGENT"] .mgmt-form-with-rail { align-items: start; }
-.mgmt-shell[data-workspace-role="AGENT"] .mgmt-form-grid fieldset { border-color: #e0e3da; border-radius: 8px; background: #fff; }
-.mgmt-shell[data-workspace-role="AGENT"] .mgmt-form__actions { position: static; }
-.mgmt-shell[data-workspace-role="AGENT"] .mgmt-image-card { border-color: #e0e3da; border-radius: 8px; box-shadow: none; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__group:first-child .mgmt-field:first-of-type { grid-column: 1 / -1; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__publish { display: flex; align-items: center; gap: 9px; grid-column: 1 / -1; min-height: 44px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__form > .stage-actions,
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__form > [role="status"] { grid-column: 1 / -1; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) :is(.mgmt-page-head, .mgmt-toolbar, .inquiry-toolbar) { min-width: 0; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-form-with-rail { align-items: start; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-form-grid fieldset { border-color: #e0e3da; border-radius: 8px; background: #fff; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-form__actions { position: static; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-image-card { border-color: #e0e3da; border-radius: 8px; box-shadow: none; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table-wrap { overflow-x: auto; border: 1px solid #e0e3da; border-radius: 8px; background: #fff; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table { width: 100%; min-width: 760px; border-collapse: collapse; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table th,
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td { padding: 13px 15px; border-bottom: 1px solid #e7e9e3; text-align: start; vertical-align: middle; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table th { background: #f3f5ef; color: #47564a; font-size: .76rem; letter-spacing: .035em; text-transform: uppercase; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tbody tr:last-child td { border-bottom: 0; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tbody tr:hover { background: #fafbf8; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-name,
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-email,
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-owner { display: block; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-name { color: #293e31; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-email { margin-top: 2px; color: #657064; font-size: .84rem; overflow-wrap: anywhere; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-owner { margin-top: 3px; color: #80683f; font-size: .75rem; font-weight: 700; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-actions { white-space: nowrap; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table-wrap:focus-visible { outline: 3px solid #31513e; outline-offset: 3px; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .property-table-edit.btn-outline-primary { color: #31513e; border-color: #8a9a89; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .property-table-edit.btn-outline-primary:is(:hover, :focus-visible) { color: #203b2d; border-color: #cdd8ca; background: #e9eee6; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .property-table-edit.btn-outline-primary:focus-visible { outline: 3px solid #31513e; outline-offset: 2px; box-shadow: none; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .property-table-edit.btn-outline-primary:active { color: #fff; border-color: #203b2d; background: #203b2d; }
+.mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .property-table-edit.btn-outline-primary:disabled { color: #667166; border-color: #cbd0c8; background: #f1f2ee; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-workflow-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-workflow-list > .stage-panel { min-width: 0; margin: 0; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-workflow-list .stage-panel h2 { color: #304637; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-workflow-list .stage-panel > p { max-width: 76ch; color: #5b665c; overflow-wrap: anywhere; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-report-card h2::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 9px; border-radius: 50%; background: #9b8050; vertical-align: .12em; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-report-card[data-report-status="PENDING"] { border-inline-start: 3px solid #9b8050; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-report-card[data-report-status="PENDING"] h2::after { content: "Needs review"; display: inline-block; margin-inline-start: 9px; padding: 3px 7px; border-radius: 3px; background: #f2eddf; color: #67552f; font: 700 .68rem/1.25 var(--ev-font-ui); letter-spacing: .02em; vertical-align: .12em; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-report-card[data-report-status="RESOLVED"] { border-inline-start: 3px solid #758b76; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-list { grid-template-columns: minmax(0, 1fr); }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-card h2 { font: 600 .94rem/1.35 var(--ev-font-ui); letter-spacing: .01em; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-card > p { display: inline-block; margin-inline-end: clamp(12px, 2vw, 26px); font-size: .86rem; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-card > p:nth-of-type(n+5) { color: #697369; font-size: .8rem; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-audit-context { margin-block-start: 8px; border-top: 1px solid #e7e9e3; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-audit-context summary { padding-block: 9px 4px; color: #31513e; font-size: .84rem; font-weight: 700; cursor: pointer; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-audit-context dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; margin-block: 8px 2px; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-audit-context dl > div { min-width: 0; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-audit-context dt { color: #657064; font-size: .74rem; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-audit-context dd { margin: 2px 0 0; color: #334238; font-size: .84rem; overflow-wrap: anywhere; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-audit-context summary:focus-visible { outline: 3px solid #31513e; outline-offset: 2px; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-visit-card > p { overflow-wrap: anywhere; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-filters { display: grid; grid-template-columns: minmax(180px, 1.3fr) repeat(3, minmax(92px, .8fr)) repeat(2, minmax(130px, 1.1fr)) auto; align-items: end; gap: 10px; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-filters .mgmt-field { min-width: 0; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-filters .form-select,
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-filters .form-control { width: 100%; min-width: 0; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table [data-action="assign"] { min-width: 112px; white-space: nowrap; }
 
 @media (max-width: 1199.98px) {
-  .mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis > div { border: 1px solid #dfe3d9; border-radius: 6px; }
+  .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-filters .btn { grid-column: 1 / -1; justify-self: end; }
+  .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis > div { border: 1px solid #dfe3d9; border-radius: 6px; }
 }
 @media (max-width: 767.98px) {
-  .mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-heading { align-items: start; }
-  .mgmt-shell[data-workspace-role="AGENT"] .workspace-overview-heading > .btn { width: 100%; }
-  .mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group { grid-template-columns: minmax(0, 1fr); padding: 14px; }
-  .mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group:first-child,
-  .mgmt-shell[data-workspace-role="AGENT"] .workspace-profile__group:first-child .mgmt-field:first-of-type { grid-column: auto; }
+  .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-overview-heading { align-items: start; }
+  .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-overview-heading > .btn { width: 100%; }
+  .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__group { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__group:first-child,
+  .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-profile__group:first-child .mgmt-field:first-of-type { grid-column: auto; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-workflow-list { grid-template-columns: minmax(0, 1fr); }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-audit-context dl { grid-template-columns: minmax(0, 1fr); }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-filters .btn { grid-column: 1 / -1; }
+}
+@media (max-width: 767.98px) {
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table,
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tbody,
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tr,
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td { display: block; width: 100%; min-width: 0; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table { min-width: 0; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tbody tr { padding: 8px 13px; border-bottom: 1px solid #e7e9e3; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tbody tr:last-child { border-bottom: 0; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td { display: grid; grid-template-columns: minmax(96px, .7fr) minmax(0, 1.3fr); gap: 10px; padding: 7px 0; border: 0; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td::before { content: attr(data-label); color: #687268; font-size: .76rem; font-weight: 700; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td[data-label="Account"] { display: block; padding-block: 9px 12px; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td[data-label="Account"]::before { content: none; }
 }
 @media (max-width: 359.98px) {
-  .mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis { grid-template-columns: minmax(0, 1fr); }
-  .mgmt-shell[data-workspace-role="AGENT"] .workspace-kpis > div { border-radius: 6px; }
+  .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis { grid-template-columns: minmax(0, 1fr); }
+  .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis > div { border-radius: 6px; }
 }
 .mgmt-shell[data-workspace-role="BUYER"] .mgmt-content { max-width: 1560px; }
 .mgmt-shell[data-workspace-role="BUYER"] .workspace-heading { margin-block-end: 24px; }

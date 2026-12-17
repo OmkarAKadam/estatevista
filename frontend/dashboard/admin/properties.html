@@ -12,7 +12,7 @@
   <link rel="icon" href="/assets/images/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/workspace.css">
 </head>
-<body class="mgmt-shell" data-management-page data-management-mode="list" data-management-role="ADMIN">
+<body class="mgmt-shell" data-management-page data-management-mode="list" data-management-role="ADMIN" data-property-table-variant="compact">
   <a class="visually-hidden-focusable mgmt-skip" href="#management-content">Skip to management content</a>
   <header class="site-header app-header" data-site-header></header>
   <aside class="dash-sidebar" id="dash-sidebar" data-dash-sidebar aria-label="Workspace navigation" hidden></aside>
@@ -84,13 +84,12 @@
           <div class="mgmt-skeleton__row"></div>
         </div>
 
-        <div class="mgmt-table-wrap" tabindex="0" role="region" aria-label="Property records" data-list-table hidden>
-          <table class="mgmt-table">
+        <div class="mgmt-table-wrap property-table-scroll" tabindex="0" role="region" aria-label="Property records" data-list-table hidden>
+          <table class="mgmt-table property-management-table">
             <caption class="visually-hidden">Property management results</caption>
             <thead>
               <tr>
                 <th scope="col">Property</th>
-                <th scope="col">Category</th>
                 <th scope="col">Location</th>
                 <th scope="col">Price</th>
                 <th scope="col">Status</th>

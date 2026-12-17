@@ -32,11 +32,12 @@ function query(form, page) {
   return params;
 }
 
-function makeList(context, { title, path, filters = [], render, summary }) {
+function makeList(context, { title, path, filters = [], render, summary, listClass = "" }) {
   const feedback = statusRegion();
-  const list = el("div", { className: "stage-list" });
+  const list = el("div", { className: ["stage-list", listClass].filter(Boolean).join(" ") });
   const pages = el("div");
   const form = el("form", { className: "stage-toolbar ev-filter-toolbar" }, [...filters, button("Apply filters", null, { submit: true })]);
+  if (listClass.includes("workspace-admin-audit-list")) form.classList.add("workspace-admin-audit-filters");
   let sequence = 0;
 
   async function load(page = 0, notice = "") {
@@ -128,6 +129,7 @@ export function mountVisits(context) {
   return makeList(context, {
     title: { BUYER: "My Visits", AGENT: "Visit Requests", ADMIN: "Visit oversight" }[role],
     path,
+    listClass: role === "ADMIN" ? "workspace-admin-workflow-list" : "",
     filters: [field("Visit status", "status", { choices: options(visitStatuses) }),
       ...(role === "ADMIN" ? [field("Property ID", "propertyId", { maxlength: 36 })] : [])],
     render: (item, refresh) => {
@@ -144,6 +146,7 @@ export function mountVisits(context) {
         actions(item, path, context, refresh)
       ]);
       card.classList.add("workspace-visit-card");
+      if (role === "ADMIN") card.classList.add("workspace-admin-visit-card");
       if (role === "BUYER") card.classList.add("buyer-visit-card");
       return card;
     }
@@ -160,6 +163,7 @@ export function mountReports(context) {
   if (admin) void pending();
   return makeList(context, {
     title: admin ? "Property Reports" : "My Reports", path, summary,
+    listClass: admin ? "workspace-admin-workflow-list" : "",
     filters: admin ? [
       field("Report status", "status", { choices: options(reportStatuses) }),
       field("Category", "category", { choices: [["", "All"], ...categories] }),
@@ -183,6 +187,10 @@ export function mountReports(context) {
       }) : null
       ]);
       if (!admin) card.classList.add("buyer-report-card");
+      else {
+        card.classList.add("workspace-admin-report-card");
+        card.dataset.reportStatus = item.status || "";
+      }
       return card;
     }
   });
@@ -193,6 +201,7 @@ export async function mountAudit(context) {
   if (!context.active()) return;
   return makeList(context, {
     title: "Audit History", path: "/admin/audit-history",
+    listClass: "workspace-admin-workflow-list workspace-admin-audit-list",
     filters: [
       ...(owner ? [field("History", "scope", { choices: [["ADMINISTRATIVE", "Administrative"], ["SECURITY", "Security"]],
         value: "ADMINISTRATIVE" })] : []),
@@ -200,12 +209,24 @@ export async function mountAudit(context) {
       field("Action", "action", { maxlength: 100, pattern: "[A-Z][A-Z0-9_]*" }),
       field("Entity type", "entityType", { maxlength: 80, pattern: "[A-Z][A-Z0-9_]*" }), ...dateFilters()
     ],
-    render: (item) => panel(labelKey(item.action), [
+    render: (item) => {
+      const contextEntries = Object.entries(item.context ?? {});
+      const contextDetails = contextEntries.length ? el("details", { className: "workspace-audit-context" }, [
+        el("summary", { text: `View event details (${contextEntries.length})` }),
+        el("dl", {}, contextEntries.map(([key, value]) => el("div", {}, [
+          el("dt", { text: key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase()) }),
+          el("dd", { text: typeof value === "string" || typeof value === "number" || typeof value === "boolean"
+            ? String(value) : JSON.stringify(value) ?? "Details unavailable" })
+        ])))
+      ]) : null;
+      const card = panel(labelKey(item.action), [
       line("When", formatIst(item.createdAt)), line("Actor", item.actorName || "System or anonymous"),
-      line("Actor ID", item.actorId), line("Entity type", labelKey(item.entityType)), line("Entity ID", item.entityId),
-      ...Object.entries(item.context ?? {}).map(([key, value]) =>
-        line(key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase()), value))
-    ])
+      line("Actor ID", item.actorId), line("Entity", [labelKey(item.entityType), item.entityId].filter(Boolean).join(" · ")),
+      contextDetails
+      ]);
+      card.classList.add("workspace-admin-audit-card");
+      return card;
+    }
   });
 }
 
