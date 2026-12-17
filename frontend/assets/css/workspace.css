@@ -553,10 +553,23 @@ dialog.inquiry-detail-panel {
 .workspace-profile .stage-panel + .stage-panel { border-top-color: var(--workspace-bronze); }
 .workspace-profile .stage-form { max-width: none; }
 .workspace-profile__name {
-  margin: 0 0 14px;
+  margin: 0;
   color: var(--workspace-forest);
   font: 700 1.5rem/1.1 var(--ev-font-display);
   overflow-wrap: anywhere;
+}
+.workspace-profile__identity { display: flex; align-items: center; gap: 14px; min-width: 0; margin-block-end: 14px; }
+.workspace-profile__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: 50%;
+  background: var(--ev-sand-100);
+  color: var(--workspace-forest);
+  font-weight: 800;
+  letter-spacing: .04em;
 }
 
 .workspace-notifications .stage-list { margin-block-start: 14px; }

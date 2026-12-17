@@ -8,9 +8,16 @@ export async function mountProfile(context) {
   const status = statusRegion();
   const submit = button("Save profile", null, { primary: true, submit: true });
   let saved = { ...data };
-  const identity = el("p", { className: "workspace-profile__name" });
+  const identity = el("div", { className: "workspace-profile__identity" }, [
+    el("span", { className: "workspace-profile__avatar", attributes: { "aria-hidden": "true" } }),
+    el("p", { className: "workspace-profile__name" })
+  ]);
+  const identityName = identity.querySelector(".workspace-profile__name");
+  const avatar = identity.querySelector(".workspace-profile__avatar");
   function updateIdentity() {
-    identity.textContent = [saved.firstName, saved.lastName].filter(Boolean).join(" ");
+    const name = [saved.firstName, saved.lastName].filter(Boolean).join(" ");
+    identityName.textContent = name || "Account profile";
+    avatar.textContent = [saved.firstName, saved.lastName].filter(Boolean).map((part) => part.trim()[0]).join("").slice(0, 2).toUpperCase() || "EV";
   }
   updateIdentity();
   function revert() {

@@ -37,17 +37,16 @@
     </nav>
   </header>
 
-  <main id="main" tabindex="-1">
-    <section class="ev-section">
-      <div class="container ev-container">
-        <p class="ev-eyebrow">Error 404</p>
-        <h1>Page not found</h1>
-        <p class="ev-lede">The page you were looking for does not exist or has moved. Nothing was lost — the collection is still where you left it.</p>
-        <p>
-          <a class="btn btn-primary" href="/index.html">Back to the homepage</a>
-          <a class="btn btn-ghost" href="/properties.html">Browse properties</a>
-        </p>
-      </div>
+  <main id="main" class="ev-not-found" tabindex="-1">
+    <section class="ev-not-found__content ev-container" aria-labelledby="notFoundTitle">
+      <p class="ev-eyebrow">Error 404 <span aria-hidden="true">·</span> A little off the map</p>
+      <div class="ev-not-found__number" aria-hidden="true">404</div>
+      <h1 id="notFoundTitle">Some places are harder to find.</h1>
+      <p class="ev-lede">The page you're looking for may have moved or no longer exists.</p>
+      <nav class="ev-not-found__actions" aria-label="Page recovery">
+        <a class="btn btn-primary" href="/index.html">Back home</a>
+        <a class="btn btn-ghost" href="/properties.html">Explore properties</a>
+      </nav>
     </section>
   </main>
 

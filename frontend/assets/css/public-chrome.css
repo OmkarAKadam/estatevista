@@ -606,3 +606,44 @@
 .public-header[data-public-header="home"]:not(.is-scrolled) .public-nav__toolbar a:hover {
   background-color: var(--ev-color-brand);
 }
+
+/* Lightweight branded recovery page, using the existing public chrome tokens. */
+.ev-not-found {
+  display: grid;
+  min-height: min(680px, calc(100svh - var(--public-nav-height, 76px) - 90px));
+  align-items: center;
+  padding-block: clamp(48px, 9vh, 112px);
+  background: var(--ev-color-bg);
+}
+.ev-not-found__content { position: relative; isolation: isolate; }
+.ev-not-found__content > :is(.ev-eyebrow, h1, .ev-lede, nav) { position: relative; z-index: 1; }
+.ev-not-found__content h1 {
+  max-width: 12ch;
+  margin: 12px 0 16px;
+  color: var(--ev-color-brand);
+  font: 500 clamp(2.6rem, 6vw, 5rem)/.98 var(--ev-font-display);
+  letter-spacing: -.035em;
+}
+.ev-not-found__content .ev-lede { max-width: 48ch; color: var(--ev-color-text-muted); }
+.ev-not-found__number {
+  position: absolute;
+  z-index: 0;
+  inset: 50% clamp(0px, 8vw, 120px) auto auto;
+  transform: translateY(-50%);
+  color: var(--ev-color-accent);
+  opacity: .13;
+  font: 500 clamp(8rem, 26vw, 24rem)/.8 var(--ev-font-display);
+  letter-spacing: -.08em;
+  pointer-events: none;
+  user-select: none;
+}
+.ev-not-found__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.ev-not-found__actions :is(a, button):focus-visible { outline: 3px solid var(--ev-color-focus); outline-offset: 3px; }
+@media (max-width: 575.98px) {
+  .ev-not-found { min-height: min(600px, calc(100svh - 150px)); }
+  .ev-not-found__number { inset: 20% 0 auto auto; transform: none; font-size: 44vw; }
+  .ev-not-found__content h1 { max-width: 11ch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ev-not-found *, .ev-not-found *::before, .ev-not-found *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
