@@ -164,6 +164,25 @@ function accountTitle(account) {
   return [account.firstName, account.lastName].filter(Boolean).join(" ") || account.email;
 }
 
+function accountInitials(account) {
+  const parts = [account.firstName, account.lastName].filter((value) => typeof value === "string" && value.trim());
+  const initials = parts.map((value) => Array.from(value.trim())[0]).join("");
+  return (initials || String(account.email || "?").trim()[0] || "?").toLocaleUpperCase();
+}
+
+function accountDate(value) {
+  const date = value ? new Date(value) : null;
+  if (!date || !Number.isFinite(date.getTime())) return el("span", { text: "—" });
+  return el("time", {
+    className: "workspace-admin-account-date",
+    text: new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date),
+    attributes: {
+      datetime: date.toISOString(),
+      title: new Intl.DateTimeFormat(undefined, { dateStyle: "full", timeStyle: "long" }).format(date)
+    }
+  });
+}
+
 export async function mountAccounts(context) {
   const first = await apiRequest(BASE + "?page=0&size=20", { signal: context.signal });
   if (!context.active()) return;
@@ -173,6 +192,8 @@ export async function mountAccounts(context) {
   const listingBody = el("tbody");
   const listing = el("table", { className: "workspace-admin-table" }, [
     el("caption", { className: "visually-hidden", text: "Managed administrator and agent accounts" }),
+    el("colgroup", {}, ["account", "role", "status", "created", "last-signin", "actions"].map((name) =>
+      el("col", { className: `workspace-admin-table__col workspace-admin-table__col--${name}` }))),
     el("thead", {}, [el("tr", {}, ["Account", "Role", "Status", "Created", "Last sign-in", "Actions"].map((label) =>
       el("th", { text: label, attributes: { scope: "col" } }))) ]),
     listingBody
@@ -185,14 +206,16 @@ export async function mountAccounts(context) {
   const details = el("div");
   const retry = button("Try again", () => load(page));
   retry.hidden = true;
-  const filters = el("form", { className: "stage-toolbar" }, [
+  const filters = el("form", { className: "stage-toolbar workspace-admin-filters" }, [
     field("Search names or email", "q", { maxlength: 100, type: "search" }),
     field("Role", "role", { choices: [["", "All roles"], ...ROLES] }),
     field("Status", "status", { choices: [["", "All statuses"], ...STATUSES] }),
-    button("Apply filters", null, { submit: true }), button("Clear filters", () => {
+    el("div", { className: "workspace-admin-filter-actions" }, [
+      button("Apply filters", null, { submit: true, primary: true }), button("Clear filters", () => {
       filters.reset();
       applyFilters();
-    })
+      })
+    ])
   ]);
   let page = 0;
   let query = {};
@@ -219,18 +242,30 @@ export async function mountAccounts(context) {
       const name = accountTitle(account);
       const open = button("View details", () => loadDetail(account.id, true));
       open.setAttribute("aria-label", `View details for ${name}`);
+      const email = el("span", {
+        className: "workspace-admin-account-email",
+        text: account.email || "Email unavailable",
+        attributes: account.email ? { title: account.email, "aria-label": account.email } : {}
+      });
       return el("tr", {}, [
         el("td", { attributes: { "data-label": "Account" } }, [
-          el("strong", { className: "workspace-admin-account-name", text: name }),
-          el("span", { className: "workspace-admin-account-email", text: account.email }),
-          account.owner ? el("span", { className: "workspace-admin-owner", text: "Owner capability" }) : null
+          el("div", { className: "workspace-admin-account-identity" }, [
+            el("span", { className: "workspace-admin-account-avatar", text: accountInitials(account), attributes: { "aria-hidden": "true" } }),
+            el("div", { className: "workspace-admin-account-copy" }, [
+              el("strong", { className: "workspace-admin-account-name", text: name, attributes: { title: name } }),
+              email,
+              account.owner ? el("span", { className: "workspace-admin-owner", text: "Owner capability" }) : null
+            ])
+          ])
         ]),
-        el("td", { text: labelKey(account.role), attributes: { "data-label": "Role" } }),
+        el("td", { className: "workspace-admin-account-role", attributes: { "data-label": "Role" } }, [
+          el("span", { className: "workspace-admin-account-role-name", text: labelKey(account.role) })
+        ]),
         el("td", { attributes: { "data-label": "Status" } }, [
           el("span", { className: `ev-badge ${ACCOUNT_STATUS_CLASS[account.accountStatus] || "ev-badge--neutral"}`, text: labelKey(account.accountStatus) })
         ]),
-        el("td", { text: formatDate(account.createdAt), attributes: { "data-label": "Created" } }),
-        el("td", { text: formatDate(account.lastLoginAt), attributes: { "data-label": "Last sign-in" } }),
+        el("td", { attributes: { "data-label": "Created" } }, [accountDate(account.createdAt)]),
+        el("td", { attributes: { "data-label": "Last sign-in" } }, [accountDate(account.lastLoginAt)]),
         el("td", { className: "workspace-admin-account-actions", attributes: { "data-label": "Actions" } }, [open])
       ]);
     }));
@@ -247,7 +282,7 @@ export async function mountAccounts(context) {
     const params = new URLSearchParams({ page, size: 20 });
     Object.entries(query).forEach(([key, value]) => { if (value) params.set(key, value); });
     status.textContent = "Loading accounts…";
-    listing.replaceChildren();
+    listingBody.replaceChildren();
     pages.replaceChildren();
     retry.hidden = true;
     try {
@@ -319,8 +354,12 @@ export async function mountAccounts(context) {
     statusOfChange.textContent = "";
     mutationDialog(context, { kind: "create", label: "Provision account", method: "POST" }, {}, changed);
   }, { primary: true });
+  const heading = document.querySelector(".workspace-heading");
+  if (heading) {
+    heading.append(el("div", { className: "workspace-admin-heading-actions" }, [create]));
+  }
   render(first);
   context.show(panel("Managed accounts", [
-    create, statusOfChange, filters, status, retry, listingRegion, pages
+    statusOfChange, filters, status, retry, listingRegion, pages
   ]), details);
 }

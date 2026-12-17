@@ -111,12 +111,16 @@ function filterValues() {
 }
 
 function propertyCell(row) {
-  const details = [row.category ? labelKey(row.category) : "", row.subtype ? labelKey(row.subtype) : "", formatArea(row.areaValue, row.areaUnit)]
+  const details = [row.category ? labelKey(row.category) : "", formatArea(row.areaValue, row.areaUnit)]
     .filter((value) => value && value !== "—").join(" · ");
+  const title = row.title || "Untitled property";
   const link = element("a", {
-    text: row.title || "Untitled property",
+    className: "property-assignment-title",
+    text: title,
     attributes: {
-      href: `/dashboard/admin/property-edit.html?id=${encodeURIComponent(row.id)}`
+      href: `/dashboard/admin/property-edit.html?id=${encodeURIComponent(row.id)}`,
+      title,
+      "aria-label": title
     }
   });
   return element("div", { className: "mgmt-property-cell" }, [
@@ -138,7 +142,7 @@ function propertyCell(row) {
 
 function assignButton(row) {
   return element("button", {
-    className: "btn btn-sm btn-primary",
+    className: "btn btn-sm btn-outline-secondary property-assignment-manage",
     text: "Assign agent",
     type: "button",
     dataset: { action: "assign", propertyId: row.id }
@@ -149,11 +153,15 @@ function renderRows(rows) {
   if (refs.tbody) {
     clear(refs.tbody);
     rows.forEach((row) => {
-      const location = row.locality && row.city ? `${row.locality}, ${row.city}` : row.city || "—";
+      const locality = row.locality || "";
+      const city = row.city || "";
       const tr = element("tr");
       tr.append(
         element("td", {}, [propertyCell(row)]),
-        element("td", { text: location }),
+        element("td", { className: "property-assignment-location" }, [
+          element("span", { className: "property-assignment-location__locality", text: locality || city || "—" }),
+          ...(locality && city ? [element("span", { className: "property-assignment-location__city", text: city })] : [])
+        ]),
         element("td", {}, [statusBadge(row.status)]),
         element("td", {}, [assignButton(row)])
       );
@@ -164,6 +172,7 @@ function renderRows(rows) {
   if (refs.records) {
     clear(refs.records);
     rows.forEach((row) => {
+      const title = row.title || "Untitled property";
       const record = element("div", { className: "mgmt-record" }, [
         element("img", {
           attributes: {
@@ -177,9 +186,12 @@ function renderRows(rows) {
         element("div", { className: "mgmt-record__body" }, [
           element("h3", { className: "mgmt-record__title" }, [
             element("a", {
-              text: row.title || "Untitled property",
+              className: "property-assignment-title",
+              text: title,
               attributes: {
-                href: `/dashboard/admin/property-edit.html?id=${encodeURIComponent(row.id)}`
+                href: `/dashboard/admin/property-edit.html?id=${encodeURIComponent(row.id)}`,
+                title,
+                "aria-label": title
               }
             }),
             statusBadge(row.status)
@@ -268,9 +280,9 @@ function assignmentErrorMessage(error) {
   return messageForError(error);
 }
 
-function openAssignmentDialog(property) {
+function openAssignmentDialog(property, returnFocus) {
   return new Promise((resolve) => {
-    const previousFocus = document.activeElement;
+    const previousFocus = returnFocus?.isConnected ? returnFocus : document.activeElement;
     const dialog = element("dialog", {
       className: "ev-modal",
       attributes: {
@@ -358,6 +370,11 @@ function openAssignmentDialog(property) {
       dialog.remove();
       if (previousFocus && typeof previousFocus.focus === "function") {
         previousFocus.focus();
+        if (value === null && "disabled" in previousFocus) {
+          window.setTimeout(() => {
+            if (previousFocus.isConnected && !previousFocus.disabled) previousFocus.focus();
+          }, 0);
+        }
       }
     };
 
@@ -392,7 +409,7 @@ function openAssignmentDialog(property) {
   });
 }
 
-async function handleAssign(propertyId) {
+async function handleAssign(propertyId, returnFocus) {
   if (state.assigning) return;
   state.assigning = true;
   try {
@@ -402,7 +419,7 @@ async function handleAssign(propertyId) {
       toast("This property is no longer available.", "error");
       return;
     }
-    const agentId = await openAssignmentDialog(property);
+    const agentId = await openAssignmentDialog(property, returnFocus);
     if (!agentId) {
       return;
     }
@@ -468,7 +485,7 @@ function wireEvents() {
         return;
       }
       button.disabled = true;
-      handleAssign(button.dataset.propertyId).finally(() => {
+      handleAssign(button.dataset.propertyId, button).finally(() => {
         button.disabled = false;
       });
     });

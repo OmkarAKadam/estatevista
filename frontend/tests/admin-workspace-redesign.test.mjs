@@ -26,8 +26,45 @@ test("Admin account directory uses a responsive semantic table and retains exist
   assert.match(js, /data-label/);
   assert.match(js, /ACCOUNT_STATUS_CLASS = \{ ACTIVE: "ev-badge--success", INACTIVE: "ev-badge--neutral", SUSPENDED: "ev-badge--danger" \}/);
   assert.match(js, /className: "workspace-admin-table-wrap"/);
+  assert.match(js, /listingBody\.replaceChildren\(\);\s*pages\.replaceChildren\(\);/);
+  assert.doesNotMatch(js, /listing\.replaceChildren\(\)/);
   assert.match(css, /\.workspace-admin-table-wrap:focus-visible/);
   assert.match(css, /@media \(max-width: 767\.98px\)[\s\S]*workspace-admin-table/);
+});
+
+test("Admin account refinement keeps all six columns, full timestamps and account actions", async () => {
+  const js = await source("assets/js/dashboard/owner-page.js");
+  const css = await source("assets/css/workspace.css");
+  const html = await source("dashboard/admin/users.html");
+  assert.match(js, /workspace-admin-table__col--\$\{name\}/);
+  assert.match(js, /datetime: date\.toISOString\(\)/);
+  assert.match(js, /title: new Intl\.DateTimeFormat\(undefined, \{ dateStyle: "full", timeStyle: "long" \}\)\.format\(date\)/);
+  assert.match(js, /Owner capability/);
+  assert.match(js, /workspace-admin-heading-actions/);
+  assert.match(js, /size: 20/); // Existing paginated API request remains unchanged.
+  assert.match(css, /workspace-admin-table \{ width: 100%; min-width: 1040px; table-layout: fixed/);
+  assert.match(css, /workspace-admin-account-role,[\s\S]*workspace-admin-account-role-name \{ white-space: nowrap/);
+  assert.match(css, /workspace-admin-account-email \{[^{]*text-overflow: ellipsis/);
+  assert.match(css, /workspace-admin-account-actions \.btn:is\(:hover, :focus-visible\)/);
+  assert.match(html, /workspace-heading workspace-admin-heading/);
+});
+
+test("Admin assignments keep complete property names, area units, status and the existing action workflow", async () => {
+  const js = await source("assets/js/management/property-assignments-page.js");
+  const css = await source("assets/css/workspace.css");
+  assert.match(js, /formatArea\(row\.areaValue, row\.areaUnit\)/);
+  assert.match(js, /"aria-label": title/);
+  assert.match(js, /attributes: \{\s*href:[\s\S]*?title,\s*"aria-label": title/);
+  assert.match(js, /statusBadge\(row\.status\)/);
+  assert.match(js, /await getProperty\(propertyId\)/);
+  assert.match(js, /await assignProperty\(propertyId, agentId\)/);
+  assert.match(js, /Current primary agent:/);
+  assert.match(js, /openAssignmentDialog\(property, returnFocus\)/);
+  assert.match(js, /value === null && "disabled" in previousFocus/);
+  assert.match(js, /btn-outline-secondary property-assignment-manage/);
+  assert.doesNotMatch(js, /row\.primaryAgent\?\.id/);
+  assert.match(css, /data-management-mode="assignments"\] \.mgmt-table \{ min-width: 900px; table-layout: fixed/);
+  assert.match(css, /property-assignment-location \{ overflow-wrap: normal; word-break: normal/);
 });
 
 test("Admin property list adopts the reusable property action menu and compact five-column layout", async () => {

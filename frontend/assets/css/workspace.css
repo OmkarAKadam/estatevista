@@ -989,21 +989,46 @@ dialog.inquiry-detail-panel {
 .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-form-grid fieldset { border-color: #e0e3da; border-radius: 8px; background: #fff; }
 .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-form__actions { position: static; }
 .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .mgmt-image-card { border-color: #e0e3da; border-radius: 8px; box-shadow: none; }
-.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table-wrap { overflow-x: auto; border: 1px solid #e0e3da; border-radius: 8px; background: #fff; }
-.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table { width: 100%; min-width: 760px; border-collapse: collapse; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: visible; border: 1px solid #e0e3da; border-radius: 8px; background: #fff; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table { width: 100%; min-width: 1040px; table-layout: fixed; border-collapse: collapse; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table__col--account { width: 29%; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table__col--role { width: 10%; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table__col--status { width: 13%; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table__col--created { width: 15%; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table__col--last-signin { width: 18%; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table__col--actions { width: 15%; }
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table th,
-.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td { padding: 13px 15px; border-bottom: 1px solid #e7e9e3; text-align: start; vertical-align: middle; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td { padding: 9px 11px; border-bottom: 1px solid #e7e9e3; text-align: start; vertical-align: middle; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table th { padding: 11px; border-bottom: 1px solid #e7e9e3; text-align: start; vertical-align: middle; }
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table th { background: #f3f5ef; color: #47564a; font-size: .76rem; letter-spacing: .035em; text-transform: uppercase; }
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tbody tr:last-child td { border-bottom: 0; }
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tbody tr:hover { background: #fafbf8; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-identity { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-avatar { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; border: 1px solid #d6ddcf; border-radius: 50%; background: #edf1e9; color: #304637; font-size: .68rem; font-weight: 800; white-space: nowrap; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-copy { min-width: 0; }
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-name,
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-email,
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-owner { display: block; }
-.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-name { color: #293e31; }
-.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-email { margin-top: 2px; color: #657064; font-size: .84rem; overflow-wrap: anywhere; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-name { overflow: hidden; color: #293e31; text-overflow: ellipsis; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-email { max-width: 100%; margin-top: 2px; overflow: hidden; color: #657064; font-size: .82rem; text-overflow: ellipsis; white-space: nowrap; }
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-owner { margin-top: 3px; color: #80683f; font-size: .75rem; font-weight: 700; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-role,
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-role-name { white-space: nowrap; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table .ev-badge { display: inline-flex; white-space: nowrap; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-date { display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-actions { white-space: nowrap; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-actions .btn { min-height: 36px; padding: 6px 9px; border-color: #8a9a89; color: #31513e; font-size: .82rem; white-space: nowrap; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-actions .btn:is(:hover, :focus-visible) { border-color: #cdd8ca; background: #e9eee6; color: #203b2d; }
+.mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-actions .btn:focus-visible { outline: 3px solid #31513e; outline-offset: 2px; box-shadow: none; }
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table-wrap:focus-visible { outline: 3px solid #31513e; outline-offset: 3px; }
+.mgmt-shell[data-stage-page="users"] .workspace-admin-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.mgmt-shell[data-stage-page="users"] .workspace-admin-heading-actions { display: flex; flex: 0 0 auto; }
+.mgmt-shell[data-stage-page="users"] .workspace-admin-heading-actions .btn { min-height: 42px; white-space: nowrap; }
+.mgmt-shell[data-stage-page="users"] .workspace-admin-filters { display: grid; grid-template-columns: minmax(250px, 1.55fr) repeat(2, minmax(150px, .8fr)) auto; align-items: end; gap: 12px; }
+.mgmt-shell[data-stage-page="users"] .workspace-admin-filters > .mgmt-field { min-width: 0; margin: 0; }
+.mgmt-shell[data-stage-page="users"] .workspace-admin-filter-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mgmt-shell[data-stage-page="users"] .workspace-admin-filter-actions .btn { min-height: 44px; white-space: nowrap; }
+.mgmt-shell:is([data-stage-page="users"], [data-management-mode="assignments"]) .app-header { container: workspace-header / inline-size; }
 .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .property-table-edit.btn-outline-primary { color: #31513e; border-color: #8a9a89; }
 .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .property-table-edit.btn-outline-primary:is(:hover, :focus-visible) { color: #203b2d; border-color: #cdd8ca; background: #e9eee6; }
 .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .property-table-edit.btn-outline-primary:focus-visible { outline: 3px solid #31513e; outline-offset: 2px; box-shadow: none; }
@@ -1034,6 +1059,32 @@ dialog.inquiry-detail-panel {
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-filters .form-select,
 .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-audit-filters .form-control { width: 100%; min-width: 0; }
 .mgmt-shell[data-management-mode="assignments"] .mgmt-table [data-action="assign"] { min-width: 112px; white-space: nowrap; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table-wrap { overflow-x: auto; overflow-y: visible; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table { min-width: 900px; table-layout: fixed; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table th:nth-child(1),
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table td:nth-child(1) { width: 42%; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table th:nth-child(2),
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table td:nth-child(2) { width: 27%; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table th:nth-child(3),
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table td:nth-child(3) { width: 14%; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table th:nth-child(4),
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table td:nth-child(4) { width: 17%; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table :is(th, td) { padding: 10px 12px; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-table td { overflow-wrap: normal; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-property-cell { min-width: 0; gap: 12px; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-property-cell__text { min-width: 0; }
+.mgmt-shell[data-management-mode="assignments"] .property-assignment-title { color: #293e31; text-decoration: none; }
+.mgmt-shell[data-management-mode="assignments"] .property-assignment-title:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 2px; }
+.mgmt-shell[data-management-mode="assignments"] .property-assignment-title:focus-visible { outline: 3px solid #31513e; outline-offset: 2px; }
+.mgmt-shell[data-management-mode="assignments"] .mgmt-property-cell__text .property-assignment-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; color: #293e31; font-weight: 700; line-height: 1.25; text-decoration: none; }
+.mgmt-shell[data-management-mode="assignments"] .property-table-property__meta { overflow-wrap: normal; }
+.mgmt-shell[data-management-mode="assignments"] .property-assignment-location { overflow-wrap: normal; word-break: normal; }
+.mgmt-shell[data-management-mode="assignments"] .property-assignment-location__locality { display: block; overflow-wrap: break-word; }
+.mgmt-shell[data-management-mode="assignments"] .property-assignment-location__city { display: block; margin-top: 2px; color: #657064; font-size: .8rem; }
+.mgmt-shell[data-management-mode="assignments"] .property-assignment-manage { min-width: 0 !important; min-height: 36px; padding: 6px 10px; border-color: #8a9a89; color: #31513e; font-size: .82rem; }
+.mgmt-shell[data-management-mode="assignments"] .property-assignment-manage:is(:hover, :focus-visible) { border-color: #cdd8ca; background: #e9eee6; color: #203b2d; }
+.mgmt-shell[data-management-mode="assignments"] .property-assignment-manage:focus-visible { outline: 3px solid #31513e; outline-offset: 2px; box-shadow: none; }
+.mgmt-shell[data-management-mode="assignments"] .property-assignment-manage:active { border-color: #203b2d; background: #203b2d; color: #fff; }
 
 @media (max-width: 1199.98px) {
   .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1061,6 +1112,7 @@ dialog.inquiry-detail-panel {
   .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tr,
   .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td { display: block; width: 100%; min-width: 0; }
   .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table { min-width: 0; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table colgroup { display: none; }
   .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tbody tr { padding: 8px 13px; border-bottom: 1px solid #e7e9e3; }
   .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table tbody tr:last-child { border-bottom: 0; }
@@ -1068,6 +1120,26 @@ dialog.inquiry-detail-panel {
   .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td::before { content: attr(data-label); color: #687268; font-size: .76rem; font-weight: 700; }
   .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td[data-label="Account"] { display: block; padding-block: 9px 12px; }
   .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-table td[data-label="Account"]::before { content: none; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-identity { align-items: flex-start; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-copy { flex: 1 1 auto; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-name { overflow-wrap: anywhere; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-email { overflow: visible; overflow-wrap: anywhere; white-space: normal; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-date { max-width: 100%; white-space: normal; overflow-wrap: normal; }
+  .mgmt-shell[data-workspace-role="ADMIN"] .workspace-admin-account-actions .btn { width: auto; }
+  .mgmt-shell[data-stage-page="users"] .workspace-admin-heading { align-items: flex-start; flex-direction: column; }
+  .mgmt-shell[data-stage-page="users"] .workspace-admin-heading-actions,
+  .mgmt-shell[data-stage-page="users"] .workspace-admin-heading-actions .btn { width: 100%; }
+  .mgmt-shell[data-stage-page="users"] .workspace-admin-filters { grid-template-columns: minmax(0, 1fr); }
+  .mgmt-shell[data-stage-page="users"] .workspace-admin-filter-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mgmt-shell[data-stage-page="users"] .workspace-admin-filter-actions .btn { width: 100%; min-width: 0; height: auto; padding-inline: 6px; overflow-wrap: anywhere; text-align: center; white-space: normal; }
+}
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .mgmt-shell[data-stage-page="users"] .workspace-admin-filters { grid-template-columns: minmax(220px, 1fr) repeat(2, minmax(130px, .7fr)); }
+  .mgmt-shell[data-stage-page="users"] .workspace-admin-filter-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+@container workspace-header (max-width: 18rem) {
+  .mgmt-shell:is([data-stage-page="users"], [data-management-mode="assignments"]) .workspace-topbar__account { order: 2; margin-inline-start: auto; }
+  .mgmt-shell:is([data-stage-page="users"], [data-management-mode="assignments"]) .workspace-topbar__context { order: 3; flex: 1 1 100%; }
 }
 @media (max-width: 359.98px) {
   .mgmt-shell:is([data-workspace-role="AGENT"], [data-workspace-role="ADMIN"]) .workspace-kpis { grid-template-columns: minmax(0, 1fr); }
