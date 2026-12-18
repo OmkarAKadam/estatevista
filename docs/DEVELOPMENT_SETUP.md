@@ -30,7 +30,7 @@ psql -U postgres -c "create database estatevista_demo;"
 ```
 
 The application owns the schema through Flyway. Start the backend once so
-migrations V1–V25 run, then stop it before seeding (the seeder validates the
+migrations V1–V28 run, then stop it before seeding (the seeder validates the
 schema but never migrates it):
 
 ```powershell
@@ -51,7 +51,7 @@ Verify the migration state:
 psql -U postgres -d estatevista_demo -c "select version, description, success from flyway_schema_history order by installed_rank;"
 ```
 
-The final row must be version **20**.
+The final row must be version **28**.
 
 ---
 
@@ -274,3 +274,25 @@ defaults the password to empty, so a password-protected test database must suppl
 it explicitly.
 
 ---
+
+## Stage 9.1 verification repeatability
+
+Stage 9.1 used only the disposable cluster and recorded its evidence under the
+Git-ignored `docs/validation/v3-stage-9/` tree. From `backend/`, the backend
+regression is:
+
+```powershell
+$env:MAVEN_OPTS = "-Dmaven.repo.local=C:\Users\kaize\.m2\repository"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\postgres-test-cluster.ps1 -Action verify
+```
+
+From `frontend/`, run `node --test tests/*.test.mjs`. Coverage is read from
+`backend/target/site/jacoco/jacoco.xml`; the direct HTTP verifier is
+`backend/scripts/verify-http.py`, and the Postman collection is
+`backend/scripts/postman/EstateVista-Stage2-Validation.postman_collection.json`.
+Never point these commands at the owner's `estatevista_demo` catalog. The
+Stage 9.1 execution report is local at
+`docs/validation/v3-stage-9/stage-9.1-report.md`. The closure addendum and
+dependency/exclusion evidence are in the same ignored validation tree. No
+disposable database was retained; create a fresh isolated cluster for any
+Stage 9.2 rehearsal.
