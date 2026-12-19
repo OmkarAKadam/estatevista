@@ -296,3 +296,8 @@ Stage 9.1 execution report is local at
 dependency/exclusion evidence are in the same ignored validation tree. No
 disposable database was retained; create a fresh isolated cluster for any
 Stage 9.2 rehearsal.
+
+
+## Stage 9 verification disposition
+
+Stage 9.1, 9.2, 9.3 and overall Stage 9 were formally approved and closed by the owner on 19 December 2026. The accepted combined regression baseline is 1012/1012 (backend 832/832; frontend 180/180); no regression was rerun for closure. Final reports and execution artifacts remain in the Git-ignored `docs/validation/v3-stage-9/` directory. The Stage 9.2 isolated database and confirmed synthetic Cloudinary assets were removed. The stopped PostgreSQL cluster directory, 27 local synthetic seed images and disposable DPAPI credentials remain because automatic approval review blocked their deletion; preserve them until an approved cleanup path is available. Never target `estatevista_demo`. Hosted performance and the production deployment gates remain Stage 10 work and require separate authorization.
