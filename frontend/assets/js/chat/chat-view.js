@@ -127,7 +127,6 @@ export function renderMessages(list, messages, options = {}) {
     const day = formatDateDivider(message.sentAt);
     if (day && day !== lastDay) {
       const divider = element("li", "ev-chat-date", day);
-      divider.setAttribute("role", "separator");
       list.append(divider);
       lastDay = day;
     }

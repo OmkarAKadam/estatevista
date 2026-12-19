@@ -22,9 +22,10 @@ function initials(name) {
 function info(label, value, icon) {
   if (value == null || value === "") return null;
   const row = el("div", { className: "agent-profile__detail" });
-  if (icon) row.append(el("span", { className: "agent-profile__detail-icon" }, [createIcon(icon, { size: 17 })]));
-  row.append(el("dt", { className: "agent-profile__detail-label", text: label }),
-    el("dd", { className: "agent-profile__detail-value", text: String(value) }));
+  const term = el("dt", { className: "agent-profile__detail-label" });
+  if (icon) term.append(el("span", { className: "agent-profile__detail-icon", attributes: { "aria-hidden": "true" } }, [createIcon(icon, { size: 17 })]));
+  term.append(label);
+  row.append(term, el("dd", { className: "agent-profile__detail-value", text: String(value) }));
   return row;
 }
 
@@ -75,14 +76,14 @@ async function load(page = 0) {
   const request = ++sequence;
   retry.hidden = true;
   status.textContent = "Loading agent profile…";
-  profile.replaceChildren();
-  listings.replaceChildren();
   listings.setAttribute("aria-busy", "true");
   pages.replaceChildren();
   listingCount.textContent = "";
   emptyListings.hidden = true;
   if (!uuid.test(id ?? "")) {
     status.textContent = "This agent profile is unavailable.";
+    profile.replaceChildren();
+    listings.replaceChildren();
     listings.setAttribute("aria-busy", "false");
     return;
   }
@@ -94,7 +95,7 @@ async function load(page = 0) {
     if (request !== sequence) return;
     renderProfile(data);
     const cards = properties.data.map(item => window.EVPropertyCard.buildCardFromApiSummary(item)).filter(Boolean);
-    listings.append(...cards);
+    listings.replaceChildren(...cards);
     listings.setAttribute("aria-busy", "false");
     emptyListings.hidden = cards.length > 0 || Number(data.publishedPropertyCount) > 0;
     if (Number.isFinite(data.publishedPropertyCount) && data.publishedPropertyCount > 0) {

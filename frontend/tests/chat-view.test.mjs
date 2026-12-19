@@ -205,6 +205,15 @@ test("incoming messages are labelled as the other participant", () => {
   assert.match(item.getAttribute("aria-label"), /^Other participant, /);
 });
 
+test("date headings remain valid list items for screen readers", () => {
+  const list = new FakeNode("ul");
+  renderMessages(list, [message()], { currentUserId: USER });
+  const date = list.children.find((child) => hasClass(child, "ev-chat-date"));
+  assert.ok(date);
+  assert.equal(date.tagName, "LI");
+  assert.equal(date.getAttribute("role"), null);
+});
+
 test("conversation links are encoded URLs with accessible unread counts", () => {
   const list = new FakeNode("ul");
   renderConversationList(

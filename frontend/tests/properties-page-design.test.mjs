@@ -37,6 +37,13 @@ test("Properties catalogue remains a responsive grid with the shared 4:3 card tr
   assert.match(css, /\.discovery \.discovery-grid\.row,\s*\.discovery-panel--contextual \[data-discovery-grid\]\.row \{ width: 100%; margin-inline: 0/);
 });
 
+test("catalogue reserves its first result rows with decorative skeleton cards", () => {
+  assert.match(html, /<div id="loadingState">/);
+  assert.equal((html.match(/class="ev-skeleton ev-skeleton--card"/g) ?? []).length, 6);
+  assert.match(html, /id="listingSkeletons" aria-hidden="true"/);
+  assert.match(html, /id="propertyGrid" hidden/);
+});
+
 test("Primary search panel has a deliberate wide row and responsive intermediate layouts", () => {
   assert.match(css, /\.property-search-toolbar\s*\{[\s\S]*?grid-template-columns:\s*minmax\(14rem,\s*1\.55fr\) minmax\(8\.5rem,\s*\.72fr\) minmax\(15rem,\s*1\.25fr\) max-content max-content/);
   assert.match(css, /\.property-search-toolbar :is\(\.form-control, \.form-select, \.btn\) \{ min-height: 50px; \}/);

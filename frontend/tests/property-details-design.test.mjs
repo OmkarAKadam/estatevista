@@ -9,6 +9,7 @@ const gallery = await readFile(new URL("../assets/js/discovery/gallery.js", impo
 const presentation = await readFile(new URL("../assets/js/discovery/property-detail-presentation.js", import.meta.url), "utf8");
 const carousel = await readFile(new URL("../assets/js/property-carousel.js", import.meta.url), "utf8");
 const engagement = await readFile(new URL("../assets/js/discovery/detail-engagement.js", import.meta.url), "utf8");
+const skeletons = await readFile(new URL("../assets/js/ui-skeletons.js", import.meta.url), "utf8");
 
 test("Property Details uses the editorial gallery, identity and contact composition", () => {
   assert.match(html, /property-detail__identity/);
@@ -32,6 +33,15 @@ test("Property Details uses the editorial gallery, identity and contact composit
   assert.match(css, /\.property-overview \.property-facts\s*\{[^}]*repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.ev-map-canvas--detail \{[^}]*height: clamp\(340px, 32vw, 460px\)/);
   assert.match(css, /\.property-detail__inquiry \.ev-inquiry-panel__state:not\(\[hidden\]\) \{ display: grid; gap: 10px; \}/);
+});
+
+test("property details reserve the gallery and summary before the API response", () => {
+  assert.match(html, /id="propertyError" aria-busy="true"/);
+  assert.match(html, /id="propertyErrorTitle">Loading property details</);
+  assert.match(html, /id="detailSkeleton" aria-hidden="true">[\s\S]*?ev-skeleton--detail/);
+  assert.match(html, /Fetching the latest published information for this property/);
+  assert.match(html, /ev-skeleton__detail-followup[\s\S]*?ev-skeleton__detail-map/);
+  assert.match(skeletons, /ev-skeleton__detail-followup[\s\S]*?ev-skeleton__detail-map/);
 });
 
 test("Detail presentation uses existing property contracts and omits empty optional sections", () => {

@@ -63,6 +63,15 @@ test("C.5 agent profile uses actual public fields and the approved shared card c
   assert.match(carousel, /3500/);
   assert.match(carousel, /aria-label/);
   assert.doesNotMatch(agent, /rating|testimonials|transactions|verified agent/i);
+  assert.match(agent, /className: "agent-profile__detail-icon", attributes: \{ "aria-hidden": "true" \}/);
+});
+
+test("agent profile reserves its initial profile geometry until real data replaces the skeleton", () => {
+  const loaderStart = agent.indexOf("async function load");
+  const loader = agent.slice(loaderStart, agent.indexOf("initAuthNavigation();", loaderStart));
+  assert.match(profileHtml, /class="agent-profile agent-profile--loading" aria-hidden="true"/);
+  assert.doesNotMatch(loader, /status\.textContent = "Loading agent profile[^"]*";\s*profile\.replaceChildren\(\)/);
+  assert.match(loader, /listings\.replaceChildren\(\.\.\.cards\)/);
 });
 
 test("Agent profile has a bounded portrait, responsive identity and shared property-card rail", () => {

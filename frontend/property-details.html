@@ -204,11 +204,23 @@
           </div>
         </div>
 
-        <div class="property-error" id="propertyError" hidden>
-          <p class="ev-eyebrow">Listing unavailable</p>
-          <h1 id="propertyErrorTitle">Property not found</h1>
-          <p id="propertyErrorMessage" role="status" aria-live="polite">The property you requested is not part of the EstateVista collection. It may have been removed, or the link may be incomplete.</p>
-          <div class="ev-skeleton-detail" id="detailSkeleton" aria-hidden="true" hidden></div>
+        <div class="property-error" id="propertyError" aria-busy="true">
+          <p class="ev-eyebrow">Property details</p>
+          <h1 id="propertyErrorTitle">Loading property details</h1>
+          <p id="propertyErrorMessage" role="status" aria-live="polite">Fetching the latest published information for this property…</p>
+          <div class="ev-skeleton-detail" id="detailSkeleton" aria-hidden="true">
+            <div class="ev-skeleton ev-skeleton--detail">
+              <div class="ev-skeleton__gallery">
+                <div class="ev-skeleton__media ev-skeleton__media--wide"></div>
+                <div class="ev-skeleton__thumbs"><span class="ev-skeleton__thumb"></span><span class="ev-skeleton__thumb"></span><span class="ev-skeleton__thumb"></span></div>
+              </div>
+              <div class="ev-skeleton__summary"><span class="ev-skeleton__line ev-skeleton__line--xl"></span><span class="ev-skeleton__line ev-skeleton__line--md"></span><span class="ev-skeleton__line ev-skeleton__line--lg"></span><span class="ev-skeleton__line ev-skeleton__line--sm"></span><span class="ev-skeleton__line ev-skeleton__line--md"></span></div>
+              <div class="ev-skeleton__detail-followup">
+                <div class="ev-skeleton__detail-panel"><span class="ev-skeleton__line ev-skeleton__line--lg"></span><span class="ev-skeleton__line"></span><span class="ev-skeleton__line ev-skeleton__line--md"></span><span class="ev-skeleton__line ev-skeleton__line--lg"></span></div>
+                <div class="ev-skeleton ev-skeleton__detail-map"></div>
+              </div>
+            </div>
+          </div>
           <div class="property-error__actions">
             <a class="btn btn-primary" href="properties.html">Browse all properties</a>
             <button class="btn btn-secondary" id="retryDetailLoad" type="button" hidden>Try again</button>

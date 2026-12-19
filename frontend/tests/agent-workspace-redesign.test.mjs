@@ -29,6 +29,7 @@ test("Agent workspace styles share the approved light shell and preserve role is
   assert.match(css, /\.mgmt-shell:is\(\[data-workspace-role="AGENT"\], \[data-workspace-role="ADMIN"\]\) \.workspace-profile__group/);
   assert.match(css, /\.mgmt-shell:is\(\[data-workspace-role="AGENT"\], \[data-workspace-role="ADMIN"\]\) \.workspace-visit-date/);
   assert.match(css, /\.mgmt-shell:is\(\[data-chat-scope="buyer"\], \[data-chat-scope="agent"\]\) \.workspace-messaging/);
+  assert.match(css, /\.mgmt-shell:is\(\[data-chat-scope="buyer"\], \[data-chat-scope="agent"\]\) \.workspace-messaging \.conversation-row__preview \{\s*color: #626a62/);
 });
 
 test("Agent visit summary uses existing API totals and profile grouping keeps all submitted fields", () => {

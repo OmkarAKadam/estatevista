@@ -119,9 +119,9 @@ export function mountWorkspaceNavigation(header, sidebar) {
       element("span", { className: "workspace-topbar__avatar", text: Array.from(name)[0].toUpperCase(),
         attributes: { "aria-hidden": "true" } }),
       element("span", { className: "workspace-topbar__name", text: name }),
+      element("span", { className: "visually-hidden", text: "account menu" }),
       createIcon("chevron-down", { size: 16 })
     ]);
-    summary.setAttribute("aria-label", "Account for " + name);
     disclosure = element("details", { className: "workspace-account" }, [summary,
       element("div", { className: "workspace-account__panel" }, [
         element("strong", { text: name }),

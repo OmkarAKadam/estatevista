@@ -72,8 +72,18 @@
     summary.appendChild(line("ev-skeleton__line--sm"));
     summary.appendChild(line("ev-skeleton__line--md"));
 
+    var followup = el("div", "ev-skeleton__detail-followup");
+    var overview = el("div", "ev-skeleton__detail-panel");
+    overview.appendChild(line("ev-skeleton__line--lg"));
+    overview.appendChild(line());
+    overview.appendChild(line("ev-skeleton__line--md"));
+    overview.appendChild(line("ev-skeleton__line--lg"));
+    followup.appendChild(overview);
+    followup.appendChild(el("div", "ev-skeleton ev-skeleton__detail-map"));
+
     box.appendChild(gallery);
     box.appendChild(summary);
+    box.appendChild(followup);
     container.replaceChildren(box);
   }
 

@@ -6,7 +6,7 @@
   --workspace-sage: var(--ev-color-hover);
   --workspace-border: var(--ev-color-border);
   --workspace-muted: var(--ev-color-text-muted);
-  --workspace-rail: 248px;
+  --workspace-rail: 258px;
   --workspace-gutter: clamp(16px, 2.75vw, 40px);
   --workspace-topbar: 68px;
   display: grid;
@@ -701,7 +701,7 @@ dialog.inquiry-detail-panel {
   font-size: .76rem;
 }
 .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .conversation-row__preview {
-  color: #6a716a;
+  color: #626a62;
   font-size: .8rem;
 }
 .mgmt-shell:is([data-chat-scope="buyer"], [data-chat-scope="agent"]) .workspace-messaging .conversation-row__unread {
@@ -1163,7 +1163,7 @@ dialog.inquiry-detail-panel {
 .mgmt-shell[data-workspace-role="BUYER"] .workspace-overview-heading { align-items: center; }
 .mgmt-shell[data-workspace-role="BUYER"] .workspace-eyebrow {
   margin: 0 0 7px;
-  color: #8a7450;
+  color: #79623e;
   font-size: .7rem;
   font-weight: 800;
   letter-spacing: .12em;
@@ -1231,7 +1231,7 @@ dialog.inquiry-detail-panel {
 }
 .mgmt-shell[data-workspace-role="BUYER"] .workspace-visit-summary span { color: #59655b; font-size: .8rem; }
 .mgmt-shell[data-workspace-role="BUYER"] .workspace-visit-summary strong { color: #234333; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
-.mgmt-shell[data-workspace-role="BUYER"] .workspace-overview-grid a:not(.workspace-saved a) { color: #31513e; font-weight: 700; text-underline-offset: 3px; }
+.mgmt-shell[data-workspace-role="BUYER"] .workspace-overview-grid a:not(.workspace-saved a) { display: inline-flex; min-height: 44px; align-items: center; color: #31513e; font-weight: 700; text-underline-offset: 3px; }
 .mgmt-shell[data-workspace-role="BUYER"] .workspace-activity .stage-list > li { border-color: #e6e8e1; }
 .mgmt-shell[data-workspace-role="BUYER"] .workspace-status-list > div { border-color: #e7e9e3; }
 .mgmt-shell[data-workspace-role="BUYER"] :is(.favorites-state, .inquiry-page .ev-panel) { border-color: #e0e3da; border-radius: 8px; box-shadow: none; }

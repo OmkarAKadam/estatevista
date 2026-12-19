@@ -52,7 +52,6 @@ const refs = {
   formError: query("[data-form-error]"),
   submit: query("[data-submit-button]"),
   formActions: query("[data-form-actions]"),
-  subtitle: query("[data-form-subtitle]"),
   category: query("#categoryId"),
   subtype: query("#subtypeId"),
   amenities: query("[data-amenities]"),
@@ -430,9 +429,6 @@ function updateSummary(property) {
     if (refs.detailLink) {
       refs.detailLink.href = `/property-details.html?id=${encodeURIComponent(id)}`;
     }
-  }
-  if (refs.subtitle && property?.title) {
-    refs.subtitle.textContent = `Editing “${property.title}”. Only changed fields are sent unless full replacement is selected.`;
   }
 }
 

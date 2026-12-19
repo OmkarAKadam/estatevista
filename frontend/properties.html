@@ -191,8 +191,15 @@
 
         <div class="discovery-layout" id="discoveryLayout" data-view="list">
           <div class="discovery-layout__list" id="discoveryListPanel">
-            <div id="loadingState" hidden>
-              <div class="ev-skeleton-grid discovery-grid row g-4" id="listingSkeletons" aria-hidden="true"></div>
+            <div id="loadingState">
+              <div class="ev-skeleton-grid discovery-grid row g-4" id="listingSkeletons" aria-hidden="true">
+                <div class="col"><div class="ev-skeleton ev-skeleton--card"><div class="ev-skeleton__media"></div><div class="ev-skeleton__body"><span class="ev-skeleton__line ev-skeleton__line--lg"></span><span class="ev-skeleton__line ev-skeleton__line--md"></span><span class="ev-skeleton__line ev-skeleton__line--sm"></span></div></div></div>
+                <div class="col"><div class="ev-skeleton ev-skeleton--card"><div class="ev-skeleton__media"></div><div class="ev-skeleton__body"><span class="ev-skeleton__line ev-skeleton__line--lg"></span><span class="ev-skeleton__line ev-skeleton__line--md"></span><span class="ev-skeleton__line ev-skeleton__line--sm"></span></div></div></div>
+                <div class="col"><div class="ev-skeleton ev-skeleton--card"><div class="ev-skeleton__media"></div><div class="ev-skeleton__body"><span class="ev-skeleton__line ev-skeleton__line--lg"></span><span class="ev-skeleton__line ev-skeleton__line--md"></span><span class="ev-skeleton__line ev-skeleton__line--sm"></span></div></div></div>
+                <div class="col"><div class="ev-skeleton ev-skeleton--card"><div class="ev-skeleton__media"></div><div class="ev-skeleton__body"><span class="ev-skeleton__line ev-skeleton__line--lg"></span><span class="ev-skeleton__line ev-skeleton__line--md"></span><span class="ev-skeleton__line ev-skeleton__line--sm"></span></div></div></div>
+                <div class="col"><div class="ev-skeleton ev-skeleton--card"><div class="ev-skeleton__media"></div><div class="ev-skeleton__body"><span class="ev-skeleton__line ev-skeleton__line--lg"></span><span class="ev-skeleton__line ev-skeleton__line--md"></span><span class="ev-skeleton__line ev-skeleton__line--sm"></span></div></div></div>
+                <div class="col"><div class="ev-skeleton ev-skeleton--card"><div class="ev-skeleton__media"></div><div class="ev-skeleton__body"><span class="ev-skeleton__line ev-skeleton__line--lg"></span><span class="ev-skeleton__line ev-skeleton__line--md"></span><span class="ev-skeleton__line ev-skeleton__line--sm"></span></div></div></div>
+              </div>
             </div>
 
             <div class="ev-notice ev-notice--error" id="errorState" role="alert" hidden>
@@ -206,7 +213,7 @@
               </p>
             </div>
 
-            <div class="row discovery-grid g-4" id="propertyGrid"
+            <div class="row discovery-grid g-4" id="propertyGrid" hidden
                  aria-labelledby="propertyResultsHeading">
             </div>
 

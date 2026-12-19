@@ -4,6 +4,18 @@ import { readFile } from "node:fs/promises";
 
 const source = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
+test("workspace account disclosure uses its visible user label and adds hidden menu context", async () => {
+  const js = await source("assets/js/dashboard/workspace-navigation.js");
+  assert.match(js, /className: "workspace-topbar__name", text: name/);
+  assert.match(js, /className: "visually-hidden", text: "account menu"/);
+  assert.doesNotMatch(js, /summary\.setAttribute\("aria-label"/);
+});
+
+test("property edit keeps its stable subtitle instead of inserting the loaded title", async () => {
+  const js = await source("assets/js/management/property-form-page.js");
+  assert.doesNotMatch(js, /refs\.subtitle\.textContent\s*=/);
+});
+
 test("Admin overview uses only existing paginated report and visit totals", async () => {
   const js = await source("assets/js/dashboard/dashboard-page.js");
   assert.match(js, /request\("\/admin\/reports\?status=PENDING&size=1"\)/);

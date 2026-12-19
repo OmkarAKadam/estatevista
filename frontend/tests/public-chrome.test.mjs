@@ -18,6 +18,11 @@ test("public and account entry pages ship synchronized navigation and accessible
   assert.match(publicHeader("property-details"), /href="\/properties.html" aria-current="page"/);
 });
 
+test("stable scrollbar gutters prevent viewport-width shifts when workspace content loads", async () => {
+  const css = await readFile(new URL("../assets/css/theme.css", import.meta.url), "utf8");
+  assert.match(css, /html\s*\{[^}]*scrollbar-gutter:\s*stable/);
+});
+
 test("full and compact footers ship as static links with valid destinations", async () => {
   for (const page of publicPages) {
     const footer = publicFooter(page);

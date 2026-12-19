@@ -18,6 +18,13 @@ test("Buyer overview uses existing totals and scoped presentation without changi
   assert.match(css, /\.mgmt-shell\[data-workspace-role="BUYER"\]/);
 });
 
+test("Buyer overview action links meet the 44px touch target baseline", async () => {
+  const css = await source("assets/css/workspace.css");
+  assert.match(css, /\.mgmt-shell\s*\{[^}]*--workspace-rail:\s*258px/);
+  assert.match(css, /workspace-overview-grid a:not\(\.workspace-saved a\)\s*\{[^}]*min-height:\s*44px/);
+  assert.match(css, /\.mgmt-shell\[data-workspace-role="BUYER"\] \.workspace-eyebrow\s*\{[^}]*color:\s*#79623e/);
+});
+
 test("Buyer shell role marker is removed or restored on lifecycle disposal", async () => {
   const shell = await source("assets/js/management/management-shell.js");
   assert.match(shell, /const previousWorkspaceRole = document\.body\.getAttribute\("data-workspace-role"\)/);

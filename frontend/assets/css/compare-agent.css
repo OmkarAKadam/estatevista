@@ -196,6 +196,10 @@
 .agent-profile__portrait.has-fallback { display: grid; place-items: center; }
 .agent-profile__monogram { display: none; color: var(--ev-forest-700); font: 400 clamp(6rem, 12vw, 10rem)/1 var(--ev-font-editorial, "Cormorant Garamond", Georgia, serif); }
 .agent-profile__portrait.has-fallback .agent-profile__monogram { display: block; }
+.agent-profile--loading .agent-profile__skeleton-photo { position: absolute; inset: 0; border: 0; border-radius: 0; }
+.agent-profile--loading .agent-profile__skeleton-content { gap: var(--ev-space-4); }
+.agent-profile--loading .agent-profile__skeleton-content .ev-skeleton__line { height: 1rem; }
+.agent-profile--loading .agent-profile__skeleton-content .ev-skeleton__line--xl { height: 1.75rem; }
 .agent-profile__content { display: flex; min-width: 0; flex-direction: column; justify-content: center; padding: clamp(26px, 5vw, 64px); }
 .agent-profile h1 { overflow-wrap: anywhere; }
 .agent-profile__role { margin: 9px 0 0; color: var(--ev-bronze); font: 600 var(--ev-text-sm)/1.5 Manrope, sans-serif; }

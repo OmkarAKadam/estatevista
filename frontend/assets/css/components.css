@@ -1204,6 +1204,28 @@
   padding: var(--ev-space-5);
 }
 
+.ev-skeleton__detail-followup {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--ev-space-6);
+}
+
+.ev-skeleton__detail-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--ev-space-4);
+  min-height: 180px;
+  padding: var(--ev-space-6);
+  border: 1px solid var(--ev-color-border);
+  border-radius: var(--ev-radius-md);
+  background: var(--ev-color-surface);
+}
+
+.ev-skeleton__detail-map {
+  height: clamp(220px, 28vw, 340px);
+  border-radius: var(--ev-radius-lg);
+}
+
 .ev-field-error:not([hidden]) {
   margin-top: var(--ev-space-1);
 }

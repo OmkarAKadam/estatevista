@@ -43,7 +43,22 @@
     <nav class="public-page-crumb" aria-label="Breadcrumb"><a href="/properties.html">Properties</a><span aria-hidden="true">/</span><span>Agent profile</span></nav>
     <p class="agent-page__status" data-agent-status role="status" aria-live="polite">Loading agent profile…</p>
     <button type="button" class="btn btn-outline-secondary" data-agent-retry hidden>Try again</button>
-    <section data-agent-profile aria-label="Public agent profile"></section>
+    <section data-agent-profile aria-label="Public agent profile">
+      <article class="agent-profile agent-profile--loading" aria-hidden="true">
+        <div class="agent-profile__portrait"><div class="ev-skeleton agent-profile__skeleton-photo"></div></div>
+        <div class="agent-profile__content agent-profile__skeleton-content">
+          <span class="ev-skeleton__line ev-skeleton__line--sm"></span>
+          <span class="ev-skeleton__line ev-skeleton__line--xl"></span>
+          <span class="ev-skeleton__line ev-skeleton__line--md"></span>
+          <span class="ev-skeleton__line ev-skeleton__line--lg"></span>
+          <span class="ev-skeleton__line ev-skeleton__line--md"></span>
+          <span class="ev-skeleton__line ev-skeleton__line--lg"></span>
+          <span class="ev-skeleton__line ev-skeleton__line--sm"></span>
+          <span class="ev-skeleton__line ev-skeleton__line--md"></span>
+          <span class="ev-skeleton__line ev-skeleton__line--lg"></span>
+        </div>
+      </article>
+    </section>
     <section class="agent-listings" aria-labelledby="agentListingsHeading">
       <div class="agent-listings__heading"><div><p class="public-page-eyebrow">Explore represented homes</p><h2 id="agentListingsHeading">Properties by this agent</h2></div><p data-agent-listing-count></p></div>
       <div class="property-track agent-listings__track" data-property-track data-agent-listings aria-busy="true"></div>
