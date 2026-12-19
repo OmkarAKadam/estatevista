@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../properties.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../assets/css/discovery.css", import.meta.url), "utf8");
 const cards = readFileSync(new URL("../assets/css/components.css", import.meta.url), "utf8");
+const propertiesJS = readFileSync(new URL("../assets/js/properties.js", import.meta.url), "utf8");
 
 test("Properties page keeps its compact editorial discovery composition and supported search controls", () => {
   assert.match(html, /PROPERTY DISCOVERY[\s\S]*Find a place that fits your life\./);
@@ -59,4 +60,9 @@ test("C.2 updates preserve the existing shared footer and public header variants
   assert.match(html, /<footer class="site-footer ev-focus-on-dark" data-public-footer data-footer-reveal>/);
   assert.match(html, /data-current-year>2026<\/span> EstateVista/);
   assert.match(html, /Back to top <span aria-hidden="true">/);
+});
+
+
+test("catalogue eagerly loads only its first visible card row", async () => {
+  assert.match(propertiesJS, /CARD\.buildCardFromApiSummary\(item, \{ columnClass: "col", lazy: rendered >= 3 \}\)/);
 });

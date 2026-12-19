@@ -630,8 +630,7 @@
   z-index: 0;
   inset: 50% clamp(0px, 8vw, 120px) auto auto;
   transform: translateY(-50%);
-  color: var(--ev-color-accent);
-  opacity: .13;
+  color: #958c7f;
   font: 500 clamp(8rem, 26vw, 24rem)/.8 var(--ev-font-display);
   letter-spacing: -.08em;
   pointer-events: none;

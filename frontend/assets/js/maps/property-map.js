@@ -26,7 +26,6 @@ import {
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 const PROVIDER_ORIGIN = "https://tiles.openfreemap.org";
 const WORKER_URL = "/vendor/maplibre-gl/6.21.0/maplibre-gl-worker.mjs";
-const ATTRIBUTION = '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
 
 let workerConfigured = false;
 
@@ -144,14 +143,14 @@ function createMapController(options) {
       style: STYLE_URL,
       center: initialCenter,
       zoom: initialZoom,
-      attributionControl: attributionControl ? { compact: true, customAttribution: ATTRIBUTION } : false,
+      attributionControl: attributionControl ? { compact: true } : false,
       interactive,
       fadeDuration: 0,
       crossSourceCollisions: false,
     });
     if (attributionControl === false) {
-      // Add attribution manually when control disabled by caller.
-      map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }));
+      // Keep source-provided attribution without duplicating the style labels.
+      map.addControl(new maplibregl.AttributionControl({ compact: true }));
     }
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 

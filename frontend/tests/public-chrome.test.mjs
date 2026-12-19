@@ -124,3 +124,12 @@ test("workspace entry points retain the application header and omit public foote
     assert.doesNotMatch(html, /data-public-header|data-public-footer/);
   }
 });
+
+
+test("decorative 404 numerals retain hidden semantics and readable contrast", async () => {
+  const css = await readFile(new URL("../assets/css/public-chrome.css", import.meta.url), "utf8");
+  const html = await readFile(new URL("../404.html", import.meta.url), "utf8");
+  assert.match(html, /class="ev-not-found__number" aria-hidden="true"/);
+  assert.match(css, /\.ev-not-found__number \{[^}]*color: #958c7f/);
+  assert.doesNotMatch(css.match(/\.ev-not-found__number \{[^}]*\}/)?.[0] ?? "", /opacity:/);
+});

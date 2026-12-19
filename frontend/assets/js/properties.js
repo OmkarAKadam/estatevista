@@ -1578,7 +1578,7 @@
     var rendered = 0;
 
     items.forEach(function (item) {
-      var card = CARD.buildCardFromApiSummary(item, { columnClass: "col" });
+      var card = CARD.buildCardFromApiSummary(item, { columnClass: "col", lazy: rendered >= 3 });
       if (card) {
         fragment.appendChild(card);
         rendered += 1;
