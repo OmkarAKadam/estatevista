@@ -146,6 +146,10 @@ class EmailLifecycleIntegrationTest {
                 .andExpect(status().isOk());
         assertThat(jdbc.queryForObject("select count(*) from audit_logs where entity_id=? and action='BUYER_PASSWORD_RECOVERED'",
                 Integer.class, id)).isEqualTo(1);
+        mvc.perform(request(BASE + "login", Map.of("email", email, "password", PASSWORD)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(request(BASE + "login", Map.of("email", email, "password", UPDATED)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(id.toString()));
     }
 
     @Test

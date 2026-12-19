@@ -750,7 +750,8 @@
                   "    pm.expect(json.success).to.eql(false);",
                   "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "    pm.expect(json.error.requestId).to.be.a(\"string\");",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
                   "});",
                   ""
                 ]
@@ -856,7 +857,8 @@
                   "    pm.expect(json.success).to.eql(false);",
                   "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "    pm.expect(json.error.requestId).to.be.a(\"string\");",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
                   "});",
                   ""
                 ]
@@ -962,7 +964,8 @@
                   "    pm.expect(json.success).to.eql(false);",
                   "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "    pm.expect(json.error.requestId).to.be.a(\"string\");",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
                   "});",
                   ""
                 ]
@@ -1150,7 +1153,8 @@
                   "    pm.expect(json.success).to.eql(false);",
                   "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "    pm.expect(json.error.requestId).to.be.a(\"string\");",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
                   "});",
                   ""
                 ]
@@ -1407,7 +1411,8 @@
                   "    pm.expect(json.success).to.eql(false);",
                   "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "    pm.expect(json.error.requestId).to.be.a(\"string\");",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
                   "});",
                   ""
                 ]
@@ -1457,7 +1462,8 @@
                   "    pm.expect(json.success).to.eql(false);",
                   "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "    pm.expect(json.error.requestId).to.be.a(\"string\");",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
                   "});",
                   ""
                 ]
@@ -1507,7 +1513,8 @@
                   "    pm.expect(json.success).to.eql(false);",
                   "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "    pm.expect(json.error.requestId).to.be.a(\"string\");",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
                   "});",
                   ""
                 ]
@@ -1557,7 +1564,8 @@
                   "    pm.expect(json.success).to.eql(false);",
                   "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "    pm.expect(json.error.requestId).to.be.a(\"string\");",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
                   "});",
                   ""
                 ]
@@ -1607,7 +1615,8 @@
                   "    pm.expect(json.success).to.eql(false);",
                   "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "    pm.expect(json.error.requestId).to.be.a(\"string\");",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
                   "});",
                   ""
                 ]
@@ -1763,21 +1772,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
-                  "",
-                  "pm.test(\"Error envelope and code\", function () {",
+                  "pm.test(\"Generic error envelope\", function () {",
                   "    const json = pm.response.json();",
                   "    pm.expect(json.success).to.eql(false);",
-                  "    pm.expect(json.error.code).to.eql(\"VALIDATION_ERROR\");",
+                  "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "});",
-                  "",
-                  "pm.test(\"Field error: listingType\", function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json.error.code).to.eql(\"VALIDATION_ERROR\");",
-                  "    const fields = (json.error.details || []).map(function (d) { return d.field; });",
-                  "    pm.expect(fields).to.include(\"listingType\");",
-                  "});",
-                  ""
+                  "    pm.expect(json.error.details).to.eql([]);",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
+                  "});"
                 ]
               }
             }
@@ -1804,7 +1807,7 @@
             "url": "{{baseUrl}}/properties/{{propertyId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"categoryId\": \"1-1-1-1-1\"\n}",
+              "raw": "{\n  \"amenityIds\": [\n    123\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1825,7 +1828,8 @@
                   "    pm.expect(json.success).to.eql(false);",
                   "    pm.expect(json.error.code).to.eql(\"BAD_REQUEST\");",
                   "    pm.expect(json.error.message).to.be.a(\"string\");",
-                  "    pm.expect(json.error.requestId).to.be.a(\"string\");",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(json.path).to.be.a(\"string\").and.match(/^\\/api\\/v1\\//);",
                   "});",
                   ""
                 ]
@@ -2245,8 +2249,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
-                  ""
+                  "pm.test(\"HTTP 202\", function () { pm.response.to.have.status(202); });",
+                  "pm.test(\"Generic activation response\", function () { const json = pm.response.json(); pm.expect(json.success).to.eql(true); pm.expect(json.message).to.eql(\"If registration is available for this address, check your inbox for activation.\"); });"
                 ]
               }
             }

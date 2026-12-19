@@ -215,6 +215,10 @@ public class PropertyService {
         resources.requirePropertyManagement(actor, propertyId);
         rejectArchived(actor, property);
 
+        if (!fullReplacement && !request.hasAnyUpdate()) {
+            throw validation("request", "must contain at least one editable field");
+        }
+
         String categoryName = property.getCategory().getName();
         if (fullReplacement) {
             requireFullUpdateFields(request);

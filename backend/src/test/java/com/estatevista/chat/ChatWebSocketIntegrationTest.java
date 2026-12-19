@@ -670,6 +670,9 @@ class ChatWebSocketIntegrationTest {
             request.setToken(initial.rawActivationToken());
             request.setNewPassword(PASSWORD);
             activation.activate(request);
+            assertThatThrownBy(() -> activation.activate(request))
+                    .isInstanceOf(com.estatevista.common.exception.ApiException.class)
+                    .hasMessageContaining("invalid or has expired");
             Credentials owner = freshLogin(initial.accountId(), initial.email());
             assertThat(managedChange(owner, fixture.agent().userId(), "role", "ADMIN")).isEqualTo(409);
             Credentials prospectiveBuyer = newUser("ineligible-new-contact");

@@ -878,7 +878,7 @@ class PropertyCrudIntegrationTest {
                 unique("Locality"), new BigDecimal("1000.00"), null, (short) 1, false, null);
 
         for (String invalid : List.of(
-                "{\"price\":null}", "{\"listingType\":null}", "{\"location\":null}",
+                "{}", "{\"price\":null}", "{\"listingType\":null}", "{\"location\":null}",
                 "{\"location\":{\"city\":null}}", "{\"location\":{\"state\":\" \"}}",
                 "{\"location\":{\"unexpected\":null}}", "{\"residentialDetails\":{\"bedrooms\":-1}}")) {
             mockMvc.perform(patch("/api/v1/properties/{id}", property.getId())

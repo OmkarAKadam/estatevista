@@ -343,6 +343,10 @@ The backend creates the agent account with `accountStatus = INACTIVE` and an ass
 | GET | `/agents/me/properties` | Agent | Retrieve assigned properties |
 | PATCH | `/admin/properties/{propertyId}/assignment` | Admin | Assign or reassign agent |
 
+Property `PATCH` requests must contain at least one editable field. An empty
+object is rejected with `400 VALIDATION_ERROR` and does not update the property
+or create a property-update audit event.
+
 Property creation and assignment must validate that the selected agent exists, has the `AGENT` role, and has an active account. Every property must be created with one primary agent; there is no unassigned property state (Database Design §6.3, §23.1.C; PRD PD-03).
 
 The API must not expose archived or otherwise restricted properties through public discovery.
