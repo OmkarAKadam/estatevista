@@ -199,6 +199,7 @@ class DataSeederIntegrationTest {
 
     @Test
     void imageEnabledRunPublishesAndSeedsInteractionsIdempotently() throws IOException {
+        useEmptySeederSchema();
         createImages(imageRoot);
         storage.reset();
 
@@ -354,23 +355,27 @@ class DataSeederIntegrationTest {
         assertThat(storage.uploads()).hasSize(360);
     }
 
-    private String showcaseSchema;
+    private String seederSchema;
+
+    private void useEmptySeederSchema() {
+        // Other suites commit users and notifications in public. Keep the empty-target
+        // and whole-catalogue assertions independent of Surefire's class order.
+        seederSchema = "seeder_test_" + UUID.randomUUID().toString().replace("-", "");
+        Flyway.configure().dataSource(jdbc.getDataSource()).schemas(seederSchema).load().migrate();
+        jdbc.execute("set local search_path to " + seederSchema);
+        assertThat(jdbc.queryForObject("select current_schema()", String.class)).isEqualTo(seederSchema);
+    }
 
     @AfterTransaction
-    void removeShowcaseSchema() {
-        if (showcaseSchema != null) {
-            jdbc.execute("drop schema if exists " + showcaseSchema + " cascade");
+    void removeSeederSchema() {
+        if (seederSchema != null) {
+            jdbc.execute("drop schema if exists " + seederSchema + " cascade");
         }
     }
 
     @Test
     void showcaseInventoryAndFullRetryUseExactlyThreeImagesPerPublishedProperty() throws IOException {
-        // Other suites commit users in public. Exercise the real empty-target guard
-        // on a freshly migrated schema without clearing any shared fixtures.
-        showcaseSchema = "showcase_test_" + UUID.randomUUID().toString().replace("-", "");
-        Flyway.configure().dataSource(jdbc.getDataSource()).schemas(showcaseSchema).load().migrate();
-        jdbc.execute("set local search_path to " + showcaseSchema);
-        assertThat(jdbc.queryForObject("select current_schema()", String.class)).isEqualTo(showcaseSchema);
+        useEmptySeederSchema();
         createImages(imageRoot, 3);
         storage.reset();
         String prefix = "estatevista/showcase-" + UUID.randomUUID().toString().replace("-", "");
