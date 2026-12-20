@@ -4,6 +4,8 @@
 # Activate with SPRING_PROFILES_ACTIVE=prod.
 
 server:
+  address: 0.0.0.0
+  port: ${PORT:8080}
   forward-headers-strategy: native
   servlet:
     session:
@@ -16,6 +18,12 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      minimum-idle: 0
+      connection-timeout: 30000
+      validation-timeout: 5000
+      keepalive-time: 0
   jpa:
     show-sql: false
 

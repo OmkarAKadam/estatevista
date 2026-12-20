@@ -43,6 +43,18 @@ class CloudinaryImageStorageTest {
     }
 
     @Test
+    void existingAssetCannotBecomeOwnedByThisUpload() throws Exception {
+        UUID property = UUID.randomUUID();
+        UUID image = UUID.randomUUID();
+        String id = expectedPublicId(property, image);
+        when(uploader.upload(any(), any())).thenReturn(Map.of("existing", true, "public_id", id,
+                "secure_url", "https://res.cloudinary.com/" + CLOUD + "/image/upload/v1/" + id + ".png"));
+        var sanitized = new SanitizedImage(new byte[]{1, 2}, "png", "image/png", 240, 220);
+        assertThatThrownBy(() -> storage.upload(property, image.toString(), sanitized))
+                .hasMessageContaining("already exists");
+    }
+
+    @Test
     void uploadUsesTrustedIdentifierAndSafeOptions() throws Exception {
         UUID propertyId = UUID.randomUUID();
         UUID imageId = UUID.randomUUID();

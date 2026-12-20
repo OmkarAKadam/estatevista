@@ -73,6 +73,18 @@ class ApplicationConfigurationTest {
     }
 
     @Test
+    void productionUsesRenderPortAndBoundedPool() {
+        assertThat(production.getProperty("server.address")).isEqualTo("0.0.0.0");
+        assertThat(production.getProperty("server.port")).isEqualTo("${PORT:8080}");
+        String pool = "spring.datasource.hikari.";
+        assertThat(production.getProperty(pool + "maximum-pool-size")).isEqualTo("${DB_POOL_SIZE:5}");
+        assertThat(production.getProperty(pool + "minimum-idle")).isEqualTo(0);
+        assertThat(production.getProperty(pool + "connection-timeout")).isEqualTo(30000);
+        assertThat(production.getProperty(pool + "validation-timeout")).isEqualTo(5000);
+        assertThat(production.getProperty(pool + "keepalive-time")).isEqualTo(0);
+    }
+
+    @Test
     void productionSuppressesSqlBindAndExtractionLogging() {
         assertThat(production.getProperty("spring.jpa.show-sql")).isEqualTo(false);
         assertThat(production.getProperty("logging.level.org.hibernate.SQL"))

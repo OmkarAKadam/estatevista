@@ -87,6 +87,10 @@ public class DataSeedService {
             jdbc.query("select pg_advisory_xact_lock(1458931628)", Map.of(),
                     (RowCallbackHandler) ignored -> { });
         }
+        if (ShowcaseProvisioning.required(environment, catalog)) {
+            ShowcaseProvisioning.prepare(environment, jdbc.getJdbcOperations(), options, refresh,
+                    catalog, plan, imageWriter);
+        }
         if (refresh) {
             return refresh(options, plan, catalog, started);
         }

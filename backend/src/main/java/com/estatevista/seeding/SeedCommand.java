@@ -68,7 +68,15 @@ public final class SeedCommand {
                 "--spring.main.web-application-type=none",
                 "--spring.flyway.enabled=false",
                 "--spring.jpa.hibernate.ddl-auto=none",
+                "--app.email.enabled=false",
+                "--app.rate-limit.retention.enabled=false",
+                "--app.notification-retention.enabled=false",
                 "--app.image-cleanup.enabled=false"));
+        boolean showcase = environment("SHOWCASE_HOST") != null;
+        if (showcase) {
+            startup.add("--logging.level.org.hibernate.orm.connections.pooling=WARN");
+            startup.add("--logging.level.org.flywaydb=WARN");
+        }
         if (arguments.dryRun()) {
             startup.add("--spring.datasource.hikari.read-only=true");
         }
@@ -84,7 +92,9 @@ public final class SeedCommand {
         } catch (RuntimeException exception) {
             // Never print the options object or a stack trace that could carry
             // credentials. The message is sufficient for operator diagnosis.
-            System.err.println("Seeding failed: " + rootMessage(exception));
+            System.err.println("Seeding failed: " + (showcase
+                    ? "check target, migrations, credentials, media inventory and database state"
+                    : rootMessage(exception)));
             exitCode = 1;
         }
         if (exitCode != 0) {

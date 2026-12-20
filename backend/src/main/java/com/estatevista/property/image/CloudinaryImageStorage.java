@@ -92,6 +92,10 @@ public class CloudinaryImageStorage implements ImageStorage {
             throw new IllegalStateException("Cloudinary upload failed");
         }
 
+        // overwrite=false may return an existing resource. Never claim it for rollback cleanup.
+        if (Boolean.parseBoolean(String.valueOf(response.get("existing")))) {
+            throw new IllegalStateException("Cloudinary public ID already exists");
+        }
         String returnedPublicId = stringValue(response, "public_id");
         if (!expectedPublicId.equals(returnedPublicId)) {
             throw new IllegalStateException("Cloudinary upload returned an unexpected identifier");

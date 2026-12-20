@@ -2,6 +2,10 @@ package com.estatevista.seeding;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -32,7 +36,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.ConnectionCallback;
+import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -67,6 +74,9 @@ class DataSeederIntegrationTest {
 
     @Autowired
     private FakeImageStorage storage;
+
+    @Autowired
+    private SeedImageWriter writer;
 
     @TempDir
     Path imageRoot;
@@ -340,6 +350,64 @@ class DataSeederIntegrationTest {
         assertThat(fullAgain.notificationsCreated()).isZero();
         assertThat(countSeedRows("select count(*) from property_reports where property_id in (:ids)")).isEqualTo(4);
         assertThat(storage.uploads()).hasSize(360);
+    }
+
+    @Test
+    void showcaseInventoryAndFullRetryUseExactlyThreeImagesPerPublishedProperty() throws IOException {
+        createImages(imageRoot, 3);
+        storage.reset();
+        String prefix = "estatevista/showcase-" + UUID.randomUUID().toString().replace("-", "");
+        var manifest = imageRoot.resolve("inventory.txt");
+        var plan = SeedPlan.of(SeedMode.FULL, 100);
+        var env = new MockEnvironment()
+                .withProperty("SHOWCASE_HOST", "ep-example.us-east-2.aws.neon.tech")
+                .withProperty("SHOWCASE_MANIFEST", manifest.toString())
+                .withProperty("app.storage.cloudinary.enabled", "true")
+                .withProperty("app.storage.cloudinary.folder", prefix)
+                .withProperty("app.email.enabled", "false");
+        env.setActiveProfiles("showcase");
+        var hostedPreview = new SeedOptions(SeedMode.FULL, true, 100, 20, 15, 8, 80, 30,
+                true, true, ShowcaseProvisioning.DATABASE, null, null, null, imageRoot);
+        assertThatThrownBy(() -> ShowcaseProvisioning.prepare(env, jdbc, hostedPreview, false,
+                catalog(), plan, writer)).hasMessageContaining("Hosted target");
+        assertThat(manifest).doesNotExist();
+
+        // Substitute only endpoint metadata and role. State queries use the disposable database.
+        var endpoint = mock(JdbcOperations.class, delegatesTo(jdbc));
+        doReturn("estatevista_app").when(endpoint).queryForObject("select current_user", String.class);
+        doReturn("jdbc:postgresql://ep-example.us-east-2.aws.neon.tech:5432/estatevista_showcase"
+                + "?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory&connectTimeout=10")
+                .when(endpoint).execute(any(ConnectionCallback.class));
+        ShowcaseProvisioning.prepare(env, endpoint, hostedPreview, false,
+                ShowcaseProvisioning.DATABASE, plan, writer);
+        var ids = Files.readAllLines(manifest);
+        assertThat(ids).hasSize(270).doesNotHaveDuplicates();
+        ShowcaseProvisioning.checkState(jdbc, ids);
+        var preview = seeder.run(options(SeedMode.FULL, true, true, imageRoot));
+        assertThat(preview.publishedActual()).isEqualTo(90);
+        assertThat(countSeedAccounts()).isZero();
+        assertThat(storage.uploads()).isEmpty();
+        storage.prefix = prefix;
+        SeedSummary full = seeder.run(options(SeedMode.FULL, false, true, imageRoot));
+        assertThat(full.propertiesCreated()).isEqualTo(100);
+        assertThat(full.publishedActual()).isEqualTo(90);
+        assertThat(full.draftsActual()).isEqualTo(10);
+        assertThat(full.imagesUploaded()).isEqualTo(270);
+        assertThat(full.favoritesCreated()).isEqualTo(20);
+        assertThat(full.inquiriesCreated()).isEqualTo(15);
+        assertThat(full.conversationsCreated()).isEqualTo(8);
+        assertThat(full.messagesCreated()).isEqualTo(80);
+        assertThat(full.notificationsCreated()).isEqualTo(30);
+        ShowcaseProvisioning.prepare(env, endpoint, hostedPreview, false,
+                ShowcaseProvisioning.DATABASE, plan, writer);
+        assertThatThrownBy(() -> ShowcaseProvisioning.checkState(jdbc, List.of()))
+                .hasMessageContaining("Reconcile");
+        var retry = seeder.run(options(SeedMode.FULL, false, true, imageRoot));
+        assertThat(retry.accountsCreated() + retry.propertiesCreated() + retry.imagesUploaded()
+                + retry.favoritesCreated() + retry.inquiriesCreated() + retry.conversationsCreated()
+                + retry.messagesCreated() + retry.notificationsCreated()).isZero();
+        assertThat(storage.uploads()).hasSize(270);
+        storage.reset();
     }
 
     @Test
@@ -654,12 +722,16 @@ class DataSeederIntegrationTest {
     }
 
     private void createImages(Path root) throws IOException {
+        createImages(root, 5);
+    }
+
+    private void createImages(Path root, int size) throws IOException {
         List<String> subtypes = List.of(
                 "Apartment", "Villa", "Independent House", "Penthouse",
                 "Office Space", "Retail Shop", "Showroom", "Warehouse", "Commercial Plot");
         for (String subtype : subtypes) {
             Path directory = Files.createDirectories(root.resolve(subtype));
-            for (int index = 0; index < 5; index++) {
+            for (int index = 0; index < size; index++) {
                 BufferedImage image = new BufferedImage(
                         320, 240, BufferedImage.TYPE_INT_RGB);
                 Graphics2D graphics = image.createGraphics();
@@ -684,6 +756,7 @@ class DataSeederIntegrationTest {
     static final class FakeImageStorage implements ImageStorage {
 
         private final List<StoredImage> uploads = new ArrayList<>();
+        private String prefix;
         private int uploadCalls;
         private int failAfter = Integer.MAX_VALUE;
 
@@ -695,7 +768,7 @@ class DataSeederIntegrationTest {
                 throw new IllegalStateException("simulated image upload failure");
             }
             StoredImage stored = new StoredImage(
-                    "test", storagePublicId,
+                    "test", prefix == null ? storagePublicId : prefix + "/" + propertyId + "/" + storagePublicId,
                     "https://images.example.invalid/" + storagePublicId);
             uploads.add(stored);
             return stored;
@@ -711,6 +784,7 @@ class DataSeederIntegrationTest {
         }
 
         void reset() {
+            prefix = null;
             uploads.clear();
             uploadCalls = 0;
             failAfter = Integer.MAX_VALUE;

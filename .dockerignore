@@ -1,0 +1,25 @@
+**
+!backend/
+backend/*
+!backend/pom.xml
+!backend/src/
+backend/src/*
+!backend/src/main/
+!backend/src/main/**
+!frontend/
+frontend/*
+!frontend/*.html
+!frontend/dashboard/
+frontend/dashboard/**
+!frontend/dashboard/**/*.html
+!frontend/assets/
+!frontend/assets/**
+!frontend/vendor/
+!frontend/vendor/**
+frontend/assets/Reference Pages/
+**/.env*
+**/*.log
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks

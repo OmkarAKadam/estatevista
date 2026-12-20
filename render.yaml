@@ -1,4 +1,4 @@
-# Render Blueprint - EstateVista V2 Stage 9.3 approved topology.
+# Render Blueprint - EstateVista V3 approved topology.
 #
 # Zero recurring hosting cost:
 #   - Budget:             $0 recurring
@@ -18,7 +18,8 @@ services:
     name: estatevista-api
     plan: free
     dockerfilePath: backend/Dockerfile
-    healthCheckPath: /api/v1/health
+    dockerContext: .
+    healthCheckPath: /actuator/health/readiness
     # Controlled manual promotion: automatic deploys stay off.
     autoDeployTrigger: off
     # Graceful shutdown window granted by Render after SIGTERM (default 30s,
@@ -51,7 +52,9 @@ services:
       # Media provider (Cloudinary Free). Secrets are supplied by the owner;
       # no value is committed or generated here.
       - key: CLOUDINARY_ENABLED
-        value: "false"
+        value: "true"
+      - key: CLOUDINARY_FOLDER
+        sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY
