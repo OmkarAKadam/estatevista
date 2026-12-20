@@ -1,114 +1,113 @@
-# EstateVista Deployment and Operations Guide
+# EstateVista deployment and operations guide
 
-## Stage 10 deployment foundation (hosted verification pending)
+Use this after Batch C publishes the approved commit to GitHub main. **Hosted acceptance is pending.** One Render Free Docker service serves the frontend, REST, sessions, Google callback and STOMP at the same HTTPS origin. Neon stores PostgreSQL data and Cloudinary stores images. For a fresh installation, complete steps 1–8 in order. Values in angle brackets are placeholders. For an existing service, use [operations](#9-operations-and-recovery).
 
-This is the chronological procedure for the approved personal demonstration
-deployment. The application remains a single-origin Spring Boot Docker service
-on Render, with PostgreSQL on Neon. Vercel is unnecessary: splitting static
-pages from the API would add cross-origin cookies, CSRF, OAuth, CSP and WSS
-configuration without providing a needed capability. Do not put this Hobby
-project on Vercel for commercial use.
+[Budget and build](#1-check-the-budget-and-the-exact-release-revision) · [Neon](#2-create-the-isolated-neon-database) · [Images](#3-reserve-media-and-prepare-the-27-source-files) · [Migrations](#4-initialize-the-empty-schema-with-public-traffic-excluded) · [Full provisioning](#5-provision-the-full-dataset-from-windows) · [Render](#6-create-the-render-service-manually) · [Integrations](#7-configure-integrations-and-start-the-application) · [Variables](#environment-variable-reference) · [Acceptance](#8-hosted-acceptance-checklist) · [Backup](#backup-and-restore-rehearsal) · [Security](#production-security-review)
 
-### Provider limits and design decision
+## 1. Check the budget and the exact release revision
 
-Use the Render Free Docker Web Service and Neon Free project only after checking
-the account's remaining quota in its dashboard. Render's free service has 512
-MB RAM, 0.1 CPU, a shared 750 monthly instance-hour pool, sleeps after 15 idle
-minutes and typically wakes in about a minute; it has no shell or one-off jobs
-and loses local files on restart/redeploy. It supports HTTPS and WebSockets.
-Neon quotas and plan terms can change; confirm the current plan in the account.
-Do not rely on a free-tier database for durable backups. Cloudinary Free has 25
-monthly credits shared by transformations, storage and bandwidth. Brevo
-quotas/sender rules also vary by account. No provider allocation is assumed
-available. Sources: [Render Free](https://render.com/docs/free),
-[Neon plans](https://neon.tech/pricing), [Cloudinary billing](https://cloudinary.com/documentation/billing_and_plans),
-[Brevo pricing](https://www.brevo.com/pricing/), [Google OAuth](https://developers.google.com/identity/protocols/oauth2/web-server),
-[OpenFreeMap](https://openfreemap.org/), [Vercel Hobby terms](https://vercel.com/legal/terms).
-The free arrangement is suitable only as a best-effort personal demonstration,
-not a production service with availability or recovery guarantees.
+Official documentation reviewed **20 December 2026**. This is feasible for an intermittent personal demonstration with downtime. Free capacity and reliable delivery are conditional. Check each account’s plan, existing usage, payment method and next reset before starting. Use only Free/Hobby resources. Decline trials, paid recovery, add-ons and automatic top-ups. If an existing workspace can bill overages without a hard stop, use a separate eligible free workspace without a payment method or pause. Do not assume a billing alert caps spending.
 
-### Create the database and web service
+| Provider | Allowance, restrictions and action |
+|---|---|
+| [Render Free](https://render.com/docs/free) · [compute](https://render.com/docs/compute-plans) · [bandwidth](https://render.com/docs/outbound-bandwidth) · [builds](https://render.com/docs/build-pipeline) | 512 MB, 0.1 CPU, 750 running hours per workspace/month. Current Hobby includes 5 GB outbound and 500 pipeline minutes monthly. Check Billing for legacy differences. Overage can bill automatically ($0.15/GB, $5 per 1,000 build minutes). Without payment, expect suspension or blocked builds. Excess external traffic can also trigger suspension. No persistent disk, shell or one-off jobs. SMTP ports are restricted. [Docker](https://render.com/docs/docker) and [WebSockets](https://render.com/docs/websocket) are supported. After 15 minutes without inbound HTTP or socket messages, expect sleep and roughly a minute to wake, possibly longer. Redeploys, sleep and restarts discard files. |
+| [Neon plans](https://neon.com/docs/introduction/plans) · [idle policy](https://neon.com/docs/introduction/scale-to-zero) · [connections](https://neon.com/docs/connect/connection-pooling) | 1 GB Postgres/project, 20 GB across projects, 100 CU-hours and 5 GB public transfer/project/month, up to 2 CU. Fixed five-minute idle suspension. At 0.25 CU, 112 connections including reserved slots (about 105 usable). Even minimum compute continuously active for 30 days would consume 180 CU-hours. Probes and cleanup polling can prevent sleep. Exhaustion can suspend compute or block storage growth until reset, cleanup or upgrade. Six-hour restore window subject to 1 GB of changes. Keep independent backups. |
+| [Cloudinary billing](https://cloudinary.com/documentation/billing_and_plans) | 25 shared credits. Add storage GB, image delivery GB and transformations divided by 1,000. Count derivatives and backups where applicable. Bandwidth and transformations use a rolling 30 days. Warnings can lead to disablement. Avoid paid PAYG. See step 3 for sizing. |
+| [Brevo Free](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) | 300 sends/day shared with other mail, no rollover. Confirm transactional access, sender verification, quota and plan status. Wait for reset instead of purchasing credits. |
+| [Google OAuth](https://support.google.com/cloud/answer/15549945?hl=en) | Only basic identity scopes. No paid Google APIs or map keys needed. Domain verification or publishing restrictions can prevent public sign-in. Do not purchase a domain to bypass a requirement. |
+| [OpenFreeMap](https://openfreemap.org/) | Public service without keys, stated request cap or SLA. Preserve visible attribution including OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. No paid tile fallback. |
+| [Vercel Hobby](https://vercel.com/docs/plans/hobby) · [terms](https://vercel.com/legal/terms) | Unnecessary. Personal/non-commercial use only, 100 GB fast transfer and 1 million edge requests, restrictions on exhaustion. An optional existing portfolio can link to the Render URL or redirect its own landing route there. Keep all login, API and socket traffic on Render. A split site would change relative URLs, SameSite and browser cookie behavior, credentialed CORS, CSRF, CSP, OAuth and WSS. A rewrite alone does not establish those guarantees. |
 
-1. Once the intended revision is available on GitHub main, create a Neon Free
-   project at https://console.neon.tech/ with PostgreSQL 18 near the Render
-   region. Under Roles create `estatevista_app` with a generated password.
-   Under Databases create `estatevista_showcase` owned by this role so Flyway
-   can create schema objects. Use a dedicated project and branch.
-2. Choose **Connect**, the intended branch, database and role. Disable pooling.
-   Use the exact direct host in the JDBC URL below, without user info or extra
-   parameters. Keep the password separate. The Java trust store verifies the CA
-   and verify-full checks the hostname. Fix trust or endpoint errors at source.
-   See [pgJDBC SSL](https://jdbc.postgresql.org/documentation/ssl/) and
-   [Neon transport security](https://neon.com/docs/connect/connect-securely).
-   Use direct connections for Flyway, the operator and the small Hikari pool.
+Open [GitHub main](https://github.com/OmkarAKadam/estatevista/tree/main). Compare the latest full commit SHA with the Batch C handoff. From a **new** checkout directory in Windows PowerShell 5.1+ with Git, JDK 21 (or compatible newer JDK), Maven 3.9.x and PostgreSQL 18 client tools, run
 
-   `jdbc:postgresql://HOST:5432/estatevista_showcase?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory&connectTimeout=10`
+~~~powershell
+git clone --branch main --single-branch https://github.com/OmkarAKadam/estatevista.git EstateVista-release
+if ($LASTEXITCODE) { throw 'Clone failed' }
+Set-Location .\EstateVista-release
+git remote get-url origin
+git rev-parse HEAD
+git ls-remote origin refs/heads/main
+git status --short
+git ls-files .dockerignore render.yaml backend/Dockerfile backend/pom.xml backend/scripts/provision-showcase.ps1 backend/src/main/resources/application-prod.yml frontend/index.html
+java -version
+mvn -version
+mvn -B -f backend/pom.xml clean package -DskipTests
+if ($LASTEXITCODE) { throw 'Build failed' }
+$jar = (Get-Item .\backend\target\estatevista-backend-0.1.0-SNAPSHOT.jar).FullName
+Get-FileHash -Algorithm SHA256 $jar
+~~~
 
-3. In Render at https://dashboard.render.com/, choose **New > Web Service**,
-   connect the GitHub repository, select `main`, runtime **Docker**, root
-   directory left blank (repository root), Dockerfile path `backend/Dockerfile`, and instance **Free**.
-   The build context must be repository root because the Dockerfile copies
-   `frontend/`. Do not add a disk. Use the assigned `https://NAME.onrender.com`
-   URL as the public origin. The image listens on Render's `PORT`.
-4. Set Render variables in **Environment** as below. Required: `DB_URL`,
-   `DB_USERNAME`, `DB_PASSWORD`, `APP_CORS_ALLOWED_ORIGINS`,
-   `APP_WEBSOCKET_ALLOWED_ORIGINS`, `GOOGLE_PUBLIC_BASE_URL`,
-   `EMAIL_PUBLIC_BASE_URL`, and `SPRING_PROFILES_ACTIVE=prod`.
-   Set both allowed-origin values and both public URLs to the exact Render
-   origin, without trailing slash. Optional integration credentials can remain
-   disabled/blank until ready. Set health check path `/actuator/health/readiness`.
-5. Google Cloud Console > Google Auth Platform: configure branding, audience,
-   authorized domains you control,
-   and consent-screen publishing/testing. Create/reuse a Web application OAuth
-   client and register `https://NAME.onrender.com/login/oauth2/code/google`.
-   Enter its ID and secret in Render, set `GOOGLE_AUTH_ENABLED=true`, then
-   redeploy. Verify login and account linking without changing existing roles.
-6. Brevo dashboard: verify a sender/domain, create a transactional API key,
-   and set `BREVO_ENABLED=true`, `BREVO_API_KEY`, `BREVO_SENDER_NAME`,
-   `BREVO_SENDER_EMAIL`, `CONTACT_RECIPIENT_EMAIL`. Set
-   `EMAIL_PUBLIC_BASE_URL` to the Render origin. Exercise activation, recovery,
-   invitation and contact delivery; API acceptance is not inbox delivery.
-7. Cloudinary Console: use the approved account and a dedicated EstateVista
-   folder/prefix. Generate a media ID once with PowerShell
-   `[guid]::NewGuid().ToString("N")` and save it. Set
-   `CLOUDINARY_FOLDER=estatevista/showcase-<media-id>`. Set `CLOUDINARY_ENABLED=true`, cloud name, API key and secret
-   in Render. Check remaining credits first. Do not upload until the dataset
-   dry run and image license/ownership inventory are ready.
-8. Deploy and wait for `/actuator/health/readiness` to return HTTP 200. Render
-   Free has no shell/one-off command, so never plan provisioning there.
+Require the same three SHAs, a clean tree and all seven paths before proceeding. Save the local package hash privately. Rebuild timestamps can change the hash. Keep the same checkout and PowerShell window through step 5. Use `Set-Location` to return to the checkout root if you change directories. The build skips tests because Batch C owns release verification.
 
-### Environment variable reference
+## 2. Create the isolated Neon database
 
-| Exact variable | Required | Where / purpose |
-|---|---|---|
-| `SPRING_PROFILES_ACTIVE` | yes | Render: `prod` |
-| `PORT` | platform | Render supplies it; Docker maps it to Spring port |
-| `DB_URL` | yes | Render JDBC URL with Neon TLS; local seeder uses direct-host URL |
-| `DB_USERNAME`, `DB_PASSWORD` | yes | Render Neon app role; local seeder process for seed run |
-| `DB_POOL_SIZE` | optional | Render, default 5 in prod; keep small for one instance |
-| `APP_CORS_ALLOWED_ORIGINS`, `APP_WEBSOCKET_ALLOWED_ORIGINS` | yes | Render exact public origin, no wildcard |
-| `SESSION_COOKIE_SECURE` | profile | prod profile sets secure cookie; do not override insecurely |
-| `FORWARD_HEADERS_STRATEGY` | profile | prod profile uses native proxy headers |
-| `GOOGLE_AUTH_ENABLED` | optional | Render, `true` only after OAuth setup; defaults false |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_PUBLIC_BASE_URL` | conditional | Render Google client; origin exact |
-| `BREVO_ENABLED`, `BREVO_API_KEY`, `BREVO_SENDER_NAME`, `BREVO_SENDER_EMAIL`, `CONTACT_RECIPIENT_EMAIL`, `EMAIL_PUBLIC_BASE_URL` | conditional | Render Brevo HTTP API and public origin |
-| `CLOUDINARY_ENABLED`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | conditional | Render dashboard and local masked prompts |
-| `CLOUDINARY_FOLDER`, `CLOUDINARY_TIMEOUT_SECONDS` | required prefix, optional timeout | Same prefix on Render and workstation, timeout defaults to 10 seconds |
-| `SEED_ADMIN_PASSWORD`, `SEED_AGENT_PASSWORD`, `SEED_BUYER_PASSWORD` | local one-time only | Generated unique account passwords; set in a temporary PowerShell process environment, never Render |
-| `SEED_IMAGE_DIR` | conditional local | Licensed source images grouped by subtype for `--images` |
-| `SERVER_PORT` | local only | Local default 8080; Render uses `PORT` |
-| `TEST_DB_URL`, `TEST_DB_USERNAME`, `TEST_DB_PASSWORD` | test only | Disposable test cluster only |
+1. Sign in at [Neon Console](https://console.neon.tech/). Click **New Project** on **Free**, name `estatevista-showcase`. Expand **Services → Postgres database** and choose **18**. Leave unrelated services off and click **Create project** after selecting the region. Select AWS Singapore (`aws-ap-southeast-1`) and Render Singapore. Frankfurt or Oregon are paired alternatives if available on both accounts. See [project creation](https://neon.com/docs/manage/projects), [version availability](https://neon.com/docs/compute/functions/durable-streams), [Neon regions](https://neon.com/docs/introduction/regions) and [Render regions](https://render.com/docs/regions).
+2. In the sidebar project/branch selector choose the primary branch. Record its name and endpoint. Under **Postgres database → [Roles](https://neon.com/docs/manage/roles) → Add role**, enter `estatevista_app`, click **Create**, save the generated password in a password manager. Console roles can have elevated Neon membership. Dedicate the project to this demo. Do not reuse a personal database or paste passwords into SQL history.
+3. Under **Postgres database → [Databases](https://neon.com/docs/manage/databases) → Add database**, enter `estatevista_showcase`, owner `estatevista_app`, **Create**. Use **Connect** on the chosen branch, select that database and role, switch **Connection pooling off**. Copy just the hostname between `@` and the port or slash. Check it against the intended project, branch and region. If lost, reset the role password in Roles and update all consumers.
+4. Construct `DB_URL` exactly as shown, replacing only HOST. Keep credentials separate from the JDBC URL and do not append parameters. The provisioning guard compares the complete JDBC URL.
 
-### Safe Full 100-property initialization
+~~~text
+jdbc:postgresql://HOST:5432/estatevista_showcase?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory&connectTimeout=10
+~~~
 
-Use the matching checkout on a trusted Windows workstation with Java 21+, Maven
-3.9 and Windows PowerShell 5.1+. Normal web startup runs Flyway and never seeds.
-Keep the service out of public use. After initial migration, suspend the
-service during provisioning so no registrations, other writes or maintenance
-jobs race the seed. Verify the selected branch in Neon **Connect**, then run
-this in **SQL Editor** with the same role and database. Expect the dedicated
-catalogue and role, 28 successful versioned migrations through 28 and zero
-users and properties on first use.
+The [Java driver](https://jdbc.postgresql.org/documentation/ssl/) checks trust and hostname. [Neon terminates TLS at its proxy](https://neon.com/docs/connect/connect-securely), so database-side SSL views cannot prove client TLS. Keep the direct hostname for Flyway, advisory locks, operator commands and Hikari. A `-pooler` endpoint multiplexes transactions through PgBouncer (up to 10,000 clients, fewer active transactions) and is refused here. Five runtime connections suffice for this deployment. Direct connect timeout is 10 s, Hikari acquisition 30 s, validation 5 s, minimum idle zero, keepalive disabled. Step 4 confirms JDBC connectivity.
+
+## 3. Reserve media and prepare the 27 source files
+
+At [Cloudinary Console](https://console.cloudinary.com/) choose the product environment. In **Settings → [API Keys](https://cloudinary.com/documentation/developer_onboarding_faq_find_credentials)** record Cloud name, API key and API secret privately. Use the same environment in the script and Render. Check Dashboard usage and Settings → Billing. Generate the media ID **once** and save its value with the environment name and Neon branch.
+
+~~~powershell
+$mediaId = [guid]::NewGuid().ToString('N')
+$folder = "estatevista/showcase-$mediaId"
+$folder
+~~~
+
+Search the Media Library by **public ID prefix** and verify this prefix is empty. Folder display alone is insufficient. Keep evidence of the empty prefix and run time. Use only fictional or properly licensed images permitted for public web delivery and reuse. Keep license records separately. Avoid identifiable people, contact details, addresses and location metadata.
+
+~~~text
+D:\EstateVistaLicensedImages\
+    Apartment\           01.jpg  02.jpg  03.jpg
+    Villa\               01.jpg  02.jpg  03.jpg
+    Independent House\   01.jpg  02.jpg  03.jpg
+    Penthouse\           01.jpg  02.jpg  03.jpg
+    Office Space\        01.jpg  02.jpg  03.jpg
+    Retail Shop\         01.jpg  02.jpg  03.jpg
+    Showroom\            01.jpg  02.jpg  03.jpg
+    Warehouse\           01.jpg  02.jpg  03.jpg
+    Commercial Plot\     01.jpg  02.jpg  03.jpg
+~~~
+
+Each indented line represents a directory with exactly three regular files. Names are examples. Extensions jpg, jpeg, png and webp are accepted case-insensitively. File contents must match. Prefer landscape 1200 × 800, 200–500 KB each. Minimum 200 pixels per dimension. Maximum 5 MiB input and sanitized output, 6,000 pixels per dimension and 40 million pixels. Keep files unchanged. The writer sorts filenames and rotates each subtype’s three images across its published listings. Each gets distinct public IDs. 90 × 3 = 270 uploads, none for 10 drafts. At 200–500 KB **after** processing allow 54–135 MB stored and roughly that much per full uncached traversal. At 5 MiB each the upper bound is 1,350 MiB before derivatives. A single generated variant per image would add about 0.27 transformation credits at standard rates. Check actual bytes and usage before inviting visitors.
+
+## 4. Initialize the empty schema with public traffic excluded
+
+**Do this before creating Render.** [Render documents Suspend and Resume](https://render.com/changelog/suspend-and-resume-services-in-bulk-from-the-render-dashboard) in the service list, but the Free documentation does not expressly guarantee those controls. [Maintenance mode is paid](https://render.com/docs/maintenance-mode). This sequence removes that dependency. If a service already targets this database, select its checkbox → Suspend, wait for stopped status, verify no application connections in Neon and no active deployment. Do not rely on idle sleep for seeding. If you cannot isolate the database, use a new dedicated project and untouched database for initial setup. Never reseed a live service.
+
+In a clean trusted shell without conflicting Spring, Java or datasource overrides, use the release JAR from step 1. Stop on any discrepancy. Disable transcripts and terminal sharing. In Neon **SQL Editor** select the intended branch, `estatevista_showcase` and `estatevista_app`. Check the result before starting Java.
+
+~~~sql
+select current_database(), current_user, current_setting('server_version'),
+       (select count(*) from information_schema.tables where table_schema='public') as existing_tables;
+~~~
+
+Expect the selected database and role, version 18.x and an empty public schema on first use. Copy the **direct** hostname again and confirm the selection. The following temporary process binds only to the workstation, using Flyway from the production JAR. It does not need provider credentials beyond the database password.
+
+~~~powershell
+$neonHost = Read-Host 'Direct hostname from the dedicated Neon branch'
+if ($neonHost -cnotmatch '^ep-[a-z0-9-]+(\.[a-z0-9-]+)+\.neon\.tech$' -or $neonHost -match '-pooler\.') { throw 'Check direct host' }
+$jdbc = "jdbc:postgresql://$($neonHost):5432/estatevista_showcase?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory&connectTimeout=10"
+if ((Read-Host "Confirm $neonHost by typing the hostname again") -cne $neonHost) { throw 'Wrong endpoint' }
+$env:DB_URL = $jdbc
+$env:DB_USERNAME = 'estatevista_app'
+$env:DB_PASSWORD = [Net.NetworkCredential]::new('',(Read-Host 'Neon role password' -AsSecureString)).Password
+try {
+    java -jar $jar --spring.config.location=classpath:/ --spring.profiles.active=prod --server.address=127.0.0.1 --server.port=18080 --app.cors.allowed-origins=https://localhost --app.websocket.allowed-origins=https://localhost --app.email.enabled=false --app.auth.google.enabled=false --app.storage.cloudinary.enabled=false --app.image-cleanup.enabled=false --app.notification-retention.enabled=false --app.rate-limit.retention.enabled=false
+} finally {
+    Remove-Item Env:DB_PASSWORD,Env:DB_USERNAME,Env:DB_URL -ErrorAction SilentlyContinue
+}
+~~~
+
+Wait for Flyway through v28, Hibernate validation and the application started message. From a second terminal run `curl.exe -fsS http://127.0.0.1:18080/actuator/health/readiness` and expect UP. Stop Java with Ctrl+C. Confirm `Get-NetTCPConnection -LocalPort 18080 -State Listen -ErrorAction SilentlyContinue` returns nothing. Do not leave the local JVM running. If startup fails see step 9. Verify in the Neon editor before moving on.
 
 ~~~sql
 select current_database(), current_user,
@@ -117,6 +116,10 @@ select current_database(), current_user,
        (select count(*) from users) as users, (select count(*) from properties) as properties;
 ~~~
 
+## 5. Provision the Full dataset from Windows
+
+### Safe Full 100-property initialization
+
 1. In a password manager generate and save **three different random passwords**
    of 32 printable ASCII characters without spaces. Use the entries for
    `seed.admin@estatevista.local`, `seed.agent@estatevista.local` and
@@ -124,27 +127,21 @@ select current_database(), current_user,
    PLATFORM_OWNER in the same transaction. Keep that password private. Do not
    separately bootstrap another owner. Seed mailboxes are fictional and cannot
    receive recovery mail. Keep the trusted owner recovery procedure available.
-2. Prepare exactly three licensed JPG, PNG or WebP files in each of nine
-   directories directly inside the image root. Name the directories
-   `Apartment`, `Villa`, `Independent House`, `Penthouse`, `Office Space`,
-   `Retail Shop`, `Showroom`, `Warehouse` and `Commercial Plot`. Keep files
-   unchanged throughout. Confirm capacity for 270 sanitized uploads and delivery.
-3. Use the same Cloudinary product environment and media ID as Render. Verify
+2. Reserve the same Cloudinary product environment and media ID for Render. Verify
    the new public ID prefix is empty before first use. Run from repository root.
-   Replace the placeholders with the direct endpoint hostname alone, cloud
-   name, saved 32-character media ID and actual local directory.
+   Replace the cloud name placeholder. Reuse the hostname and media ID from above.
 
 ~~~powershell
-mvn -B -f backend/pom.xml clean package -DskipTests
-if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 $target = @{
-    NeonHost = '<direct-host-from-Neon-Connect>'
+    NeonHost = $neonHost
     CloudName = '<cloud-name>'
-    MediaId = '<saved-media-id>'
+    MediaId = $mediaId
     ImageRoot = 'D:\EstateVistaLicensedImages'
 }
 .\backend\scripts\provision-showcase.ps1 @target
 ~~~
+
+If Windows blocks unsigned local scripts, inspect the verified script first and use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` only where permitted by workstation policy. Do not override organization policy.
 
 The script prompts privately for database and Cloudinary credentials. The
 non-web `showcase` process uses a read-only connection for preview, validates
@@ -153,14 +150,14 @@ counts. It writes the planned public IDs under
 `%LOCALAPPDATA%\EstateVista\showcase\<cloud>-<media-id>.txt`. Expect DRY RUN,
 100 projected properties, 90 published, 10 draft and zero uploads. Preview
 does not test provider credentials or decode every file. Stop on a blocker.
-After checking the destination, run in the same PowerShell window.
+Check for three projected accounts and the interaction totals below. On retry, projected interactions can still show targets. Check actual inserts in APPLIED. After checking the destination, run in the same PowerShell window.
 
 ~~~powershell
 .\backend\scripts\provision-showcase.ps1 @target -Apply
 ~~~
 
 This repeats preview. Compare the displayed host against the intended project
-and branch independently, then enter the exact confirmation phrase and the
+and branch independently, then enter the exact phrase `APPLY <direct-host>/estatevista_showcase <cloud-name>/estatevista/showcase-<media-id>` with the displayed values, then the
 three saved passwords at the masked prompts. Allow the process to finish.
 It runs only the fixed image-enabled Full plan. Email and maintenance workers
 are disabled. The ordinary `prod` seeder prohibition stays in force. Keep
@@ -178,13 +175,16 @@ from property_images where storage_provider='CLOUDINARY';
 select (select count(*) from favorites), (select count(*) from inquiries),
        (select count(*) from conversations), (select count(*) from messages),
        (select count(*) from notifications);
+select (select count(*) from users where account_status='ACTIVE') as active_users,
+       (select count(*) from owner_authorizations where revoked_at is null) as owners,
+       (select count(*) from property_visits) as visits,
+       (select count(*) from property_reports) as reports;
 select storage_public_id from property_images order by storage_public_id;
 ~~~
 
 Expect 65 residential and 35 commercial, 90 published and 10 draft,
-270/270/90 for media and 20/15/8/80/30 for interactions. Compare the exported
-ID set to the saved manifest and Cloudinary. Resume Render, verify readiness,
-owner access, sample listings and images. Preserve the inventory privately.
+270/270/90 for media and 20/15/8/80/30 for interactions. Also expect three active accounts, one owner grant, four visits and four reports. Compare the exported
+ID set to the saved manifest and Cloudinary. Proceed to Render only after reconciliation. Preserve the inventory privately.
 
 **Interrupted runs.** Keep traffic suspended and wait for the process and
 transaction to end. Check the database first. A completed run reuses stable
@@ -198,295 +198,228 @@ unreferenced uploads from this attempt in Cloudinary, then retry with identical
 inputs after the prefix is clear. Stop on ambiguous ownership, mixed state or
 checksum mismatch. Never clear the database, overwrite assets or repair history.
 
-### Hosted acceptance and operations
+## 6. Create the Render service manually
 
-Use the checklist at the end of this guide after deployment. Include catalogue,
-search, map attribution/geolocation, Google sign-in/linking, activation and
-recovery, buyer favorites/inquiries/visits, agent management, administrator
-publication/assignment, media, chat/notifications, contact mail, mobile layout,
-secure cookie, WSS, cold start, readiness, and persistence after restart. Use
-only fictional accounts and data; avoid sending mail to third parties.
+Use [Render Dashboard](https://dashboard.render.com/) → **New → Web Service → Git Provider → GitHub**. Authorize the Render GitHub App for only the intended repository, then **Connect**. Use this manual method once. The [Blueprint](../render.yaml) is a reference. Creating a Blueprint as well would start a second service.
 
-For every deployment inspect Render build/runtime logs and `/actuator/health`,
-`/actuator/health/liveness`, `/actuator/health/readiness`. If cold start fails,
-allow the documented wake period then inspect sanitized startup logs. If memory
-is exceeded, capture Render memory evidence and assess paid/non-free alternatives
-before changing JVM settings. If Flyway fails, stop; inspect migration error and
-schema history before any retry. Never manually edit Flyway history.
+| Dashboard field | Value |
+|---|---|
+| Repository / branch | `OmkarAKadam/estatevista` / `main`, verify step 1 SHA again |
+| Name / region | `estatevista-showcase` or available variant / same city as Neon |
+| Language or runtime | Docker, [Java 21 multi-stage Dockerfile](../backend/Dockerfile) |
+| Root Directory | Leave empty |
+| Advanced → Dockerfile Path / Docker Build Context Directory | `backend/Dockerfile` / `.` (repository root includes frontend) |
+| Docker Command, pre-deploy, build and start overrides | Leave empty. The image builds with Maven from backend/pom.xml and runs as UID/GID 10001. No disk. |
+| Instance / replicas | Free, one |
+| Advanced → Health Check Path | `/actuator/health/readiness` |
+| Auto-Deploy | Off. Recheck under Settings → Build & Deploy. |
+| Shutdown | The Blueprint asks for 120 s. Manual creation uses Render's default 30 s unless changed via API. Record the actual setting. No Blueprint-only settings are automatically applied. |
 
-Back up Neon from a trusted workstation using `pg_dump` with a password prompt
-or `PGPASSFILE` protected by Windows ACLs; do not put passwords in the command:
+**Get the exact hostname before serving traffic.** Render begins a build when you click **Deploy Web Service**. If the final URL is not displayed yet, leave the required database and origin settings absent on purpose for that first creation. The unconfigured revision cannot become healthy. Cancel the initial build from Deploys if still pending. Copy the service URL from the [service page](https://render.com/docs/your-first-deploy), for example `https://estatevista-showcase-xxxx.onrender.com`. Call this value **ORIGIN** below. Use the actual HTTPS scheme and hostname, with no path, port, query or trailing slash. Finish step 7 before starting the configured deploy. Keep secrets out of Git, build arguments, Docker commands, browser configuration and logs.
 
-```powershell
+## 7. Configure integrations and start the application
+
+### V3 Stage 3.1 Google configuration
+
+1. At [Google Cloud Console](https://console.cloud.google.com/auth/overview) use a separate project for hosted use. **Google Auth Platform → Branding / Get started**. Enter the app name, monitored support and developer contacts. In **Audience**, choose External for public Google accounts. In **Data Access**, keep only `openid email profile`.
+2. Start with Testing and add owner-controlled testers under **Audience → Test users**. Google normally limits Testing to 100 listed accounts and seven-day grants. [The basic sign-in exception](https://support.google.com/cloud/answer/15549945?hl=en) removes the list and seven-day requirements for these identity scopes. Testing status alone cannot restrict app access. Workspace policies can still block users.
+3. **Clients → Create client → Web application → Authorized redirect URIs → Add URI**. Enter `https://NAME.onrender.com/login/oauth2/code/google` with the assigned host. Save the client ID and secret. No JavaScript origin is needed for this server callback. Put ORIGIN in `GOOGLE_PUBLIC_BASE_URL`. A local client can separately register `http://localhost:8080/login/oauth2/code/google`.
+4. Before public launch, review **Audience → Publish app**, brand disclosure, support, privacy policy, authorized domains and [Google production requirements](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance). Use only domains you can verify. Do not claim the parent onrender.com domain. If Google requires unavailable ownership or verification, keep the integration disabled and record the hosted gate. Additional sensitive scopes can require verification. Publishing does not grant verification.
+
+### V3 Stage 3.2 Transactional email
+
+1. [Brevo](https://app.brevo.com/) → **Settings → Senders, Domains, IPs → Senders**. [Add sender](https://help.brevo.com/hc/en-us/articles/208836149-Create-a-new-sender-From-name-and-From-email) with a mailbox you control. Complete the six-digit email verification if requested. Authenticate a domain you control if required. Verify transactional sending is enabled before turning on Brevo.
+2. **Settings → SMTP & API → API Keys & MCP → [Generate API key](https://help.brevo.com/hc/en-us/articles/209467485-Create-and-manage-your-API-keys)**. Store privately. Use the HTTP API key. Put ORIGIN in `EMAIL_PUBLIC_BASE_URL` and a monitored private inbox in `CONTACT_RECIPIENT_EMAIL`. Public submissions cannot choose the recipient.
+3. [Templates](../backend/src/main/java/com/estatevista/email/EmailTemplates.java) append `/activate.html?action=buyer` for activation, `?action=invite` on that page for agent/admin invitations (both 72 h), and `?action=recovery` for password recovery or Google buyer password establishment (30 min). The one-time code is separate from the link. Confirm the host, delivery event and inbox. HTTP 201 alone means provider acceptance. Check Transactional → Logs, spam and suppression before resend. A timeout, restart or full queue may leave a pending account. Use explicit resend, invitation reissue or a fresh recovery request once resolved.
+
+### Environment variable reference
+
+Open **Environment → Add Environment Variable**. Use values without surrounding quotes. **R** means Render, **P** means set by the Windows provisioner for its child process, **L** means local only. A dash means no usable default. R settings are entered individually unless platform or image supplied. Required integrations must be enabled for full acceptance. Credentials come from the provider steps above.
+
+| Variable | Where and requirement | Value, purpose and source | Secret | Default |
+|---|---|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | R required, P automatic | R `prod`, P `showcase`, local template `dev` | no | Docker prod |
+| `PORT` | R platform | Render assigned listener, e.g. 10000 | no | container 8080 |
+| `SERVER_PORT` | L optional | local Spring port, omit on Render | no | 8080 |
+| `JAVA_OPTS` | R image | retain JVM options from Dockerfile | no | `-XX:MaxRAMPercentage=40.0 -XX:+ExitOnOutOfMemoryError -Dserver.shutdown=graceful` |
+| `DB_URL` | R required, P automatic | step 2 JDBC string for the selected direct endpoint | private host | prod — |
+| `DB_USERNAME` | R required, P automatic | Neon role `estatevista_app` | private | prod — |
+| `DB_PASSWORD` | R required, P prompt | generated Neon role password | yes | — |
+| `DB_POOL_SIZE` | R optional, P automatic | maximum JDBC connections, keep `5` | no | prod 5, P 3, shared 10 |
+| `APP_CORS_ALLOWED_ORIGINS` | R required | ORIGIN, exact credentialed API origin | no | prod — |
+| `APP_WEBSOCKET_ALLOWED_ORIGINS` | R required | same HTTPS ORIGIN for /ws handshake | no | prod — |
+| `SESSION_COOKIE_SECURE` | R profile | keep `true` for HTTPS | no | prod fixed true, local false |
+| `FORWARD_HEADERS_STRATEGY` | R profile | keep `native` behind Render | no | prod fixed native, local none |
+| `CLOUDINARY_ENABLED` | R required, P automatic | `true` for signed media operations | no | shared false, Blueprint/P true |
+| `CLOUDINARY_CLOUD_NAME` | R required, P argument | step 3 product environment name | no | — |
+| `CLOUDINARY_API_KEY` | R required, P prompt | API Keys identifier | protect | — |
+| `CLOUDINARY_API_SECRET` | R required, P prompt | matching signing secret | yes | — |
+| `CLOUDINARY_FOLDER` | R required, P automatic | exact step 3 prefix `estatevista/showcase-<media-id>` | no | shared estatevista/properties, unsuitable here |
+| `CLOUDINARY_TIMEOUT_SECONDS` | R optional | upload/delete timeout, 1–60 | no | 10 |
+| `GOOGLE_AUTH_ENABLED` | R optional | `true` after client setup | no | false |
+| `GOOGLE_CLIENT_ID` | R if enabled | Web client `<id>.apps.googleusercontent.com` | no | — |
+| `GOOGLE_CLIENT_SECRET` | R if enabled | matching Web client secret | yes | — |
+| `GOOGLE_PUBLIC_BASE_URL` | R set explicitly | ORIGIN for Google redirects | no | blank, validated origin fallback |
+| `BREVO_ENABLED` | R optional | `true` after sender approval | no | false |
+| `BREVO_API_KEY` | R if enabled | transactional key from Brevo | yes | — |
+| `BREVO_SENDER_NAME` | R if enabled | verified sender display name | no | EstateVista |
+| `BREVO_SENDER_EMAIL` | R if enabled | verified `sender@example.org` | private | — |
+| `CONTACT_RECIPIENT_EMAIL` | R if enabled | fixed `inbox@example.org` | private | — |
+| `EMAIL_PUBLIC_BASE_URL` | R set explicitly | ORIGIN for all email actions | no | http://localhost:8080, replace |
+
+### Temporary variables outside Render
+
+| Variable | Source, example and use | Secret | Requirement and default |
+|---|---|---|---|
+| `SPRING_CONFIG_LOCATION` | P packaged settings `classpath:/` | no | script fixed |
+| `SHOWCASE_HOST` | P `NeonHost`, direct endpoint | private | required, no default |
+| `SHOWCASE_CONFIRM_HOST` | P confirmed host | private | apply only, absent in preview |
+| `SHOWCASE_MANIFEST` | P path in step 5 | private | derived from cloud name and media ID |
+| `SEED_IMAGE_DIR` | P `ImageRoot`, step 3 directory | local | required, no default |
+| `SEED_ADMIN_PASSWORD`, `SEED_AGENT_PASSWORD`, `SEED_BUYER_PASSWORD` | P masked prompts for respective role, 24–64 non-space printable ASCII | yes | required on apply, no default |
+| `TEST_DB_URL` | L disposable test JDBC URL | private | tests only, jdbc:postgresql://localhost:5432/estatevista_test |
+| `TEST_DB_USERNAME` | L test role | private | tests only, estatevista |
+| `TEST_DB_PASSWORD` | L disposable password | yes | tests only, blank for local trust |
+
+The script inherits only Windows `SystemRoot`, `TEMP`, `TMP`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA` and `PATH` for system files, temporary storage, the user profile, manifest root and executable lookup. Leave the OS values intact. These are local machine paths, not credential fields. Optional application tuning appears in the appendix.
+
+### Launch
+
+Before saving, verify that both origins and both public base URLs equal the copied service URL. Leave `frontend/assets/js/core/config.js` on its hosted same-origin defaults. Do not add a Vercel URL, wildcard or split frontend configuration.
+
+Use **Save only** to stage settings together, then **Manual Deploy → Deploy a specific commit** and select the verified main SHA. If saving already started the correct build, follow that one. Watch **Deploys** for the commit, Maven build, frontend copy, package and runtime transition. Check **Logs** for prod, Flyway validation, Tomcat on the assigned port and application startup. Require Live and HTTP 200 readiness. Record SHA, origin and time privately. Confirm Auto-Deploy remains Off. If using an already configured suspended service with unchanged revision, select **Resume** from the same service list, then recheck SHA, settings and readiness. Do not run the seeder at container startup.
+
+## 8. Hosted acceptance checklist
+
+All items are pending owner execution. Record date, SHA, pass/fail, duration and sanitized evidence privately. Use only fictional data, accounts you control, licensed images and separate browser profiles. Complete step 5 counts **before** adding records. In PowerShell replace NAME with the assigned subdomain.
+
+~~~powershell
+$site = 'https://NAME.onrender.com'
+curl.exe -sS -o NUL -w "%{http_code} %{redirect_url}" ($site.Replace('https:', 'http:') + '/')
+foreach ($path in '/actuator/health','/actuator/health/readiness','/actuator/health/liveness','/api/v1/health') {
+    curl.exe -fsS -w " %{http_code}" "$site$path"
+}
+foreach ($path in '/api/v1/dashboard/admin','/api/v1/auth/me','/actuator/env','/actuator/metrics') {
+    curl.exe -sS -o NUL -w "%{http_code}" "$site$path"
+}
+curl.exe -sS -o NUL -w "%{http_code}" -X POST -H "Origin: $site" "$site/api/v1/auth/logout"
+~~~
+
+- [ ] HTTP redirects to HTTPS. Validate certificate in the browser. Retry once after a cold start. Health returns 200 with UP for each Actuator check and no component data. Anonymous dashboard and current-user requests return 401, private Actuator paths are inaccessible and tokenless logout returns 403. Investigate redirects to login HTML or public data on protected APIs.
+- [ ] Check Render Logs for V28 validation. Confirm step 5 SQL counts. Visit `/`, `/index.html`, `/properties.html` and `/property-details.html?id=<published-UUID>` via a listing card. Check gallery, related properties, filters, sorting, search, clearing filters, published-only pagination and draft invisibility. Open `/missing-demo-page.html` for branded HTTP 404.
+- [ ] On catalogue and detail maps, verify HTTPS Liberty style, tiles, glyphs and sprites from `https://tiles.openfreemap.org`, visible attribution and same-origin worker. Grant then deny location, verify manual search remains usable. Block the tile host temporarily in DevTools, reload, verify non-map content and undo blocking.
+- [ ] In separate private profiles open `/login.html`. Use the three saved accounts from step 5. Check `/dashboard/admin/index.html` and owner-only controls without granting new privileges, `/dashboard/agent/index.html` and `/dashboard/buyer/index.html`. Verify a buyer gets 403 at `/api/v1/dashboard/admin`. The HTML shell alone proves no authorization.
+- [ ] At `/register.html` use a new controlled mailbox. Complete buyer activation with the separate code, sign in, then use `/account-email.html` for recovery. Verify the new password works and the old session loses access. Use a separate eligible Google identity to sign in from login. Check return to the correct origin, buyer identity and logout. In `/dashboard/profile.html` verify explicit Google linking with current password for an eligible unlinked buyer and matching Google email. Confirm role and account identity remain correct.
+- [ ] At `/dashboard/admin/users.html` invite a test agent at an owner mailbox. Confirm delivery and activation. From `/dashboard/admin/property-create.html` create a clearly labeled temporary draft with complete details. Use `/dashboard/admin/property-assignments.html` to assign the test agent. Check visibility in `/dashboard/agent/properties.html` and permitted edits. From the image manager upload a small licensed WebP and JPEG, mark one primary, verify HTTPS Cloudinary delivery and the correct prefix. Publish through authorized controls, verify public details and that an unrelated agent cannot edit it.
+- [ ] As buyer save the temporary listing, reload `/favorites.html`, submit an inquiry and request a visit. Verify buyer and agent inboxes and visit pages under `/dashboard/buyer/` and `/dashboard/agent/` (`inquiries.html` and `visits.html`). Respond as agent and verify the buyer sees the transition.
+- [ ] In both `conversations.html` workspaces exchange messages. Verify `wss://NAME.onrender.com/ws` upgrades with 101, authenticated STOMP CONNECT with session CSRF, live updates, unread counts, `/dashboard/notifications.html` and persistent history. Toggle offline then online. Confirm recovery, no duplicated message and no protected updates after logout. Avoid capturing frames containing credentials.
+- [ ] Send one fictional message at `/contact.html`. Check the POST to `/api/v1/contact` and receipt at the fixed Brevo recipient. Verify the sender and reply address handling privately.
+- [ ] In browser DevTools → Application/Storage → Cookies check host-only EV_SESSION, path /, Secure, HttpOnly and SameSite=Lax. Verify session rotation on login. Network should show CSRF bootstrap at `/api/v1/auth/csrf` and `X-CSRF-TOKEN` on protected mutations. Do not copy the values. Confirm CSP, HSTS on HTTPS, nosniff, frame denial, no-referrer, geolocation self and private no-store responses. Complete the security gates below.
+- [ ] Check navigation, dialogs, forms and images at desktop and 390 px mobile widths, keyboard and an available phone. Run Chrome Lighthouse in a clean profile on warm public home, catalogue and detail pages on mobile and desktop. Record medians of three runs, LCP, CLS, TBT and scores separately from first wake. Carry forward F9.3-06 and F9.3-07. Stage 9’s 41-route evidence remains the local baseline.
+- [ ] Inspect Render **Metrics → Memory/CPU** at startup, after search, chat and a WebP upload. Check for OOM/restart events. Close clients and probes, wait for confirmed Render sleep and Neon idle suspension. Time the next page, readiness, database-backed query and WSS reconnect. Check Neon monitoring for wake. If polling prevented sleep, record that outcome. Use the controlled restart in step 9, then verify listings, images, accounts, favorites and messages survive.
+- [ ] Remove the test favorite, cancel the visit where supported, remove only test uploads via the app, check cleanup and archive the test listing. Disable test accounts where supported. Keep audit records and history. Never bulk-delete by prefix, clear shared data or share raw logs, HAR files, codes or cookies.
+
+## 9. Operations and recovery
+
+### Maintenance, updates and rollback
+
+1. For first deployment use steps 1–8. For a change, record the live SHA, settings, timestamps and migration version. Verify the proposed SHA in GitHub main, review migrations, take a backup and confirm restore before changing state. Keep automatic deployments off.
+2. **Single serving JVM is a release gate.** [Render’s deploy sequence](https://render.com/docs/deploys) starts a replacement while the previous process runs and can wait 60 seconds after routing changes before SIGTERM. Sockets and jobs can continue. One replica alone cannot prove isolation. Schedule downtime, stop submissions, close sockets and verify old-process shutdown and no app sessions using Logs, Deploys and the SQL below. For this controlled demonstration let the old service spin down with clients closed, check shutdown evidence and keep ingress quiet through the switch. If an old process can still serve protected requests or wakes mid-change, block protected use and withhold promotion until an effective traffic gate and non-overlap have been demonstrated. Do not infer this from idle time alone. A suspended service may need Resume before actions become available. Resume can start the old code, so check again.
+3. **Deploys → Manual Deploy → Deploy a specific commit** from main. Match full SHA. A restart reuses the deployed environment. Redeploy to pick up pending settings. For a same-code restart use **Manual Deploy → Restart service** under the same controls. Follow Deploys for build and service Logs for shutdown, Flyway, readiness, startup and socket closure times. A failed deploy may leave the old revision live. Recheck the active SHA and run step 8 probes, authentication, catalogue, media, messages and persistence before reopening use.
+4. For a compatible rollback, **Deploys → prior successful deploy → Rollback → Rollback to this deploy**. [Free retains the two most recent previous deploys](https://render.com/docs/free). Review [rollback behavior](https://render.com/docs/rollbacks), environment groups and credentials before confirming. For an older or unavailable artifact use **Manual Deploy → Deploy a specific commit** with the known-good main SHA and rebuild. These actions do not revert Git, database migrations or media changes. If the old JAR cannot validate the newer Flyway history or safely read newer data, keep traffic closed and use an approved forward correction or separately restored compatible environment. Never edit released migrations, delete history, run clean or force repair.
+
+~~~sql
+select application_name, state, count(*) from pg_stat_activity
+where datname=current_database() and usename='estatevista_app' and pid<>pg_backend_pid()
+group by application_name,state;
+~~~
+
+### Backup and restore rehearsal
+
+Use [PostgreSQL 18 pg_dump](https://www.postgresql.org/docs/18/app-pgdump.html) and [pg_restore](https://www.postgresql.org/docs/18/app-pgrestore.html) on the trusted Windows machine. Keep dumps encrypted on owner-only storage outside Git. They contain hashes, sessions and private data. In a new PowerShell session replace the backup directory with a protected existing directory. Use the direct endpoint from step 2. Prompt for passwords, never include them in a URL. Allow for Neon transfer usage.
+
+~~~powershell
+$bin = 'C:\Program Files\PostgreSQL\18\bin'
+$backupDir = 'D:\EstateVistaPrivateBackups'
+if (!(Test-Path -LiteralPath $backupDir -PathType Container)) { throw 'Choose a private existing folder' }
+$direct = Read-Host 'Verified direct Neon hostname'
+if ($direct -cnotmatch '^ep-[a-z0-9-]+(\.[a-z0-9-]+)+\.neon\.tech$' -or $direct -match '-pooler\.') { throw 'Check endpoint' }
+$dump = Join-Path $backupDir ("estatevista-{0}.dump" -f (Get-Date -Format yyyyMMdd-HHmmss))
 $env:PGSSLMODE = 'verify-full'
-$env:PGSSLROOTCERT = 'system' # PostgreSQL 18 client with trusted system roots
-pg_dump --format=custom --no-owner --no-acl --host=DIRECT_NEON_HOST --username=estatevista_app --dbname=estatevista_showcase --file=estatevista-YYYYMMDD.dump
-pg_restore --list .\estatevista-YYYYMMDD.dump
-```
+$env:PGSSLROOTCERT = 'system'
+$sourceArgs = @('-h',$direct,'-p','5432','-U','estatevista_app','-W','-d','estatevista_showcase')
+& "$bin\psql.exe" @sourceArgs -X -c '\conninfo'
+if ($LASTEXITCODE) { throw 'Check source TLS and role' }
+if ((Read-Host 'Repeat verified hostname to back up') -cne $direct) { throw 'Mismatch' }
+& "$bin\pg_dump.exe" @sourceArgs --format=custom --no-owner --no-acl --file=$dump
+if ($LASTEXITCODE) { throw 'Incomplete backup' }
+& "$bin\pg_restore.exe" --list $dump | Measure-Object
+if ($LASTEXITCODE) { throw 'Invalid archive' }
+Get-FileHash -Algorithm SHA256 $dump
+~~~
 
-Restore only to a separate disposable database first (`createdb`, then
-`pg_restore --no-owner --no-acl --dbname=estatevista_restore ...`). Verify
-application compatibility before considering recovery. Render rollback only
-restores an application image; it does not reverse Flyway migrations. Review
-migration compatibility before rollback. Rotate provider secrets in their
-dashboards and redeploy. Free allocations, availability, backups and quotas
-must be checked in each dashboard; no hosted backup/restore or rollback has
-been executed as part of repository preparation.
+Check the reported host, role, database and TLS before confirming. Verify the saved hash with `Get-FileHash -Algorithm SHA256 $dump` again before restore. If [system trust](https://www.postgresql.org/docs/18/libpq-connect.html) is unavailable on this client, use a trusted current CA bundle file as PGSSLROOTCERT. Keep verify-full. Save digest, time, revision, schema, private media inventory and row counts. The dump holds references only. Retain authorized media separately.
 
-> **Status: Stage 10 local preparation.**
-> EstateVista has not been publicly deployed from this repository yet. This
-> document describes the approved single-origin deployment topology, the
-> configuration prepared in the repository, and the checks that must pass before
-> a controlled manual promotion. It is not evidence that a deployment exists.
+For a rehearsal continue in the same window as a normal Windows user on an isolated workstation. Use a fresh SCRAM-protected cluster in the private backup directory. Choose a unique local password at initdb and use it for the local prompts only. Never start the web application or cleanup jobs against recovered data with live credentials.
 
----
+~~~powershell
+$run = [guid]::NewGuid().ToString('N').Substring(0,12)
+$restore = "estatevista_test_restore_$run"
+$cluster = Join-Path $backupDir "restore-$run"
+if (Test-Path -LiteralPath $cluster) { throw 'Target exists' }
+if (Get-NetTCPConnection -LocalPort 55439 -State Listen -ErrorAction SilentlyContinue) { throw 'Port in use' }
+Remove-Item Env:PGSSLROOTCERT,Env:PGSSLMODE -ErrorAction SilentlyContinue
+& "$bin\initdb.exe" -D $cluster -U postgres -W --auth=scram-sha-256 -E UTF8 --no-locale
+if ($LASTEXITCODE) { throw 'Cluster initialization failed' }
+& "$bin\pg_ctl.exe" -D $cluster -l "$cluster\restore.log" -o '-h 127.0.0.1 -p 55439' -w start
+if ($LASTEXITCODE) { throw 'Local server failed to start' }
+try {
+    $localArgs = @('-h','127.0.0.1','-p','55439','-U','postgres','-W')
+    $identity = & "$bin\psql.exe" @localArgs -d postgres -XAt -c 'show data_directory'
+    if ($LASTEXITCODE -or ($identity -replace '\\','/') -ne ($cluster -replace '\\','/')) { throw 'Wrong local cluster' }
+    & "$bin\createdb.exe" @localArgs --template=template0 $restore
+    if ($LASTEXITCODE) { throw 'Create failed' }
+    & "$bin\pg_restore.exe" @localArgs -d $restore --no-owner --no-acl --exit-on-error --single-transaction $dump
+    if ($LASTEXITCODE) { throw 'Restore failed' }
+    & "$bin\psql.exe" @localArgs -d $restore -X -v ON_ERROR_STOP=1 -c 'select version,checksum,success from flyway_schema_history order by installed_rank' -c 'select (select count(*) from users),(select count(*) from properties),(select count(*) from property_images)'
+    if ($LASTEXITCODE) { throw 'Inspection failed' }
+} finally {
+    & "$bin\pg_ctl.exe" -D $cluster -m fast -w stop
+    if ($LASTEXITCODE) { throw 'Confirm shutdown of this restore cluster' }
+}
+~~~
 
-## V3 Stage 3.1 Google configuration
+Compare versions, checksums and counts with the source at backup time and verify representative relationships. A stopped cluster retains data. Securely retire only the verified unique restore directory under the owner’s retention rules. Never adopt another cluster. For a real incident preserve the failed target, restore separately, reconcile newer writes and Cloudinary references, invalidate restored sessions/tokens through approved controls and require explicit recovery approval before switching endpoints.
 
-Google sign-in is optional. The runtime reads the following environment variables.
+### Failure and rotation runbook
 
-| Variable | Value |
+| Symptom | Owner action and expected recovery |
 |---|---|
-| `GOOGLE_AUTH_ENABLED` | Defaults to `false`. Set `true` when Google sign-in is configured. |
-| `GOOGLE_CLIENT_ID` | Required when enabled. Use the Google OAuth web-application client ID. |
-| `GOOGLE_CLIENT_SECRET` | Required when enabled. Supply it through the process environment or deployment secret settings. |
-| `GOOGLE_PUBLIC_BASE_URL` | Set the exact public origin for the packaged application, without a trailing slash, path, credentials, query or fragment. HTTPS is required outside loopback. When blank, the request origin must match an explicit `APP_CORS_ALLOWED_ORIGINS` entry and pass the same scheme and origin validation. |
+| Build failed or empty pages | Inspect the first error in Deploys. Confirm branch and SHA, repository root, Docker context, backend POM, Java 21 and frontend copy. The [image](../backend/Dockerfile) runs Maven with `-f backend/pom.xml -Dmaven.test.skip=true package`. Check static assets under BOOT-INF/classes/static. Do not add a second frontend. |
+| Cold start, 502 or readiness down | Wait for wake and review Render Logs. Verify `0.0.0.0` and platform PORT. Compare liveness (ping) with readiness (DB). Check Neon Monitoring for suspend, exhausted CU or transfer, endpoints, exact direct host, role password and current CA trust. Restore connectivity and verify readiness. Never downgrade TLS. |
+| Flyway or Hibernate startup error | Halt promotion, compare schema version and checksums with the matching Git revision and backup. Check database owner and public schema privileges. For a partial migration preserve evidence, use an approved forward migration or restore into isolation. Never edit a released migration. |
+| Memory spike, exit 137 or WebP failure | Check Metrics and restart logs against deploy/upload time. The JVM heap target of 40% leaves other memory for native codecs, metadata, JIT and threads. Batch A measured 455.5 MiB peak on Windows with a JVM sizing hint. Linux memory remains open. Retry with one small owned WebP, inspect upload response, stored URL and rendered image. Check Linux native loading errors and writable ephemeral /tmp. Pause affected uploads if reproducible. Do not raise the heap blindly. |
+| Google `redirect_uri_mismatch` | Compare [exact callback](https://developers.google.com/identity/protocols/oauth2/web-server) including scheme, hostname, suffix and absence of trailing slash against the selected Web client and public base. Check enabled flag, consent status and account policy. A disabled provider prevents Google-only login. |
+| Brevo failure | Verify transactional approval, HTTP key, sender, recipient, URL, account quota and delivery events. Do not log codes or automatically retry ambiguous sends. |
+| Cloudinary failure | Check product environment, matched key pair, case-sensitive folder, usage, size and format. A collision with an existing public ID must stop the run. Reconcile per step 5. Check deletion outbox retries for ordinary app removals. |
+| Socket or map failure | Confirm HTTPS origin, WSS /ws, cookie, CONNECT CSRF, CSP and heartbeat in browser tools. Renew expired sessions and reconnect after wake. Check map requests against `https://tiles.openfreemap.org/styles/liberty`. Keep fallback list access, attribution and location permission controls. Do not loosen origin or CSP rules. |
+| Traffic or cost spike | Check Render Billing and Metrics, Neon Usage, Cloudinary Dashboard and Brevo credits before demos and after imports. Review daily during active use. Stop sharing, close tabs and suspend activity near limits. Do not run keep-alive bots. Preserve 429 Retry-After cooldowns, including the client’s 60-second fallback. |
 
-In Google Cloud Console, configure the Google Auth Platform branding and audience, add authorized test users if the app is in testing, and create an OAuth **Web application** client. Under **Authorized redirect URIs**, enter the full callback for each environment. The client requests `openid email profile`. [Google's web application OAuth guide](https://developers.google.com/identity/protocols/oauth2/web-server)
+**Rotate credentials** during a controlled outage. Inventory consumers and take a backup. Generate a replacement in the respective provider console. If supported, keep the old key only until the replacement passes a test. For a Neon password reset expect immediate disconnection on reconnect. Update Render Environment and the password manager, redeploy under the maintenance controls, recheck affected functions, revoke the old key, check logs and delete stale copies. Keep the same Cloudinary environment and folder. Rotating a database password does not rotate application accounts. Never use a seed retry to reset accounts. Rehearse [owner access recovery](SECURITY_ARCHITECTURE.md#stage-84-privileged-account-controls) only in an isolated trusted terminal. `owner-operator bootstrap` creates a pending initial owner, `reissue` replaces a pending token and `recover` grants an existing eligible active administrator a new owner capability under the documented conditions. Keep one-time output private.
 
-| Environment | Base URL and authorized callback |
-|---|---|
-| Local packaged app | Set `GOOGLE_PUBLIC_BASE_URL=http://localhost:8080` and register `http://localhost:8080/login/oauth2/code/google`. Use `localhost` when opening the app. |
-| Render blueprint hostname | If Render assigns `https://estatevista-api.onrender.com`, set that origin and register `https://estatevista-api.onrender.com/login/oauth2/code/google`. Use the actual assigned HTTPS hostname if it differs. The repository records no deployed production hostname. |
+## Production security review
 
-Set both the CORS and WebSocket origins to the application's public origin for the single-origin deployment. Use an explicit base URL behind a proxy and keep the production cookie Secure, HttpOnly and SameSite=Lax. A disabled instance starts without Google credentials. Startup fails with a sanitized configuration error when Google is enabled with invalid settings. Setting `GOOGLE_AUTH_ENABLED=false` takes effect after restart. Google-only buyers then need Google sign-in restored before they can authenticate.
+**Local evidence.** Batch A verified production configuration loading, V1–V28, restricted probe responses, cookie attributes and isolated provisioning. Stage 9 remains the local route and role baseline. No hosted proxy, auth, TLS or media result is implied.
 
-## V3 Stage 3.2 transactional email
+**Reviewed configuration.** [Production](../backend/src/main/resources/application-prod.yml) forces native forwarding and secure cookies. Render terminates TLS. The operator must enforce HTTPS in every public origin because the generic allowlist also supports local HTTP. Do not expose a second direct listener or trust arbitrary forwarding headers. [Shared configuration](../backend/src/main/resources/application.yml) uses HttpOnly, Lax, root path, 30-minute sessions, health-only exposure and suppressed stack, message and binding details. [SecurityConfig](../backend/src/main/java/com/estatevista/config/SecurityConfig.java) uses exact credentialed CORS, API origin checks, session CSRF with a registration-only exemption, role gates and service authorization. Static dashboard HTML contains no authorization decision. Scripts, styles and workers stay local. Cloudinary is an image source, and only the explicit map provider extends remote map connections. WSS and login require browser verification. SQL/bind logging is suppressed and message/exception redactors reduce leakage. Provider logs and console output still require restricted access. Do not export requests, signed URLs, credentials or personal data.
 
-EstateVista sends transactional mail through Brevo's HTTP API. Configure a verified sender and an API key permitted to send transactional mail. Set the following values in the local process environment or the deployed service settings. [Brevo send API](https://developers.brevo.com/reference/send-transac-email)
+**Provisioning boundary.** The [launcher](../backend/scripts/provision-showcase.ps1) uses a separate child environment, with secret values transiently available in process memory. The [guard](../backend/src/main/java/com/estatevista/seeding/ShowcaseProvisioning.java) reserves this catalogue and checks the fixed plan, target, provider flags, inventory and initial or retry state. No public endpoint invokes the seeder. The script mandates preview. The JAR cannot prove a prior preview if invoked independently. Use only the script. The endpoint and database role identify the selected destination. The operator must independently verify ownership of the Neon project and Cloudinary account. The [seed service](../backend/src/main/java/com/estatevista/seeding/DataSeedService.java) uses a transaction, advisory write lock, stable IDs and ownership checks. These do not exclude unrelated application writers or certify every unrelated table. An independently confirmed fresh database and exclusive access are required. The [media adapter](../backend/src/main/java/com/estatevista/property/image/CloudinaryImageStorage.java) disables overwrite and rejects reported collisions. A local manifest lists planned IDs only.
 
-| Variable | Value |
-|---|---|
-| `BREVO_ENABLED` | Defaults to `false`. Set `true` to enable email. |
-| `BREVO_API_KEY` | Secret API key. Use the provider's transactional-send permission. |
-| `BREVO_SENDER_NAME` and `BREVO_SENDER_EMAIL` | Display name and verified sender mailbox. |
-| `CONTACT_RECIPIENT_EMAIL` | Fixed recipient for public Contact messages. |
-| `EMAIL_PUBLIC_BASE_URL` | Exact application origin without a path or trailing slash. The local default is `http://localhost:8080`. Use the actual deployed HTTPS origin in production. |
+**Dependency review, 20 December 2026.** An [OSV](https://osv.dev/) exact-version batch query returned zero matches for 115 Maven components in the Batch A JAR and three vendored npm packages. This does not cover future disclosures, every embedded native dependency or a future Docker base image. Recheck the final artifact at release. No upgrade was indicated by this result.
 
-Buyer activation, invitations and password recovery use the packaged `/activate.html` page. The email carries a one-time code separately from the clickable URL so rewriting or logging the link does not include the code. Privileged accounts remain inactive until the recipient chooses a password. The owner can reissue an invitation after a delivery failure. An authorized operator can still recover the platform owner's capability through the existing trusted-console workflow.
+### Hosted production security acceptance
 
-Brevo's HTTP 201 and a provider message identifier establish API acceptance. Confirm inbox receipt or check provider delivery events for delivery evidence. A provider outage, timeout, process restart or full local queue can leave a committed account pending. Use the activation resend or invitation reissue flow. Automatic retries are omitted because ambiguous requests may already have been accepted.
-
-## 1. Approved architecture
-
-The owner approved the following Stage 9.3 infrastructure direction for the
-portfolio and internship demonstration:
-
-| Component | Direction |
-|---|---|
-| Budget | Zero recurring hosting cost |
-| Purpose | Portfolio and internship demonstration |
-| Frontend | Served by Spring Boot |
-| Backend | Render Free Web Service |
-| Database | Neon Free PostgreSQL |
-| Media | Cloudinary Free |
-| Domain | Render-provided HTTPS subdomain |
-| Architecture | Single-origin frontend, REST and WebSocket |
-| Runtime | Java 21 on Linux |
-| Packaging | Docker |
-| CI/CD | GitHub Actions |
-| Deployment | Controlled manual promotion |
-| Account activation | Secure operator-based workflow |
-| Data | Synthetic demonstration data |
-
-This approval authorizes feasibility assessment and reversible local
-preparation. It does not authorize paid services, external account creation,
-public deployment or security compromises.
-
----
-
-## 2. Same-origin routing
-
-The approved topology serves the static frontend, the REST API and the WebSocket
-endpoint from a single origin:
-
-- Frontend pages and static assets: packaged into the Spring Boot executable
-  JAR under `BOOT-INF/classes/static` (Maven resources plugin execution
-  `package-frontend-static-resources`).
-- REST: same origin, relative path `/api/v1` (or an absolute same-origin URL
-  ending in `/api/v1`).
-- WebSocket: same origin, path `/ws` (derived as `wss://<host>/ws`).
-
-Frontend runtime configuration (`frontend/assets/js/core/config.js`) resolves:
-
-- Local development (page hostname is `localhost` / `127.0.0.1`) to the API on
-  port 8080.
-- Hosted same-origin deployments to the page origin when
-  `window.ESTATEVISTA_CONFIG.apiBaseUrl` is blank, or to an explicit absolute
-  API origin otherwise.
-
-The packaged site can use the default shared-origin paths. If explicit runtime values are required, load a same-origin script permitted by CSP before the modules and set `window.ESTATEVISTA_CONFIG`. Use HTTPS for an explicit hosted `apiBaseUrl` ending in `/api/v1` and WSS for the hosted `webSocketUrl` ending in `/ws`. Keep credentials, queries and fragments out of these public values.
-
-Security boundary:
-
-- Public GET page routes (`/`, `/index.html`, root-level pages and packaged role workspace documents)
-  and static asset prefixes (`/assets/**`, `/css/**`, `/js/**`, `/images/**`,
-  `/vendor/**`) are permitted without a session for the hosted same-origin
-  frontend.
-- Every protected REST route, the WebSocket handshake path and non-exposed
-  Actuator path remains behind the deny-by-default security policy.
-- Static permit patterns never match `/api/**`, `/actuator/**`, `/ws` or `/error`.
-
----
-
-## 3. Runtime configuration
-
-Use the environment variable reference above. The [template](../backend/.env.example)
-includes shared tuning defaults. Set the two origins identically. The container
-uses native proxy headers and Secure, HttpOnly, SameSite=Lax cookies. Keep
-traffic behind Render TLS and verify proxy handling at hosted acceptance.
-Hikari defaults to five connections, zero minimum idle, no keepalive, a 30 s
-acquisition timeout and 5 s validation timeout. Database probes and scheduled
-jobs can wake Neon even when user traffic is low.
-
-Production profile (`backend/src/main/resources/application-prod.yml`) has no
-fallbacks for the database or origin values; startup fails rather than silently
-allowing development origins.
-
----
-
-## 4. Docker and Render configuration
-
-- `backend/Dockerfile`: multi-stage build (Maven 3.9 / Eclipse Temurin 21 →
-  Eclipse Temurin 21 JRE), copies the frontend sources into the build context,
-  packages the JAR, exposes port 8080, sets `SPRING_PROFILES_ACTIVE=prod`,
-  heap ceiling (`-XX:MaxRAMPercentage=40.0`), graceful shutdown and binds to
-  `${PORT:-8080}`. Java runs as UID/GID 10001 with an ephemeral writable
-  /tmp. The heap target leaves room for class metadata, native codecs, stacks
-  and JIT. The 512 MiB limit still needs Linux verification, especially with
-  concurrent or high-resolution uploads. Use modest demonstration images.
-- `render.yaml`: Render Blueprint declaring only the free web service
-  (`runtime: docker`, `plan: free`, `dockerfilePath: backend/Dockerfile`,
-  `healthCheckPath: /actuator/health/readiness`, `autoDeployTrigger: off`,
-  `maxShutdownDelaySeconds: 120`) with environment variables (no secret values).
-  No `databases:` block is declared: the approved database is external
-  Neon Free PostgreSQL 18, supplied via `DB_URL` / `DB_USERNAME` / `DB_PASSWORD`.
-
----
-
-## 5. Database
-
-- Target engine: PostgreSQL 18 (Neon Free).
-- Require encrypted connections and appropriate hostname verification
-  with the JDBC client configured for TLS and server identity verification using the approved connection parameters.
-- Use direct connections with the small production pool described above.
-- Preserve Spring Session JDBC and Flyway behavior.
-
----
-
-## 6. Media
-
-- Cloudinary Free: signed server-side uploads, native WebP processing,
-  transformations, delivery, deletion and cleanup, outbox retries and provider
-  failure handling.
-
----
-
-## 7. Deployment, maintenance, rollback and owner operations
-
-- Deployment: controlled manual promotion; automatic production promotion is
-  disabled (`autoDeployTrigger: off`).
-- Single serving instance: Render Free supports a single instance; the approved
-  procedure keeps one serving JVM and does not configure additional replicas.
-- Measure free-tier cold start as part of hosted verification.
-- Rehearse the packaged `owner-operator bootstrap|recover|reissue` commands from a trusted interactive execution environment with approved database access. Use the [owner controls](SECURITY_ARCHITECTURE.md#stage-84-privileged-account-controls) and record the authorized recovery procedure.
-- Graceful shutdown: Render sends SIGTERM and waits (`maxShutdownDelaySeconds`);
-  Spring Boot performs graceful shutdown.
-
----
-
-## 8. Rate-limit and security runtime behaviour (unchanged)
-
-- Public reads: bounded timeouts, single controlled retry, 429 never
-  automatically retried, `Retry-After` honoured as absolute cooldown expiry,
-  60-second fallback when inaccessible.
-- Backend exposes `X-CSRF-TOKEN` and `Retry-After` to the approved exact origin.
-
----
-
-## 9. Custom 404 behavior
-
-`404.html` uses root-relative paths for local resources and links; verified with
-a local server emulating custom-404 behaviour. Production verification on the
-new topology is pending.
-
----
-
-## 10. Post-deployment verification checklist (hosted, pending)
-
-### Pages and navigation
-- [ ] Homepage loads at `/` and `/index.html`.
-- [ ] Primary navigation works from every page.
-- [ ] Property listing and detail flows work.
-- [ ] 404 page served for unmatched routes with 404 status.
-
-### Listing and detail behaviour
-- [ ] Filters, sorting, gallery, related listings work.
-
-### Contact form
-- [ ] Client-side validation only; no network request.
-
-### Visual and runtime checks
-- [ ] Pages checked at mobile/tablet/desktop widths; no horizontal overflow.
-- [ ] Locally vendored Bootstrap and fonts load under CSP.
-
-### Platform checks
-- [ ] HTTPS active; site does not redirect to insecure URL.
-- [ ] Cache headers appropriate for static content.
-- [ ] Final deployment URL added to `README.md`.
-
-### Security checks (P-12 hosted gates)
-- [ ] Host-only Secure HttpOnly session cookies; SameSite policy.
-- [ ] Session-bound CSRF; exact-origin WebSocket authorization.
-- [ ] Trusted forwarded-header handling.
-- [ ] Rate limiting and Retry-After behavior.
-- [ ] Audit integrity and sensitive-data redaction.
-- [ ] Restricted health and management endpoints.
-
----
-
-## 11. Rollback
-
-1. Confirm the rollback artifact is compatible with the applied schema. Stop the current JVM from serving protected traffic before bringing the previous artifact online. Recheck health, session boundaries, REST and WebSocket routing.
-2. Database: Flyway migrations are forward-only; downgrade is not provided.
-3. Media: deletion outbox handles provider-side cleanup.
-
----
-
-## 12. Free-tier constraints
-
-Verify current provider limits and platform capabilities before approval. Rehearse cold start, memory use, database pool limits, media usage and the operator workflow on an equivalent environment. Keep PostgreSQL and uploaded media on external providers because the application container is disposable.
-
-## 13. Owner actions required before any public deployment
-
-1. Create/confirm Render account and free resources (web service, Neon free
-   Postgres). No external provisioning is performed by this repository.
-2. Supply owner-provided values for `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`,
-   `APP_CORS_ALLOWED_ORIGINS`, `APP_WEBSOCKET_ALLOWED_ORIGINS`,
-   `CLOUDINARY_*` as Render environment variables.
-3. Confirm the single origin host (`https://<subdomain>`).
-4. Approve controlled manual promotion procedure.
-
----
-
-## 14. Out of scope
-
-- Paid services, external account creation, public deployment, automatic
-  production promotion, frontend redesign, optional feature development.
-
-## Hosted production security acceptance
-
-P-12 remains open. Run these checks on isolated hosted staging after owner authorization. Record the exact hostname, proxy configuration, responsible operators and residual decisions. Public promotion requires separate authorization. Exercise allowed-origin CORS header exposure in a separately configured browser test when the split development origin is in use.
+P-12 remains open. Run these checks on isolated hosted staging after owner authorization. Record the hostname, proxy configuration, responsible operators and residual decisions privately. Public promotion requires separate authorization. Exercise allowed-origin CORS header exposure in a separately configured browser test when the split development origin is in use. Leave hosted origins restricted to the single assigned origin.
 
 | Gate | Hosted verification and release evidence |
 |---|---|
@@ -503,3 +436,68 @@ P-12 remains open. Run these checks on isolated hosted staging after owner autho
 ## Stage 5.1 and historical coordinate upgrades
 
 For environments still below V25, run the historical property-coordinate query documented in [Database Design](DATABASE_DESIGN.md#v3-stage-41-property-coordinates). It must return zero rows. Use a verified source and owner-authorized data correction for any incompatible row. Separately run normal Flyway validation to verify applied migration history and checksums. V26 through V28 add visits, reports and professional profile settings. Stage 5.1 uses the existing single-origin configuration.
+
+## Appendix • Optional runtime tuning
+
+Every entry below is an optional, non-secret Render environment variable. The example is the default from [application.yml](../backend/src/main/resources/application.yml). Leave omitted for this deployment. Rate-limit attempts pair with their named window in seconds. Retention batch sizes count rows. WebSocket timers use milliseconds. Poll intervals can affect Neon idle time. Keep security and cleanup enabled.
+
+| Exact variable | Purpose | Default / example |
+|---|---|---|
+| `APP_NOTIFICATION_RETENTION_ENABLED` | notification retention enabled | `true` |
+| `APP_NOTIFICATION_RETENTION_DAYS` | notification retention days | `365` |
+| `APP_NOTIFICATION_RETENTION_BATCH_SIZE` | notification retention batch size | `500` |
+| `APP_NOTIFICATION_RETENTION_MAX_BATCHES_PER_RUN` | notification retention max batches per run | `10` |
+| `APP_NOTIFICATION_RETENTION_POLL_MS` | notification retention poll (ms) | `3600000` |
+| `APP_NOTIFICATION_RETENTION_INITIAL_DELAY_MS` | notification retention initial delay (ms) | `3600000` |
+| `APP_WS_MAX_SOCKETS_PER_USER` | WebSocket max sockets per user | `5` |
+| `APP_WS_MAX_SUBSCRIPTIONS` | WebSocket max subscriptions | `3` |
+| `APP_WS_MAX_FRAME_BYTES` | WebSocket max frame bytes | `32768` |
+| `APP_WS_REVALIDATION_INTERVAL_MS` | WebSocket revalidation interval (ms) | `10000` |
+| `APP_WS_PENDING_TIMEOUT_MS` | WebSocket pending timeout (ms) | `30000` |
+| `APP_WS_STALE_TIMEOUT_MS` | WebSocket stale timeout (ms) | `30000` |
+| `APP_WS_VALIDATION_CACHE_TTL_MS` | WebSocket validation cache TTL (ms) | `1000` |
+| `APP_WS_VALIDATION_CACHE_MAX` | WebSocket validation cache max | `1024` |
+| `APP_WS_SERVER_HEARTBEAT_MS` | WebSocket server heartbeat (ms) | `10000` |
+| `APP_WS_CLIENT_HEARTBEAT_MS` | WebSocket client heartbeat (ms) | `10000` |
+| `APP_RATE_LIMIT_ENABLED` | rate limit enabled | `true` |
+| `APP_RATE_LIMIT_RETENTION_ENABLED` | rate limit retention enabled | `true` |
+| `APP_RATE_LIMIT_RETENTION_SECONDS` | rate limit retention seconds | `86400` |
+| `APP_RATE_LIMIT_RETENTION_BATCH_SIZE` | rate limit retention batch size | `1000` |
+| `APP_RATE_LIMIT_RETENTION_MAX_BATCHES_PER_RUN` | rate limit retention max batches per run | `10` |
+| `APP_RATE_LIMIT_RETENTION_POLL_MS` | rate limit retention poll (ms) | `3600000` |
+| `APP_RATE_LIMIT_RETENTION_INITIAL_DELAY_MS` | rate limit retention initial delay (ms) | `3600000` |
+| `APP_RATE_LIMIT_LOGIN_MAX_ATTEMPTS` | rate limit login max attempts | `10` |
+| `APP_RATE_LIMIT_LOGIN_WINDOW_SECONDS` | rate limit login window seconds | `900` |
+| `APP_RATE_LIMIT_REGISTRATION_MAX_ATTEMPTS` | rate limit registration max attempts | `5` |
+| `APP_RATE_LIMIT_REGISTRATION_WINDOW_SECONDS` | rate limit registration window seconds | `60` |
+| `APP_RATE_LIMIT_IMAGE_UPLOAD_MAX_ATTEMPTS` | rate limit image upload max attempts | `20` |
+| `APP_RATE_LIMIT_IMAGE_UPLOAD_WINDOW_SECONDS` | rate limit image upload window seconds | `3600` |
+| `APP_RATE_LIMIT_PUBLIC_SEARCH_MAX_ATTEMPTS` | rate limit public search max attempts | `120` |
+| `APP_RATE_LIMIT_PUBLIC_SEARCH_WINDOW_SECONDS` | rate limit public search window seconds | `60` |
+| `APP_RATE_LIMIT_PROPERTY_DETAIL_MAX_ATTEMPTS` | rate limit property detail max attempts | `300` |
+| `APP_RATE_LIMIT_PROPERTY_DETAIL_WINDOW_SECONDS` | rate limit property detail window seconds | `60` |
+| `APP_RATE_LIMIT_AUTHENTICATED_API_MAX_ATTEMPTS` | rate limit authenticated api max attempts | `300` |
+| `APP_RATE_LIMIT_AUTHENTICATED_API_WINDOW_SECONDS` | rate limit authenticated api window seconds | `60` |
+| `APP_RATE_LIMIT_ADMIN_MUTATION_MAX_ATTEMPTS` | rate limit admin mutation max attempts | `60` |
+| `APP_RATE_LIMIT_ADMIN_MUTATION_WINDOW_SECONDS` | rate limit admin mutation window seconds | `60` |
+| `APP_RATE_LIMIT_ACCOUNT_ACTIVATION_MAX_ATTEMPTS` | rate limit account activation max attempts | `10` |
+| `APP_RATE_LIMIT_ACCOUNT_ACTIVATION_WINDOW_SECONDS` | rate limit account activation window seconds | `900` |
+| `APP_RATE_LIMIT_FAVORITE_MUTATION_MAX_ATTEMPTS` | rate limit favorite mutation max attempts | `60` |
+| `APP_RATE_LIMIT_FAVORITE_MUTATION_WINDOW_SECONDS` | rate limit favorite mutation window seconds | `60` |
+| `APP_RATE_LIMIT_INQUIRY_SUBMISSION_BURST_MAX_ATTEMPTS` | rate limit inquiry submission burst max attempts | `5` |
+| `APP_RATE_LIMIT_INQUIRY_SUBMISSION_BURST_WINDOW_SECONDS` | rate limit inquiry submission burst window seconds | `60` |
+| `APP_RATE_LIMIT_INQUIRY_SUBMISSION_SUSTAINED_MAX_ATTEMPTS` | rate limit inquiry submission sustained max attempts | `30` |
+| `APP_RATE_LIMIT_INQUIRY_SUBMISSION_SUSTAINED_WINDOW_SECONDS` | rate limit inquiry submission sustained window seconds | `3600` |
+| `APP_RATE_LIMIT_WS_CONNECTION_ATTEMPT_MAX_ATTEMPTS` | rate limit WebSocket connection attempt max attempts | `20` |
+| `APP_RATE_LIMIT_WS_CONNECTION_ATTEMPT_WINDOW_SECONDS` | rate limit WebSocket connection attempt window seconds | `60` |
+| `APP_RATE_LIMIT_WS_MESSAGE_USER_MAX_ATTEMPTS` | rate limit WebSocket message user max attempts | `30` |
+| `APP_RATE_LIMIT_WS_MESSAGE_USER_WINDOW_SECONDS` | rate limit WebSocket message user window seconds | `60` |
+| `APP_RATE_LIMIT_WS_MESSAGE_CONVERSATION_MAX_ATTEMPTS` | rate limit WebSocket message conversation max attempts | `10` |
+| `APP_RATE_LIMIT_WS_MESSAGE_CONVERSATION_WINDOW_SECONDS` | rate limit WebSocket message conversation window seconds | `60` |
+| `APP_IMAGE_CLEANUP_ENABLED` | image cleanup enabled | `true` |
+| `APP_IMAGE_CLEANUP_POLL_MS` | image cleanup poll (ms) | `5000` |
+| `APP_IMAGE_CLEANUP_BATCH_SIZE` | image cleanup batch size | `20` |
+| `APP_IMAGE_CLEANUP_MAX_ATTEMPTS` | image cleanup max attempts | `5` |
+| `APP_IMAGE_CLEANUP_BACKOFF_MS` | image cleanup backoff (ms) | `1000` |
+| `APP_IMAGE_CLEANUP_MAX_BACKOFF_MS` | image cleanup max backoff (ms) | `60000` |
+| `APP_IMAGE_CLEANUP_LEASE_SECONDS` | image cleanup lease seconds | `60` |
