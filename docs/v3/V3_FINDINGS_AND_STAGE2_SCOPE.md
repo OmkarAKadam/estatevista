@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | V3 Consolidated Findings Register and Stage 2 Corrective Scope |
-| Status | Stage 1 audit register with Stage 2.1 implementation dispositions pending owner review |
+| Status | Consolidated V3 findings through Stage 10 local preparation. Hosted gates remain open. |
 | Date | 2026-12-09 |
 | Baseline | `v2.0.0-s7` (`0b0a914540974f60ccbbc9b9608794768af1b515`) |
 | Revision note | F-01 classification corrected; F-02–F-10 reviewed for severity, evidence, verification status, stage assignment, duplicates, corrective recommendation and acceptance criteria; complete proposed Stage 2 corrective scope added. F-01 is an approved future Stage 3 requirement, not inherently a V2 defect. |
@@ -461,4 +461,17 @@ The owner formally approved and closed Stage 9.2 on 19 December 2026 and authori
 
 ### Stage 9.3 execution findings (19 December 2026)
 
-The owner formally approved and closed Stage 9.3 and overall Stage 9 on 19 December 2026. Targeted corrections stabilized workspace geometry/loading and addressed accessible names, list semantics, decorative icon semantics, Buyer target sizing/contrast, 404 numeral contrast, duplicate map attribution, and profile/catalogue/detail loading. Frontend regression: 180/180; accepted unchanged-backend regression: 832/832 with 88.40% line and 70.54% branch coverage; combined 1012/1012. Chrome/Edge covered 34 shared-role routes and all seven authenticated Buyer routes passed on the exact final JAR, giving the accepted 41/41 product route baseline. Newman: 10/10 folders; Validation matrix: 40/40; packaged frontend parity: 189/189. Owner explicitly accepted F9.3-06 (Property Details TBT 834ms) and F9.3-07 (proposed Lighthouse score misses), incomplete exhaustive human walkthrough, unavailable Firefox/Safari and physical-device verification, incomplete comprehensive human accessibility assessment, and unexecuted controlled load/scalability testing. These remain limitations, not passed checks. Hosted performance remains in Stage 10. Cleanup removed 270 exact manifest-matched synthetic Cloudinary assets and the isolated database; both app runtimes and the owned PostgreSQL server were stopped. Automatic approval review blocked deletion of the stopped cluster directory, 27 synthetic source images and disposable DPAPI credential file; those remain locally. `estatevista_demo`, owner credentials and unrelated assets were untouched. Final report/evidence: ignored `docs/validation/v3-stage-9/stage-9-final-report.md` and `stage-9.3/`. Stage 10 is unstarted.
+The owner formally approved and closed Stage 9.3 and overall Stage 9 on 19 December 2026. Targeted corrections stabilized workspace geometry/loading and addressed accessible names, list semantics, decorative icon semantics, Buyer target sizing/contrast, 404 numeral contrast, duplicate map attribution, and profile/catalogue/detail loading. Frontend regression: 180/180; accepted unchanged-backend regression: 832/832 with 88.40% line and 70.54% branch coverage; combined 1012/1012. Chrome/Edge covered 34 shared-role routes and all seven authenticated Buyer routes passed on the exact final JAR, giving the accepted 41/41 product route baseline. Newman: 10/10 folders; Validation matrix: 40/40; packaged frontend parity: 189/189. Owner explicitly accepted F9.3-06 (Property Details TBT 834ms) and F9.3-07 (proposed Lighthouse score misses), incomplete exhaustive human walkthrough, unavailable Firefox/Safari and physical-device verification, incomplete comprehensive human accessibility assessment, and unexecuted controlled load/scalability testing. These remain limitations, not passed checks. Hosted performance remains in Stage 10. Cleanup removed 270 exact manifest-matched synthetic Cloudinary assets and the isolated database; both app runtimes and the owned PostgreSQL server were stopped. Automatic approval review blocked deletion of the stopped cluster directory, 27 synthetic source images and disposable DPAPI credential file; those remain locally. `estatevista_demo`, owner credentials and unrelated assets were untouched. Final report/evidence: ignored `docs/validation/v3-stage-9/stage-9-final-report.md` and `stage-9.3/`. Stage 10 was unstarted at that checkpoint.
+
+## Stage 10 predeployment findings
+
+The local candidate preserves the accepted [Stage 9 disposition](V3_ROADMAP_AND_SCOPE.md#7-progress) and earlier cleanup restrictions. Batch A fixtures validated the fixed 100-property plan and repeat safety. Batch B verified disposable dump and restore. See [final local checks](../TESTING_STRATEGY.md#stage-10-release-candidate) and [hosted gates](../DEPLOYMENT_GUIDE.md#hosted-production-security-acceptance).
+
+| Finding | Disposition |
+|---|---|
+| 512 MB Docker service | Pending Linux build, non-root startup, native WebP, peak memory and upload checks. Windows heap sizing is only local evidence. |
+| Idle cost | Five-second outbox polling while awake can keep Neon active. Confirm actual usage, remaining transfer and compute budget. Maintain scheduled controls. |
+| Deployment overlap | Mandatory hosted gate for V3-02. Render may run old and new instances concurrently. Verify cessation of protected traffic and socket delivery on the previous JVM before replacement. |
+| Hosted behavior | Verify Neon TLS, proxy trust, authentication, email, media ownership, maps, WSS, startup, persistence, backup, rollback and Lighthouse. Stage 9 deferrals remain in force. |
+
+No hosted acceptance or release decision is recorded by this handoff.

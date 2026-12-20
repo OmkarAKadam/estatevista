@@ -15,6 +15,8 @@ Use a dedicated local catalog for development and rehearsals. Run database-backe
 
 The local demonstration runs without Docker. Hosted deployment and Linux runtime verification are tracked in the [deployment guide](DEPLOYMENT_GUIDE.md).
 
+For the hosted candidate use the [owner quick-start](DEPLOYMENT_GUIDE.md#owner-quick-start) from the verified main revision. Reserve `estatevista_showcase` for the isolated hosted workflow. Keep local development and disposable test settings separate from the provisioning shell.
+
 For local Google sign-in, use the packaged frontend at `http://localhost:8080` and include that origin in the local CORS and WebSocket configuration. Follow the [Google client and callback setup](DEPLOYMENT_GUIDE.md#v3-stage-31-google-configuration).
 
 ---
@@ -36,7 +38,7 @@ schema but never migrates it):
 ```powershell
 $env:DB_URL = "jdbc:postgresql://localhost:5432/estatevista_demo"
 $env:DB_USERNAME = "postgres"
-$env:DB_PASSWORD = "<local-postgres-password>"
+$env:DB_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Local password' -AsSecureString)).Password
 $env:SPRING_PROFILES_ACTIVE = "dev"
 
 cd backend
@@ -64,7 +66,7 @@ credentials or write them into tracked files.
 # Database (no repository default exists for DB_PASSWORD)
 $env:DB_URL = "jdbc:postgresql://localhost:5432/estatevista_demo"
 $env:DB_USERNAME = "postgres"
-$env:DB_PASSWORD = "<local-postgres-password>"
+$env:DB_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Local password' -AsSecureString)).Password
 
 # Runtime
 $env:SPRING_PROFILES_ACTIVE = "dev"
@@ -242,9 +244,8 @@ produces `contains an invalid origin` or `must contain at least one explicit
 origin` and exit code `1`. Supply comma-separated exact origins.
 
 **Actuator returns 401**
-Only `/actuator/health` is exposed. Every other Actuator path is protected by
-the deny-by-default chain and returns the standard `401` envelope; this is
-expected, not a misconfiguration.
+Only GET requests to `/actuator/health` and its `/readiness` and `/liveness`
+probes are public. Other Actuator paths are denied by the security chain.
 
 **`/actuator/health` is DOWN but `/api/v1/health` is UP**
 Actuator includes the database indicator; the application health endpoint is a

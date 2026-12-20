@@ -1,5 +1,9 @@
 # ESTATEVISTA — Database Design & ERD
 
+## V3 release candidate schema
+
+Flyway owns V1–V28. Normal startup validates checksums, applies pending migrations and validates Hibernate mappings. It creates no demonstration accounts or listings. The [Full hosted workflow](DEPLOYMENT_GUIDE.md#safe-full-100-property-initialization) validates existing history with migrations disabled and binds the reserved `estatevista_showcase` catalogue to role `estatevista_app` on the confirmed direct Neon endpoint. Preview is read-only. Apply takes a transaction advisory lock. Cloudinary operations are outside database rollback, so preserve the inventory and reconcile interrupted runs before retrying. Application rollback cannot downgrade the schema.
+
 **Project:** EstateVista V2  
 **Stage:** 1.4 — Database Design & ERD  
 **Database:** PostgreSQL  

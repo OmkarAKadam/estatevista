@@ -1,5 +1,9 @@
 # ESTATEVISTA — API SPECIFICATION
 
+## V3 release candidate routing
+
+The packaged frontend calls the same origin at `/api/v1` and connects to `/ws`. The public application health document is `GET /api/v1/health`. Render checks `GET /actuator/health/readiness` for database availability. `GET /actuator/health/liveness` checks the process. Public probes omit diagnostic details. Hosted initialization has no HTTP endpoint. See the [acceptance checks](DEPLOYMENT_GUIDE.md#8-hosted-acceptance-checklist).
+
 **Project:** EstateVista V2  
 **Stage:** 1.5 — API Specification  
 **API Style:** REST  
@@ -1092,7 +1096,7 @@ D-32 is resolved in favor of `GET /api/v1/dashboard/admin`. The draft `/admin/ov
 | GET | `/admin/agents` | Admin | Agent management |
 | GET | `/admin/properties` | Admin | Property management |
 | GET | `/admin/inquiries` | Admin | Inquiry management |
-| GET | `/admin/audit-logs` | Admin | Audit history — **deferred to V3; not implemented in V2** |
+| GET | `/admin/audit-history` | Admin | V3 read-only history. The V2 proposal `/admin/audit-logs` was never shipped. See the Stage 5.1 contract for scope restrictions. |
 
 Administrative operations must be explicitly authorized.
 

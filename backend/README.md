@@ -1,9 +1,9 @@
-# EstateVista V2 — Backend
+# EstateVista V3 — Backend
 
-Spring Boot modular monolith that serves the EstateVista V2 REST API, the
+Spring Boot modular monolith that serves the EstateVista REST API v1, the
 WebSocket/STOMP endpoint and the packaged static frontend from a single origin.
 
-The V2 local academic deliverable is released. Final V3 Stage 1 PostgreSQL verification passed all 733 tests. See the [testing strategy](../docs/TESTING_STRATEGY.md) and the [Stage 1 disposition](../docs/v3/V3_ROADMAP_AND_SCOPE.md#stage-1-disposition).
+V3 is a release candidate pending hosted acceptance and owner approval. V2 remains the released academic baseline. See the [testing strategy](../docs/TESTING_STRATEGY.md) and the [Stage 1 disposition](../docs/v3/V3_ROADMAP_AND_SCOPE.md#stage-1-disposition).
 
 ## Quick start
 
@@ -14,7 +14,9 @@ Prerequisites: JDK 21+ (JDK 23 tested), Maven 3.9+, PostgreSQL 18.x.
 # 2. Export local environment variables. DB_PASSWORD has no repository default.
 $env:DB_URL = "jdbc:postgresql://localhost:5432/estatevista"
 $env:DB_USERNAME = "estatevista"
-$env:DB_PASSWORD = "<your-local-password>"
+$env:DB_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString)).Password
+$env:APP_CORS_ALLOWED_ORIGINS = 'http://localhost:8080'
+$env:APP_WEBSOCKET_ALLOWED_ORIGINS = 'http://localhost:8080'
 $env:SPRING_PROFILES_ACTIVE = "dev"
 
 # 3. Build and run
@@ -51,16 +53,16 @@ and user info are rejected at startup.
 
 ## Single-origin packaging and Docker
 
-The approved Stage 9.3 topology serves the static frontend and REST API from one
+The Stage 10 topology serves the static frontend and REST API from one
 Spring Boot origin. The frontend sources in `../frontend` are copied into the
 executable JAR during the Maven build. Protected design-reference assets are
 excluded.
 
 - `Dockerfile` (repository root context required): multi-stage build producing a
-  Java 21 Linux runtime image with `SPRING_PROFILES_ACTIVE=prod`, memory ceiling
-  `-XX:MaxRAMPercentage=75.0`, graceful shutdown and `${PORT:-8080}` binding.
+  Java 21 Linux runtime image with `SPRING_PROFILES_ACTIVE=prod`, heap target
+  `-XX:MaxRAMPercentage=40.0`, graceful shutdown and `${PORT:-8080}` binding.
 - `../render.yaml`: Render Blueprint for the approved free topology (free web
-  service, Docker runtime, health check `/api/v1/health`, manual promotion only).
+  service, Docker runtime, health check `/actuator/health/readiness`, manual promotion only).
   The database is external Neon Free PostgreSQL, supplied via `DB_URL` /
   `DB_USERNAME` / `DB_PASSWORD`.
 
@@ -69,8 +71,7 @@ docker build -f backend/Dockerfile -t estatevista-backend .
 ```
 
 The production runtime requires explicit database and origin environment
-variables; see [`.env.example`](.env.example) and the [deployment guide](../docs/DEPLOYMENT_GUIDE.md). Docker was
-not executed in the V2.2 cycle and no hosted deployment is claimed.
+variables; see [`.env.example`](.env.example) and the [deployment guide](../docs/DEPLOYMENT_GUIDE.md). Docker and hosted verification remain pending.
 
 ## Database schema
 
@@ -81,17 +82,17 @@ Migrations **V1–V20** cover the Spring Session tables, roles and users, agent
 profiles, property categories and subtypes, properties and detail tables,
 images, amenities, favorites, inquiries, conversations, messages, read states,
 notifications, audit logs, indexes, owner authorizations and account action
-tokens. The full history is in `src/main/resources/db/migration/` and
+tokens. V21–V28 add notification integrity and retention indexing, external identities, token purposes, coordinates, visits, reports and professional profile and audit support. The full history is in `src/main/resources/db/migration/` and
 `../docs/DATABASE_DESIGN.md`.
 
 ## API errors and security
 
-Every REST error uses the envelope from `API_SPECIFICATION.md` §17. Security
+Every REST error uses the envelope from `API_SPECIFICATION.md` `17. Security
 filter failures (401/403/CSRF) and container error dispatches use the same
 envelope. Unknown **public document** routes render the branded `404.html` with
 HTTP 404; API, Actuator, WebSocket and static-asset paths keep the JSON
 envelope. The Content Security Policy permits same-origin assets and the exact
-`https://res.cloudinary.com` image host only.
+`https://res.cloudinary.com` image host plus the OpenFreeMap tile origin for map resources.
 
 Unknown routes and non-allowlisted Actuator/WebSocket surfaces remain denied.
 Production requires exact origins and secure session cookies; see
@@ -99,13 +100,13 @@ Production requires exact origins and secure session cookies; see
 
 ## Tests
 
-The recommended full verification reuses one disposable PostgreSQL cluster:
+The recommended full verification creates a fresh disposable PostgreSQL cluster:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\postgres-test-cluster.ps1 -Action verify
 ```
 
-The script initialises `backend/.test-postgres` on `localhost:55433` with trust
+The script initialises `backend/.test-postgres-verify/run-*` on `localhost:55433` with trust
 authentication, creates `estatevista_test`, exports `TEST_DB_*`, and runs
 `mvn -B clean verify`. It never modifies the installed PostgreSQL service. The
 cluster directory and log are Git-ignored.
@@ -145,11 +146,9 @@ production-looking catalogs. See the [data-seeding guide](../docs/DATA_SEEDING_G
 ## Known limitations
 
 - Public hosting, Render/Neon provisioning, TLS/WSS and Docker runtime behaviour
-  are unverified and deferred to V3.
-- Cloudinary upload/deletion and provider-hosted image rendering were not
-  exercised in this cycle. Offline/provider-independent image storage is V3.
-- The standalone `GET /admin/audit-logs` endpoint is deferred to V3; audit
-  writes and the dashboard `recentActivity` summary are implemented.
+  are pending hosted verification.
+- The dedicated hosted showcase requires the [Windows provisioning workflow](../docs/DEPLOYMENT_GUIDE.md#safe-full-100-property-initialization). Cloudinary is required for its published media.
+- Administrator audit reads use `GET /api/v1/admin/audit-history`.
 - Physical-device, Firefox/WebKit/Safari and assistive-technology matrices are
   unverified.
 - A persisted back-forward cache restore was not confirmed on the tested

@@ -1,4 +1,10 @@
-# EstateVista V2 — Security Architecture
+# EstateVista security architecture
+
+## V3 release candidate controls
+
+For current deployment use the [production security review](DEPLOYMENT_GUIDE.md#production-security-review) and [hosted gates](DEPLOYMENT_GUIDE.md#hosted-production-security-acceptance). The V2 metadata and cross-origin design alternatives below preserve decision history. Use one HTTPS origin, host-only Secure, HttpOnly, SameSite=Lax sessions, native forwarding behind verified ingress and exact CORS and WebSocket origins. V3 exposes protected audit reads at `GET /api/v1/admin/audit-history`. The owner-only security scope still requires server-side authorization.
+
+Public startup never invokes the seeder. Only the operator uses the [gated showcase workflow](DEPLOYMENT_GUIDE.md#safe-full-100-property-initialization) on a dedicated database before public traffic. Do not persist account passwords or database and provider credentials in scripts, shell history, evidence or source. The initial owner grant is created with the new seeded administrator. Privileged account recovery remains a separate operation.
 
 ## 1. Document Metadata
 
@@ -2370,10 +2376,10 @@ See Section 17.7 for concrete scenarios, including valid JPEG/PNG/WebP, wrong ex
 
 | Path | Requirement |
 |---|---|
-| Browser to Vercel | HTTPS only; HSTS after verification; no mixed content |
+| Browser to packaged pages on Render | HTTPS only, verify HSTS and absence of mixed content |
 | Browser to API host (Render) REST | HTTPS only; TLS 1.2+; host-only secure session cookie; exact-origin credentialed CORS |
 | Browser to API host (Render) WebSocket | WSS only in production; no `ws://`; host-only session cookie; exact `Origin` allowlist |
-| Render to Neon | TLS required (`sslmode=require` or stronger); verify the certificate where supported |
+| Render and operator to Neon | Require `sslmode=verify-full` with trusted CA roots and direct hostname verification |
 | Render to Cloudinary | HTTPS only |
 | Render to email provider | HTTPS only |
 | CI/CD to providers | HTTPS and scoped tokens |

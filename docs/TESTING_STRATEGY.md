@@ -1,5 +1,21 @@
 # EstateVista Testing Strategy
 
+## Stage 10 release candidate
+
+Start with the [full regression commands](../README.md#verification). Use a fresh disposable cluster with separate empty catalogues for Maven, the [direct HTTP verifier](#44-reusable-direct-http-verification) and the production-profile smoke test. Confirm the cluster sentinel and PostgreSQL data directory before use. Preserve the exact executable JAR and hash from clean verification before another build. Count Surefire XML suites and tests and read JaCoCo's top-level counters.
+
+Compare packaged pages, assets, vendor files, production configuration and SQL byte for byte with the checkout. Use the same JAR on loopback with external providers off, explicit origins and the production profile. Check probes, pages, catalogue, CSRF bootstrap, cookie attributes, response headers and denial of unauthenticated access. Compare all database migration checksums with independently computed values. Restart against that schema and verify no pending migrations or automatic demo accounts, properties or images.
+
+Keep the [showcase procedure](DEPLOYMENT_GUIDE.md#safe-full-100-property-initialization) separate. The automated tests substitute media storage and hosted connection metadata. They exercise target refusal, dry run, a 100-property Full apply, 270 image IDs, demonstration interactions, failure cleanup and repeat execution on disposable PostgreSQL.
+
+The first Batch C run exposed a test isolation error. The showcase guard correctly refused the shared schema after other suites committed accounts. The Full integration test now migrates a unique schema, selects it only for the test transaction and removes it after rollback. It also adds an unrelated user after the successful retry to verify refusal. The production guard is unchanged.
+
+The clean PostgreSQL 18.3 rerun on 20 December 2026 passed 837 tests in 98 suites with zero failures, errors or skips. JaCoCo covered 9,619 of 10,882 lines (88.39%) and 3,625 of 5,140 branches (70.53%). All 180 frontend tests and 151 direct HTTP checks passed. The production JAR served 189 matching static files including 41 HTML pages. Fresh migration and restart matched all 28 checksums and created no demo data.
+
+Windows JDK 23 startup took 22.583 seconds, then 22.584 seconds on restart. Peak working sets were 455.55 and 463.17 MiB with a 512 MiB JVM sizing input and a 40% heap target. Docker was unavailable. No OS memory limit was enforced. Local evidence is in `docs/validation/v3-stage-10/batch-c-report.md` and `docs/validation/v3-stage-10/stage-10-predeployment-report.md`.
+
+Use the [hosted checklist](DEPLOYMENT_GUIDE.md#8-hosted-acceptance-checklist) for Linux Docker capacity, native WebP, actual ingress, database TLS, providers, one serving JVM, performance and recovery. Keep earlier owner-confirmed Stage 9 provider results distinct from hosted evidence.
+
 Stage 3.2 uses a loopback HTTP server for the Brevo contract and email lifecycle tests. The full disposable-cluster suite covers V24, controlled acceptance and rejection, purpose and replay guards, database concurrency, password and session behavior, and Contact validation. Keep live Brevo and Google credentials out of regression processes. The packaged direct verifier runs with both providers disabled. Record live acceptance and inbox receipt independently in the ignored Stage 3 execution report.
 
 The Stage 3.2 clean regression passed 805 backend tests and 84 frontend tests. JaCoCo reported 87.99% line coverage and 69.48% branch coverage. The packaged direct verifier passed 71 checks. The detailed database, seeder, Chromium and live provider evidence is recorded in `docs/validation/v3/stage-3/stage-3-completion-report.md`.

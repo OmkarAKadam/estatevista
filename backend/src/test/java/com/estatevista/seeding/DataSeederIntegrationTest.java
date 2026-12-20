@@ -28,6 +28,7 @@ import com.estatevista.property.image.ImageStorage;
 import com.estatevista.property.image.SanitizedImage;
 import com.estatevista.property.image.StoredImage;
 
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
@@ -43,6 +44,7 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.transaction.AfterTransaction;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -352,8 +354,23 @@ class DataSeederIntegrationTest {
         assertThat(storage.uploads()).hasSize(360);
     }
 
+    private String showcaseSchema;
+
+    @AfterTransaction
+    void removeShowcaseSchema() {
+        if (showcaseSchema != null) {
+            jdbc.execute("drop schema if exists " + showcaseSchema + " cascade");
+        }
+    }
+
     @Test
     void showcaseInventoryAndFullRetryUseExactlyThreeImagesPerPublishedProperty() throws IOException {
+        // Other suites commit users in public. Exercise the real empty-target guard
+        // on a freshly migrated schema without clearing any shared fixtures.
+        showcaseSchema = "showcase_test_" + UUID.randomUUID().toString().replace("-", "");
+        Flyway.configure().dataSource(jdbc.getDataSource()).schemas(showcaseSchema).load().migrate();
+        jdbc.execute("set local search_path to " + showcaseSchema);
+        assertThat(jdbc.queryForObject("select current_schema()", String.class)).isEqualTo(showcaseSchema);
         createImages(imageRoot, 3);
         storage.reset();
         String prefix = "estatevista/showcase-" + UUID.randomUUID().toString().replace("-", "");
@@ -407,6 +424,9 @@ class DataSeederIntegrationTest {
                 + retry.favoritesCreated() + retry.inquiriesCreated() + retry.conversationsCreated()
                 + retry.messagesCreated() + retry.notificationsCreated()).isZero();
         assertThat(storage.uploads()).hasSize(270);
+        insertMarkerUser();
+        assertThatThrownBy(() -> ShowcaseProvisioning.checkState(jdbc, ids))
+                .hasMessageContaining("Reconcile");
         storage.reset();
     }
 

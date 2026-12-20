@@ -1,4 +1,10 @@
-# EstateVista V2 — System Architecture
+# EstateVista system architecture
+
+## V3 deployment boundary
+
+The V2 design below is the historical baseline. The v3.0.0 candidate runs one Spring Boot JVM with packaged pages, REST and STOMP at the same Render origin. Neon PostgreSQL 18 holds application and session state. Cloudinary owns durable media storage. The manual Windows initializer is a separate, temporary non-web process. It must finish before the public service starts. See the [deployment procedure](DEPLOYMENT_GUIDE.md#owner-quick-start).
+
+JDBC sessions do not make the in-process broker, session locks or revocation handling safe across multiple serving instances. Require evidence that the previous JVM has stopped serving protected HTTP and socket traffic before its replacement accepts it, including restart and rollback. A one-replica setting alone cannot establish this. Hosted proof remains open.
 
 **Project:** EstateVista V2 — Full-Stack Real Estate Platform  
 **Version:** 1.0  

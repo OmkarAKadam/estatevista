@@ -1,25 +1,26 @@
-# EstateVista V2
+# EstateVista V3
 
-EstateVista is a full-stack real-estate discovery and communication platform
-built as a modular Spring Boot monolith with a vanilla HTML/CSS/JavaScript
-frontend. Buyers discover properties, save favorites, submit inquiries and chat
-with assigned agents; agents manage listings and respond to inquiries;
-administrators manage accounts, properties, assignments and platform activity.
+Buyers discover and compare fictional properties, save favorites, send inquiries, request visits and chat with assigned agents. Agents manage listings, visits and inquiries. Administrators manage users, publication, assignments, reports and audit history.
 
-V2 is the released Semester 7 local academic deliverable. The owner approved and closed V3 Stages 1–5. The owner approved and closed the Verdant Atelier design foundation. The owner approved and closed B.1 public navigation and footers. The remaining global components await consolidated Section B owner review. See the [local showcase instructions](frontend/README.md#component-showcase). Hosted verification remains open. See the [V2 release record](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) and [V3 roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md).
+**Release candidate for v3.0.0.** Repository preparation and local verification are complete. Hosted deployment, security and performance acceptance, and final owner approval are pending. Stage 10 and V3 remain open. See the [V2 academic release](ESTATEVISTA_V2_FINAL_RELEASE_REPORT.md) and [V3 roadmap](docs/v3/V3_ROADMAP_AND_SCOPE.md).
 
----
+## Draft release notes for v3.0.0
+
+- Verdant Atelier brings discovery, account flows and role workspaces into one 41-page site. Search includes geographic bounds, maps, comparison and recent history.
+- Optional Google sign-in supports explicit buyer account linking. Brevo delivers activation, invitations, recovery and Contact messages.
+- Visits, listing reports, professional profiles, audit history and notification updates extend the V2 workflows. Server-side validation, conversation integrity, deduplication and bounded retention support them.
+- Upgrade from V2 with a verified backup. Check [historical coordinates](docs/DEPLOYMENT_GUIDE.md#stage-51-and-historical-coordinate-upgrades) before V25. The JAR applies V21–V28 through Flyway. The hosted Full initializer is only for a fresh dedicated showcase.
 
 ## Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | HTML5, CSS3, vanilla JavaScript ES modules, Bootstrap 5.3.3 |
-| Backend | Java 21+ (tested with 23), Spring Boot 4.x, Spring MVC |
+| Frontend | HTML5, CSS3, vanilla JavaScript ES modules, Bootstrap 5.3.3, MapLibre GL JS 6.21.0, OpenFreeMap |
+| Backend | Java 21+ (tested with 23), Spring Boot 4.1.2, Spring MVC |
 | Security | Spring Security, Spring Session JDBC, CSRF, exact-origin CORS |
 | Realtime | WebSocket + STOMP |
 | Persistence | PostgreSQL 18, Spring Data JPA / Hibernate |
-| Migrations | Flyway (V1–V25) |
+| Migrations | Flyway (V1–V28) |
 | Media | Cloudinary adapter (opt-in) |
 | Tests | JUnit, Spring Boot Test, Node.js test runner, Playwright evidence |
 
@@ -37,7 +38,21 @@ EstateVista/
 
 ## Quick start
 
-Follow [Development setup](docs/DEVELOPMENT_SETUP.md) to migrate a dedicated PostgreSQL catalog and start the packaged application at `http://localhost:8080/`. Use the [data-seeding guide](docs/DATA_SEEDING_GUIDE.md) to add demonstration data.
+Install JDK 21+, Maven 3.9+, PostgreSQL 18 and Node 22+ for frontend tests. Create a dedicated local database per [Development setup](docs/DEVELOPMENT_SETUP.md). From the repository root in PowerShell run
+
+~~~powershell
+$env:DB_URL = 'jdbc:postgresql://localhost:5432/' + (Read-Host 'Local database name')
+$env:DB_USERNAME = Read-Host 'Local database owner'
+$env:DB_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Database password' -AsSecureString)).Password
+$env:SPRING_PROFILES_ACTIVE = 'dev'
+$env:APP_CORS_ALLOWED_ORIGINS = 'http://localhost:8080'
+$env:APP_WEBSOCKET_ALLOWED_ORIGINS = 'http://localhost:8080'
+mvn -B -f backend/pom.xml package -DskipTests
+if ($LASTEXITCODE) { throw 'Package failed' }
+java -jar .\backend\target\estatevista-backend-0.1.0-SNAPSHOT.jar
+~~~
+
+Open `http://localhost:8080/` after Flyway and Hibernate validation. The packaged site requires no separate frontend build. A fresh database has no users or listings. Stop the server, follow the [local seeding guide](docs/DATA_SEEDING_GUIDE.md) for demo data and restart. Close the credential-bearing shell when done.
 
 See the [Google Sign-In setup](docs/DEPLOYMENT_GUIDE.md#v3-stage-31-google-configuration) to enable optional Google authentication and register the exact OAuth callback.
 
@@ -55,7 +70,11 @@ cd ..\frontend
 node --test tests/*.test.mjs
 ```
 
-The local Stage 5 completion report is `docs/validation/stage-5-report.md`. The initial Stage 1 backend run and its clean-cluster follow-up are recorded in the [Stage 1 disposition](docs/v3/V3_ROADMAP_AND_SCOPE.md#stage-1-disposition).
+Use a separate shell without provider credentials for regression. See [testing strategy](docs/TESTING_STRATEGY.md) for the evidence and limits.
+
+## Owner deployment
+
+Follow the [owner quick-start](docs/DEPLOYMENT_GUIDE.md#owner-quick-start) after confirming the exact main SHA. Render hosts the Spring Boot Docker service, frontend, REST and WebSockets at one origin. Neon hosts PostgreSQL. Provision from Windows before creating the public service. Vercel is unnecessary.
 
 ## Demonstration accounts
 
@@ -83,14 +102,8 @@ Passwords are supplied only through `SEED_ADMIN_PASSWORD`,
 
 ## Known limitations
 
-- No public deployment or hosted verification has been performed.
-- Docker/Linux runtime, TLS/WSS and Render/Neon/Cloudinary behaviour are
-  unverified and deferred to V3.
-- Cloudinary-hosted image rendering requires provider credentials; without them
-  the application fails closed for new uploads and uses existing seeded data.
-- The standalone audit-history endpoint is deferred to V3.
-- Cross-browser, physical-device and assistive-technology matrices, and a
-  persisted BFCache restore, remain unverified.
-- Multi-instance and rolling-update coordination are out of V2 scope.
+- Linux Docker capacity, WebP, hosted Neon TLS, proxy behavior and hosted provisioning remain unverified. Free capacity depends on actual usage.
+- Stage 9 accepted deferrals include detail-page blocking and Lighthouse misses, exhaustive manual and accessibility review, Firefox/Safari, physical devices and controlled load testing. See the [findings register](docs/v3/V3_FINDINGS_AND_STAGE2_SCOPE.md).
+- Multiple serving JVMs and overlapping protected traffic during deployment are unsupported.
 
-All company details, listings, prices and contact details are fictional.
+Demonstration listings and account identities are fictional.

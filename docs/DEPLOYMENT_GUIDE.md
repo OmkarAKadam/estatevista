@@ -1,8 +1,33 @@
 # EstateVista deployment and operations guide
 
-Use this after Batch C publishes the approved commit to GitHub main. **Hosted acceptance is pending.** One Render Free Docker service serves the frontend, REST, sessions, Google callback and STOMP at the same HTTPS origin. Neon stores PostgreSQL data and Cloudinary stores images. For a fresh installation, complete steps 1–8 in order. Values in angle brackets are placeholders. For an existing service, use [operations](#9-operations-and-recovery).
+Start from the verified GitHub main commit. **Hosted acceptance is pending.** One Render Free Docker service serves the frontend, REST, sessions, Google callback and STOMP at the same HTTPS origin. Neon stores PostgreSQL data and Cloudinary stores images. Follow the quick-start in order for a fresh installation. Values in angle brackets are placeholders. For an existing service, use [operations](#9-operations-and-recovery).
 
 [Budget and build](#1-check-the-budget-and-the-exact-release-revision) · [Neon](#2-create-the-isolated-neon-database) · [Images](#3-reserve-media-and-prepare-the-27-source-files) · [Migrations](#4-initialize-the-empty-schema-with-public-traffic-excluded) · [Full provisioning](#5-provision-the-full-dataset-from-windows) · [Render](#6-create-the-render-service-manually) · [Integrations](#7-configure-integrations-and-start-the-application) · [Variables](#environment-variable-reference) · [Acceptance](#8-hosted-acceptance-checklist) · [Backup](#backup-and-restore-rehearsal) · [Security](#production-security-review)
+
+## Owner quick-start
+
+The repository is prepared for local use and manual deployment. Hosted deployment, hosted security acceptance and owner release approval remain pending. Use the numbered sections below for the exact commands, credential prompts, isolation checks and recovery instructions. Keep the application on one Render origin. Do not deploy a separate frontend to Vercel.
+
+1. Compare GitHub main with the full SHA in the owner handoff. Check out that revision and confirm a clean tree.
+2. Check remaining free quotas, payment settings and reset dates on every provider account.
+3. Prepare 27 licensed files, three per [subtype](#3-reserve-media-and-prepare-the-27-source-files).
+4. Create the isolated Neon Free PostgreSQL 18 project in Singapore.
+5. Create `estatevista_app` and make it the owner of `estatevista_showcase`.
+6. Copy the direct endpoint and construct the [verified TLS URL](#2-create-the-isolated-neon-database).
+7. Reserve and save a unique Cloudinary media ID and confirm the prefix is empty.
+8. Build and hash the JAR locally from the confirmed checkout using the commands in step 1 below.
+9. Apply Flyway V1–V28 via [loopback initialization](#4-initialize-the-empty-schema-with-public-traffic-excluded).
+10. Stop that JVM and verify the database identity, schema and empty user and listing tables.
+11. Run the [Full preview](#safe-full-100-property-initialization) from Windows. Review the proposed accounts, listings and asset inventory.
+12. Apply the Full dataset only after checking the repeated preview and typing the exact destination confirmation.
+13. Reconcile 100 properties (65 residential, 35 commercial, 90 published, 10 drafts), interactions and 270 Cloudinary IDs.
+14. Create the [Render Free Docker Web Service](#6-create-the-render-service-manually) manually in Singapore.
+15. Copy the assigned HTTPS origin exactly.
+16. Configure Google’s callback and Brevo sender, delivery and contact settings.
+17. Set the [Render variables](#environment-variable-reference) including the matching media prefix and exact origins.
+18. Deploy the verified main SHA with auto-deploy off and check the active commit.
+19. Complete the [hosted checklist](#8-hosted-acceptance-checklist), including the single-serving-JVM gate and recovery rehearsal.
+20. Report sanitized results, exceptions and SHA to the owner for final approval. Keep Stage 10 and V3 open and leave tagging and publication for separate authorization.
 
 ## 1. Check the budget and the exact release revision
 
@@ -29,6 +54,11 @@ git rev-parse HEAD
 git ls-remote origin refs/heads/main
 git status --short
 git ls-files .dockerignore render.yaml backend/Dockerfile backend/pom.xml backend/scripts/provision-showcase.ps1 backend/src/main/resources/application-prod.yml frontend/index.html
+~~~
+
+Stop if the local and remote SHAs differ from the handoff, files are missing or the checkout is dirty. Return here at quick-start step 8 to build in the same clean checkout.
+
+~~~powershell
 java -version
 mvn -version
 mvn -B -f backend/pom.xml clean package -DskipTests
@@ -37,7 +67,7 @@ $jar = (Get-Item .\backend\target\estatevista-backend-0.1.0-SNAPSHOT.jar).FullNa
 Get-FileHash -Algorithm SHA256 $jar
 ~~~
 
-Require the same three SHAs, a clean tree and all seven paths before proceeding. Save the local package hash privately. Rebuild timestamps can change the hash. Keep the same checkout and PowerShell window through step 5. Use `Set-Location` to return to the checkout root if you change directories. The build skips tests because Batch C owns release verification.
+Save the local package hash privately. Rebuild timestamps can change the hash. Keep the same checkout and PowerShell window through Full provisioning. Use `Set-Location` to return to the checkout root if you change directories. The build skips tests because Batch C verified the release candidate.
 
 ## 2. Create the isolated Neon database
 
@@ -51,6 +81,14 @@ jdbc:postgresql://HOST:5432/estatevista_showcase?sslmode=verify-full&sslfactory=
 ~~~
 
 The [Java driver](https://jdbc.postgresql.org/documentation/ssl/) checks trust and hostname. [Neon terminates TLS at its proxy](https://neon.com/docs/connect/connect-securely), so database-side SSL views cannot prove client TLS. Keep the direct hostname for Flyway, advisory locks, operator commands and Hikari. A `-pooler` endpoint multiplexes transactions through PgBouncer (up to 10,000 clients, fewer active transactions) and is refused here. Five runtime connections suffice for this deployment. Direct connect timeout is 10 s, Hikari acquisition 30 s, validation 5 s, minimum idle zero, keepalive disabled. Step 4 confirms JDBC connectivity.
+
+### Will the database sleep?
+
+Plan for Neon to stay awake while the application is running. The enabled image cleanup worker queries the deletion outbox every five seconds even when there is nothing to delete. Notification and rate-limit retention run hourly after an hour. Database-backed readiness and overall health probes can also query PostgreSQL. Liveness alone is a ping. Zero minimum idle connections and disabled Hikari keepalive allow idle connections to drain but do not stop SQL activity.
+
+[Neon Free](https://neon.com/docs/introduction/plans) includes 100 CU-hours per project per month. At 0.25 CU this allows at most 400 active hours, about 13 hours 20 minutes a day over 30 days. Continuous minimum usage would require 180 CU-hours. Higher load, other computes and wake periods consume the allowance sooner. Exhaustion can also block backups until reset. [Render sleep](https://render.com/docs/free) after 15 minutes without inbound traffic can stop polling, after which [Neon's five-minute idle period](https://neon.com/docs/introduction/scale-to-zero) can elapse. Open clients, socket messages, monitoring and other database users can change that timing.
+
+Check actual activity in Neon Monitoring and Usage before and after closing all clients. Budget backup time early. Use intermittent demo windows, avoid external keep-awake checks and stop public demos near exhaustion. Retain all cleanup, retention and security controls. Free operation is conditional on measured usage.
 
 ## 3. Reserve media and prepare the 27 source files
 
@@ -415,7 +453,7 @@ Compare versions, checksums and counts with the source at backup time and verify
 
 **Provisioning boundary.** The [launcher](../backend/scripts/provision-showcase.ps1) uses a separate child environment, with secret values transiently available in process memory. The [guard](../backend/src/main/java/com/estatevista/seeding/ShowcaseProvisioning.java) reserves this catalogue and checks the fixed plan, target, provider flags, inventory and initial or retry state. No public endpoint invokes the seeder. The script mandates preview. The JAR cannot prove a prior preview if invoked independently. Use only the script. The endpoint and database role identify the selected destination. The operator must independently verify ownership of the Neon project and Cloudinary account. The [seed service](../backend/src/main/java/com/estatevista/seeding/DataSeedService.java) uses a transaction, advisory write lock, stable IDs and ownership checks. These do not exclude unrelated application writers or certify every unrelated table. An independently confirmed fresh database and exclusive access are required. The [media adapter](../backend/src/main/java/com/estatevista/property/image/CloudinaryImageStorage.java) disables overwrite and rejects reported collisions. A local manifest lists planned IDs only.
 
-**Dependency review, 20 December 2026.** An [OSV](https://osv.dev/) exact-version batch query returned zero matches for 115 Maven components in the Batch A JAR and three vendored npm packages. This does not cover future disclosures, every embedded native dependency or a future Docker base image. Recheck the final artifact at release. No upgrade was indicated by this result.
+**Dependency review, 20 December 2026.** Batch C matched the final JAR's 115 Maven libraries and three vendored npm packages to the Batch B inventory and verified identical dependency bytes. The fresh [OSV batch query](https://google.github.io/osv.dev/post-v1-querybatch/) returned zero exact-version matches across 118 components. This check cannot rule out undisclosed vulnerabilities or fully assess embedded native code. Recheck the release artifact and scan the actual Linux image before release.
 
 ### Hosted production security acceptance
 

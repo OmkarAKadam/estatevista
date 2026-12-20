@@ -122,7 +122,7 @@ The token-driven `public-chrome.css` loads on the 12 affected pages. Desktop use
 
 The full Deep Forest footer has one horizontal row of brand, Explore, Company and Account content plus a slim copyright and back-to-top row. The public footer measured 169px at 1440px and 1920px with default text. The compact authentication and error footer measured 72px at desktop widths. Links wrap into two columns on narrow screens and the rows can grow under text resizing. See the local `docs/validation/v3-redesign-b-1-report.md` for verification and responsive measurements. The owner approved and closed B.1 before assigning B.2â€“B.5. The current public footer is preserved for that assignment. Its visual refinement is assigned to the public website redesign.
 
-### B.2â€“B.5 workspace and global components
+### B.2–B.5 workspace and global components
 
 The 29 authenticated entry points, including Favorites and standalone messaging, share the `mgmt-shell` layout, `workspace.css` and `dashboard/workspace-navigation.js`. The existing guards and `management/management-shell.js` mount the rail only for a permitted identity, preserve the administrator owner capability check and mark the active route. The 248px Deep Forest rail and 68px topbar sit alongside fluid workspace content at 992px and above. Below that breakpoint the rail becomes an inert-when-closed drawer. Escape, outside click and breakpoint changes dismiss it. The topbar supplies page context, one live unread count through the existing notification hub, and a native account disclosure with the existing logout and CSRF flow. The public navbar is absent from workspace chrome.
 
@@ -242,4 +242,12 @@ The owner explicitly accepts as limitations and future improvement opportunities
 
 Cleanup: both verified app runtimes (8080/8081) were stopped. All 270 exact manifest-matched synthetic Cloudinary image/upload assets were deleted and remote absence verified. After the remote check and zero other application sessions, `estatevista_test_stage92_integration` was dropped from the explicitly owned cluster; PostgreSQL on port 55434 was stopped. Automatic approval review blocked removal of the stopped cluster directory, 27 local synthetic source images and the disposable DPAPI credential file; those remain local. The final package, manifests, validation evidence and PostgreSQL diagnostic log were preserved. The owner database, owner credentials and unrelated Cloudinary assets were not modified.
 
-Stage 10 remains unstarted. Its existing production gate remains: explicit Stage 10 authorization, hosted production-profile and infrastructure verification (TLS/WSS, security configuration, restart, rollback, health and smoke checks), and the documented cost, backup and operational readiness work. Hosted performance verification is a Stage 10 obligation.
+At Stage 9 closure Stage 10 was unstarted. Its production gate included: explicit Stage 10 authorization, hosted production-profile and infrastructure verification (TLS/WSS, security configuration, restart, rollback, health and smoke checks), and the documented cost, backup and operational readiness work. Hosted performance verification is a Stage 10 obligation.
+
+## Stage 10 repository handoff
+
+The owner accepted Batch A (production foundation and gated provisioning) and Batch B (deployment, security and recovery guide), then authorized Batch C verification, integration into main and a normal push to the existing GitHub repository. This authorization ends before external deployment, tagging and publication.
+
+Use one manually configured Render Free Docker service on the provider HTTPS subdomain for the full Spring Boot artifact. No separate Vercel frontend. Use a dedicated Neon Free PostgreSQL 18 project with direct verified TLS, paired Singapore regions where available and Cloudinary media. Check remaining quotas before setup. The zero recurring cost requirement allows downtime and does not authorize paid upgrades.
+
+Complete the [operator sequence](../DEPLOYMENT_GUIDE.md#owner-quick-start) from the approved main SHA. Initialize on loopback and stop the local process before the one-time operator preview and confirmed Full apply. Only then create the public service. This avoids relying on paid maintenance mode or an unverified Free suspension control. Preserve evidence that only one JVM serves protected traffic during any switch. Require hosted results, resolution or explicit acceptance of remaining findings and final owner approval before tagging v3.0.0 or closing Stage 10 and V3.
