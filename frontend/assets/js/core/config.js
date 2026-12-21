@@ -1,16 +1,11 @@
 /**
- * EstateVista V2 frontend runtime configuration.
+ * EstateVista V3 frontend runtime configuration.
  *
- * The approved Stage 9.3 topology serves the static frontend and the REST API
- * from a single origin (the Spring Boot artifact on the hosting platform), so
- * the API base URL can be resolved relatively from the page origin. Local
- * development defaults to the API on port 8080. A hosted deployment injects an
- * explicit value before the module scripts run:
- *   window.ESTATEVISTA_CONFIG = {
- *     apiBaseUrl: "",       // blank = same origin (relative REST endpoints)
- *     webSocketUrl: "wss://api.example.com/ws"
- *   };
- * An absolute apiBaseUrl (for example a separately hosted API) is also accepted.
+ * Hosted HTTPS pages use their own origin for /api/v1 and WSS /ws.
+ * localhost and 127.0.0.1 use the page hostname on port 8080.
+ * window.ESTATEVISTA_CONFIG is optional. An omitted or blank apiBaseUrl
+ * selects these defaults. An absolute API override also determines the
+ * socket origin unless webSocketUrl is supplied separately.
  *
  * Optional public-read resilience settings (bounded here):
  *   publicRequestTimeoutMs: 15000
@@ -29,7 +24,12 @@ const DEFAULT_PUBLIC_REQUEST_DEADLINE_MS = 30000;
 const MAX_PUBLIC_REQUEST_DEADLINE_MS = 60000;
 
 function runtimeConfig() {
-  return window.ESTATEVISTA_CONFIG ?? {};
+  const config = window.ESTATEVISTA_CONFIG;
+  if (config === undefined) return {};
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    throw configurationError("EstateVista runtime configuration must be an object.");
+  }
+  return config;
 }
 
 function trimTrailingSlash(value) {
@@ -42,37 +42,29 @@ function configurationError(message) {
   return error;
 }
 
-/**
- * Validate the configured API URL against the approved architecture:
- * an absolute http(s) URL with no credentials/query/fragment, ending in
- * /api/v1. HTTPS is required outside localhost. This is public configuration
- * only; it never contains a secret or credential.
- */
-function validateApiBaseUrl(value) {
-  if (typeof value !== "string" || value.trim() === "") {
-    throw configurationError(
-      "EstateVista API base URL is not configured. " +
-        "Set window.ESTATEVISTA_CONFIG.apiBaseUrl to the approved API origin and /api/v1 path."
-    );
+function parseEndpoint(value, label) {
+  const raw = typeof value === "string" ? value.trim() : "";
+  // URL normalizes missing slashes, backslashes and dot segments, and its
+  // search/hash getters hide empty delimiters. Reject those inputs up front.
+  const authority = raw.match(/^[a-z]+:\/\/([^/]+)/i)?.[1];
+  if (!authority || authority.endsWith(":") || authority.includes("@") ||
+      /[\\\s?#]/.test(raw) || /\/(?:\.|%2e){1,2}(?:\/|$)/i.test(raw)) {
+    throw configurationError(`Invalid EstateVista ${label} URL.`);
   }
 
   let url;
   try {
-    url = new URL(value.trim());
+    url = new URL(raw);
   } catch {
-    throw configurationError(
-      "The configured EstateVista API base URL is not a valid absolute URL."
-    );
+    throw configurationError(`Invalid EstateVista ${label} URL.`);
   }
+  return url;
+}
 
+function validateApiBaseUrl(value) {
+  const url = parseEndpoint(value, "API");
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw configurationError("The configured EstateVista API base URL must use http or https.");
-  }
-  if (url.username || url.password) {
-    throw configurationError("The configured EstateVista API base URL must not contain credentials.");
-  }
-  if (url.search || url.hash) {
-    throw configurationError("The configured EstateVista API base URL must not contain a query or fragment.");
   }
   if (trimTrailingSlash(url.pathname) !== API_BASE_PATH) {
     throw configurationError(
@@ -111,32 +103,12 @@ function boundedInteger(value, fallback, minimum, maximum, label) {
 }
 
 export function getApiBaseUrl() {
-  const runtime = runtimeConfig();
-  const configured = typeof runtime.apiBaseUrl === "string" ? runtime.apiBaseUrl.trim() : runtime.apiBaseUrl;
-  if (configured) {
-    return validateApiBaseUrl(configured);
+  const { apiBaseUrl = "" } = runtimeConfig();
+  if (typeof apiBaseUrl !== "string" || apiBaseUrl.trim() !== "") {
+    return validateApiBaseUrl(apiBaseUrl);
   }
-
-  if (LOCAL_HOSTNAMES.has(window.location.hostname)) {
-    return localApiBaseUrl();
-  }
-
-  // Stage 9.3 same-origin deployment: an explicitly blank `apiBaseUrl` selects
-  // the same origin that serves the page, so REST calls use relative endpoints.
-  if (typeof runtime.apiBaseUrl === "string") {
-    const url = new URL(window.location.origin);
-    if (url.protocol !== "https:" && !LOCAL_HOSTNAMES.has(url.hostname)) {
-      throw configurationError(
-        "The same-origin EstateVista API base URL must use https outside local development."
-      );
-    }
-    return `${url.origin}${API_BASE_PATH}`;
-  }
-
-  throw configurationError(
-    "EstateVista API base URL is not configured. " +
-      "Set window.ESTATEVISTA_CONFIG.apiBaseUrl for this deployment."
-  );
+  if (isLocalDevelopment()) return localApiBaseUrl();
+  return validateApiBaseUrl(`${window.location.origin}${API_BASE_PATH}`);
 }
 
 /**
@@ -163,9 +135,14 @@ export function getPublicRequestConfig() {
 }
 
 export function getWebSocketUrl() {
-  const configured = runtimeConfig().webSocketUrl;
-  if (configured) {
-    return configured;
+  const { webSocketUrl = "" } = runtimeConfig();
+  if (typeof webSocketUrl !== "string" || webSocketUrl.trim() !== "") {
+    const override = parseEndpoint(webSocketUrl, "WebSocket");
+    if (override.protocol !== "wss:" &&
+        !(override.protocol === "ws:" && LOCAL_HOSTNAMES.has(override.hostname))) {
+      throw configurationError("EstateVista WebSocket URLs require WSS outside local development.");
+    }
+    return webSocketUrl.trim();
   }
 
   const url = new URL(getApiBaseUrl());
@@ -183,7 +160,7 @@ export function isLocalDevelopment() {
 /** Safe, deployment-oriented message for configuration failures. */
 export function describeConfigurationError() {
   return (
-    "Property services are not configured for this deployment. " +
-    "Ask the site administrator to provide a valid API base URL (HTTPS and /api/v1 outside localhost)."
+    "Property services could not start. Open the site over HTTPS. " +
+    "If the problem persists, ask the site administrator to check the API configuration."
   );
 }

@@ -1,7 +1,7 @@
 /**
- * Shared REST client for the EstateVista V2 API.
+ * Shared REST client for the EstateVista V3 frontend.
  *
- * - Uses the Fetch API directly against the separately hosted API.
+ * - Uses the configured API base, defaulting to the page origin on hosted HTTPS.
  * - Sends the host-only `EV_SESSION` cookie with `credentials: "include"`.
  * - Keeps the session-bound CSRF token in memory only. The token is never
  *   written to a cookie, localStorage, sessionStorage, a URL, or a log.
