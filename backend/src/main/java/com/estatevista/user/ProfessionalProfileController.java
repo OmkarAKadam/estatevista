@@ -11,6 +11,8 @@ import com.estatevista.user.ProfessionalProfileService.PublicProfile;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/agents")
@@ -40,5 +42,16 @@ public class ProfessionalProfileController {
     @PutMapping("/me/professional-profile")
     public ApiResponse<Edit> update(Authentication authentication, @Valid @RequestBody Edit request) {
         return ApiResponse.success(profiles.update(authentication, request));
+    }
+
+    @PostMapping(value = "/me/professional-profile/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<String> uploadPhoto(Authentication authentication, @RequestPart("file") MultipartFile file) {
+        return ApiResponse.success(profiles.uploadPhoto(authentication, file));
+    }
+
+    @DeleteMapping("/me/professional-profile/photo")
+    public ApiResponse<Void> removePhoto(Authentication authentication) {
+        profiles.removePhoto(authentication);
+        return ApiResponse.success(null);
     }
 }

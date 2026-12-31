@@ -69,9 +69,9 @@ class ApplicationIntegrationTest {
             assertThat(connection.isValid(2)).isTrue();
         }
 
-        assertThat(flyway.info().all()).hasSize(28);
+        assertThat(flyway.info().all()).hasSize(29);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("28");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("29");
         assertThat(flyway.info().current().getState().name()).isEqualTo("SUCCESS");
     }
 
@@ -89,7 +89,7 @@ class ApplicationIntegrationTest {
                     select ?, id, 'Existing', 'Administrator', 'stage84-upgrade@example.com', 'disposable-fixture', 'ACTIVE'
                     from %s.roles where name = 'ADMIN'
                     """.formatted(schema, schema), existingAdmin);
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(9);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(10);
             latest.validate();
             assertThat(jdbc.queryForObject("select id from " + schema + ".users", java.util.UUID.class))
                     .isEqualTo(existingAdmin);
@@ -97,6 +97,35 @@ class ApplicationIntegrationTest {
                     .isZero();
             assertThat(jdbc.queryForObject("select count(*) from " + schema + ".account_action_tokens", Long.class))
                     .isZero();
+        } finally {
+            jdbc.execute("drop schema if exists " + schema + " cascade");
+        }
+    }
+
+    @Test
+    void v29UpgradePreservesExistingAgentProfile() {
+        String schema = "agent_photo_v28_" + java.util.UUID.randomUUID().toString().replace("-", "");
+        var v28 = Flyway.configure().dataSource(dataSource).schemas(schema).target("28").load();
+        var latest = Flyway.configure().dataSource(dataSource).schemas(schema).load();
+        var jdbc = new org.springframework.jdbc.core.JdbcTemplate(dataSource);
+        var userId = java.util.UUID.randomUUID();
+        var profileId = java.util.UUID.randomUUID();
+        try {
+            assertThat(v28.migrate().migrationsExecuted).isEqualTo(28);
+            jdbc.update("""
+                    insert into %s.users (id, role_id, first_name, last_name, email, password_hash, account_status)
+                    select ?, id, 'Existing', 'Agent', ?, 'fixture-only', 'ACTIVE' from %s.roles where name='AGENT'
+                    """.formatted(schema, schema), userId, userId + "@example.invalid");
+            jdbc.update("insert into " + schema + ".agent_profiles (id,user_id,agency_name,profile_image_url) values (?,?,?,?)",
+                    profileId, userId, "Existing Agency", "https://res.cloudinary.com/example/image/upload/agent.png");
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
+            latest.validate();
+            assertThat(jdbc.queryForObject("select agency_name from " + schema + ".agent_profiles where id=?", String.class, profileId))
+                    .isEqualTo("Existing Agency");
+            assertThat(jdbc.queryForObject("select profile_image_url from " + schema + ".agent_profiles where id=?", String.class, profileId))
+                    .contains("agent.png");
+            assertThat(jdbc.queryForObject("select profile_image_storage_public_id from " + schema + ".agent_profiles where id=?", String.class, profileId))
+                    .isNull();
         } finally {
             jdbc.execute("drop schema if exists " + schema + " cascade");
         }

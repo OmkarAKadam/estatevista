@@ -70,6 +70,18 @@ public class CloudinaryImageStorage implements ImageStorage {
     public StoredImage upload(
             UUID propertyId, String storagePublicId, SanitizedImage image) {
         String expectedPublicId = buildPublicId(propertyId, storagePublicId);
+        return uploadTo(expectedPublicId, image);
+    }
+
+    @Override
+    public StoredImage uploadAgentProfile(UUID agentId, String storagePublicId, SanitizedImage image) {
+        String expectedPublicId = publicIdPrefix + "agent-profiles/"
+                + requireUuid(String.valueOf(agentId), "agent identifier") + "/"
+                + requireUuid(storagePublicId, "storage identifier");
+        return uploadTo(expectedPublicId, image);
+    }
+
+    private StoredImage uploadTo(String expectedPublicId, SanitizedImage image) {
         requireSanitized(image);
 
         Map<String, Object> options = new HashMap<>();
@@ -200,6 +212,13 @@ public class CloudinaryImageStorage implements ImageStorage {
             throw new IllegalStateException("Storage identifier is not managed by this adapter");
         }
         String remainder = publicId.substring(publicIdPrefix.length());
+        if (remainder.startsWith("agent-profiles/")) {
+            String[] profileParts = remainder.substring("agent-profiles/".length()).split("/", -1);
+            if (profileParts.length != 2) throw new IllegalStateException("Invalid profile identifier");
+            return publicIdPrefix + "agent-profiles/"
+                    + requireUuid(profileParts[0], "agent identifier") + "/"
+                    + requireUuid(profileParts[1], "storage identifier");
+        }
         String[] parts = remainder.split("/", -1);
         if (parts.length != 2) {
             throw new IllegalStateException("Storage identifier is not managed by this adapter");

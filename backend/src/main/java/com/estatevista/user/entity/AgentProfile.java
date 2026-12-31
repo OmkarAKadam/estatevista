@@ -47,6 +47,9 @@ public class AgentProfile {
     @Column(name = "profile_image_url", columnDefinition = "text")
     private String profileImageUrl;
 
+    @Column(name = "profile_image_storage_public_id", length = 300)
+    private String profileImageStoragePublicId;
+
     @Column(name = "experience_years")
     private Short experienceYears;
 
@@ -124,6 +127,9 @@ public class AgentProfile {
     public void setProfileImageUrl(String profileImageUrl) {
         this.profileImageUrl = profileImageUrl;
     }
+
+    public String getProfileImageStoragePublicId() { return profileImageStoragePublicId; }
+    public void setProfileImageStoragePublicId(String value) { this.profileImageStoragePublicId = value; }
 
     public Short getExperienceYears() {
         return experienceYears;

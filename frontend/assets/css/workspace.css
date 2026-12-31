@@ -571,6 +571,8 @@ dialog.inquiry-detail-panel {
   font-weight: 800;
   letter-spacing: .04em;
 }
+.workspace-professional-photo { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 50%; margin-block: 8px; }
+.workspace-profile__group input[type="file"] { max-width: 100%; margin-block: 8px; }
 
 .workspace-notifications .stage-list { margin-block-start: 14px; }
 .workspace-notifications .stage-list > li {

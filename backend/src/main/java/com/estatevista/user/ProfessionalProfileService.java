@@ -21,20 +21,32 @@ import com.estatevista.user.entity.User;
 import com.estatevista.user.repository.AgentProfileRepository;
 import com.estatevista.user.repository.UserRepository;
 import com.estatevista.workflow.WorkflowSupport;
+import com.estatevista.property.image.ImageStorage;
+import com.estatevista.property.image.PropertyImageProcessor;
+import com.estatevista.property.image.StoredImage;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.validation.constraints.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 @Transactional(readOnly = true)
 public class ProfessionalProfileService {
-    public record Edit(@Size(max = 1000) String biography, @Min(0) @Max(80) Short experienceYears,
+    private static final Logger log = LoggerFactory.getLogger(ProfessionalProfileService.class);
+    public record Edit(@JsonProperty(access = JsonProperty.Access.READ_ONLY) String photoUrl,
+            @Size(max = 1000) String biography, @Min(0) @Max(80) Short experienceYears,
             @Size(max = 150) String agencyName, @Size(max = 150) String serviceArea,
-            AgentProfile.Specialization specialization,
+            @NotNull AgentProfile.Specialization specialization,
             @ValidPhoneNumber @Size(max = PhoneNumberPolicy.MAX_LENGTH) String businessPhone,
             @Email @Size(max = 255) String businessEmail, boolean publishBusinessContacts) {}
     public record PublicProfile(UUID id, String displayName, String photoUrl, Instant memberSince,
@@ -47,16 +59,21 @@ public class ProfessionalProfileService {
     private final PropertyRepository properties;
     private final PropertyService propertyService;
     private final EntityManager entityManager;
+    private final ObjectProvider<ImageStorage> imageStorage;
+    private final PropertyImageProcessor imageProcessor;
 
     public ProfessionalProfileService(AccountAuthorizationService accounts, UserRepository users,
             AgentProfileRepository profiles, PropertyRepository properties, PropertyService propertyService,
-            EntityManager entityManager) {
+            EntityManager entityManager, ObjectProvider<ImageStorage> imageStorage,
+            PropertyImageProcessor imageProcessor) {
         this.accounts = accounts;
         this.users = users;
         this.profiles = profiles;
         this.properties = properties;
         this.propertyService = propertyService;
         this.entityManager = entityManager;
+        this.imageStorage = imageStorage;
+        this.imageProcessor = imageProcessor;
     }
 
     public PublicProfile publicProfile(UUID agentId) {
@@ -99,6 +116,52 @@ public class ProfessionalProfileService {
         return editView(profile);
     }
 
+    @Transactional
+    public String uploadPhoto(Authentication authentication, MultipartFile file) {
+        User user = requireSelf(authentication);
+        ImageStorage storage = imageStorage.getIfAvailable();
+        if (storage == null) throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE, "Image storage is unavailable.");
+        var sanitized = imageProcessor.sanitize(file);
+        AgentProfile profile = profile(user);
+        String previousId = profile.getProfileImageStoragePublicId();
+        StoredImage stored = storage.uploadAgentProfile(user.getId(), UUID.randomUUID().toString(), sanitized);
+        try {
+            profile.setProfileImageUrl(stored.imageUrl());
+            profile.setProfileImageStoragePublicId(stored.storagePublicId());
+            profiles.saveAndFlush(profile);
+        } catch (RuntimeException failure) {
+            try { storage.delete(stored.storageProvider(), stored.storagePublicId()); } catch (RuntimeException ignored) { }
+            throw new ApiException(ErrorCode.INTERNAL_ERROR, "The photograph could not be saved.");
+        }
+        if (previousId != null) cleanupAfterCommit(storage, previousId, user.getId());
+        return stored.imageUrl();
+    }
+
+    @Transactional
+    public void removePhoto(Authentication authentication) {
+        User user = requireSelf(authentication);
+        AgentProfile profile = profile(user);
+        String previousId = profile.getProfileImageStoragePublicId();
+        profile.setProfileImageUrl(null);
+        profile.setProfileImageStoragePublicId(null);
+        profiles.saveAndFlush(profile);
+        ImageStorage storage = imageStorage.getIfAvailable();
+        if (previousId != null && storage != null) cleanupAfterCommit(storage, previousId, user.getId());
+    }
+
+    private void cleanupAfterCommit(ImageStorage storage, String publicId, UUID agentId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCommit() {
+                try {
+                    storage.delete("CLOUDINARY", publicId);
+                } catch (RuntimeException failure) {
+                    log.warn("Agent profile image cleanup deferred agentId={} error={}",
+                            agentId, failure.getClass().getSimpleName());
+                }
+            }
+        });
+    }
+
     private User requireSelf(Authentication authentication) {
         var actor = accounts.requireActive(authentication);
         accounts.requireRole(actor, PlatformRole.AGENT);
@@ -120,7 +183,7 @@ public class ProfessionalProfileService {
     }
 
     private static Edit editView(AgentProfile profile) {
-        return new Edit(profile.getBio(), profile.getExperienceYears(), profile.getAgencyName(),
+        return new Edit(photoUrl(profile.getProfileImageUrl()), profile.getBio(), profile.getExperienceYears(), profile.getAgencyName(),
                 profile.getServiceArea(), profile.getSpecialization(), profile.getBusinessPhone(),
                 profile.getBusinessEmail(), profile.isPublishBusinessContacts());
     }

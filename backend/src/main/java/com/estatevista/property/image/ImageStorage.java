@@ -21,6 +21,10 @@ public interface ImageStorage {
             String storagePublicId,
             SanitizedImage image);
 
+    default StoredImage uploadAgentProfile(UUID agentId, String storagePublicId, SanitizedImage image) {
+        throw new UnsupportedOperationException("Agent profile image uploads are unavailable");
+    }
+
     /**
      * Removes a stored object by its server-owned identifier. Implementations
      * must throw on failure so the caller never reports a silent success.

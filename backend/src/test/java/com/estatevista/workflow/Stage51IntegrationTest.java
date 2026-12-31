@@ -36,6 +36,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import jakarta.validation.Validator;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -51,6 +52,7 @@ class Stage51IntegrationTest {
     @Autowired ReportService reports;
     @Autowired ProfessionalProfileService profiles;
     @Autowired MockMvc mvc;
+    @Autowired Validator validator;
     @Autowired PlatformTransactionManager transactions;
 
     private final List<UUID> users = new ArrayList<>();
@@ -246,18 +248,32 @@ class Stage51IntegrationTest {
         mvc.perform(get(route)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.publishedPropertyCount").value(1))
                 .andExpect(jsonPath("$.data.email").doesNotExist());
-        var draft = new ProfessionalProfileService.Edit("Biography", (short) 3, null, null,
-                null, "+91 98765 43210", "business@example.invalid", false);
+        var draft = new ProfessionalProfileService.Edit(null, "Biography", (short) 3, null, null,
+                com.estatevista.user.entity.AgentProfile.Specialization.RESIDENTIAL,
+                "+91 98765 43210", "business@example.invalid", false);
         profiles.update(agent, draft);
         mvc.perform(get(route)).andExpect(status().isOk()).andExpect(jsonPath("$.data.businessEmail").doesNotExist());
-        profiles.update(agent, new ProfessionalProfileService.Edit(draft.biography(), draft.experienceYears(),
-                null, null, null, draft.businessPhone(), draft.businessEmail(), true));
+        profiles.update(agent, new ProfessionalProfileService.Edit(null, draft.biography(), draft.experienceYears(),
+                null, null, draft.specialization(), draft.businessPhone(), draft.businessEmail(), true));
         mvc.perform(get(route)).andExpect(status().isOk()).andExpect(jsonPath("$.data.businessEmail").value(draft.businessEmail()));
-        profiles.update(agent, new ProfessionalProfileService.Edit(null, null, null, null, null, null, null, true));
+        profiles.update(agent, new ProfessionalProfileService.Edit(null, null, null, null, null,
+                com.estatevista.user.entity.AgentProfile.Specialization.COMMERCIAL, null, null, true));
         mvc.perform(get(route)).andExpect(status().isOk()).andExpect(jsonPath("$.data.businessEmail").doesNotExist());
         jdbc.update("update users set account_status = 'SUSPENDED' where id = ?", UUID.fromString(agent.getName()));
         mvc.perform(get(route)).andExpect(status().isNotFound());
         mvc.perform(get(route + "/properties")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void professionalProfileRequiresSupportedSpecializationAndValidOptionalFields() {
+        var missing = new ProfessionalProfileService.Edit(null, "   ", (short) 2, null, null,
+                null, null, "bad-email", false);
+        var errors = validator.validate(missing);
+        assertThat(errors).extracting(error -> error.getPropertyPath().toString())
+                .contains("specialization", "businessEmail");
+        var valid = new ProfessionalProfileService.Edit(null, " ", (short) 2, null, null,
+                com.estatevista.user.entity.AgentProfile.Specialization.RESIDENTIAL, null, null, false);
+        assertThat(validator.validate(valid)).isEmpty();
     }
 
     private Authentication account(PlatformRole role) {

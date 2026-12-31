@@ -236,6 +236,34 @@ export async function mountProfessional(context) {
   if (!context.active()) return;
   const feedback = statusRegion();
   const submit = button("Save professional profile", null, { submit: true, primary: true });
+  const photoStatus = statusRegion();
+  const photoPreview = el("img", { className: "workspace-professional-photo", attributes: { alt: "Agent profile photograph", width: 96, height: 96 } });
+  const photoInput = el("input", { attributes: { type: "file", accept: "image/jpeg,image/png,image/webp", "aria-label": "Choose profile photograph" } });
+  const photoSave = button("Upload photograph");
+  const photoRemove = button("Remove photograph");
+  function setPhoto(url) { photoPreview.hidden = !url; if (url) photoPreview.src = url; else photoPreview.removeAttribute("src"); photoRemove.disabled = !url; }
+  setPhoto(data.photoUrl);
+  let selectedPhoto = null;
+  photoInput.addEventListener("change", () => {
+    const file = photoInput.files?.[0]; selectedPhoto = file || null;
+    if (!file) { setPhoto(data.photoUrl); return; }
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) { selectedPhoto = null; photoInput.value = ""; showStatus(photoStatus, "Choose a JPEG, PNG or WebP image no larger than 5 MB.", "error"); return; }
+    photoPreview.src = URL.createObjectURL(file); photoPreview.hidden = false;
+  });
+  photoSave.addEventListener("click", async () => {
+    if (!selectedPhoto || !context.active()) return;
+    photoSave.disabled = true; showStatus(photoStatus, "Uploading photograph…", "loading");
+    try { const body = new FormData(); body.append("file", selectedPhoto); const result = await apiRequest(path + "/photo", { method: "POST", body, signal: context.signal }); data.photoUrl = result.data; setPhoto(data.photoUrl); selectedPhoto = null; photoInput.value = ""; showStatus(photoStatus, "Photograph saved.", "success"); }
+    catch (error) { showStatus(photoStatus, errorMessage(error), "error"); }
+    finally { photoSave.disabled = false; }
+  });
+  photoRemove.addEventListener("click", async () => {
+    if (!data.photoUrl || !window.confirm("Remove your profile photograph?")) return;
+    photoRemove.disabled = true;
+    try { await apiRequest(path + "/photo", { method: "DELETE", signal: context.signal }); data.photoUrl = null; setPhoto(null); showStatus(photoStatus, "Photograph removed.", "success"); }
+    catch (error) { showStatus(photoStatus, errorMessage(error), "error"); photoRemove.disabled = false; }
+  });
+  const photoPanel = el("section", { className: "workspace-profile__group" }, [el("h2", { text: "Profile photograph" }), photoPreview, photoInput, photoSave, photoRemove, el("p", { text: "JPEG, PNG or WebP · maximum 5 MB" }), photoStatus]);
   const biography = el("fieldset", { className: "workspace-profile__group" }, [
     el("legend", { text: "Professional introduction" }),
     field("Biography", "biography", { multiline: true, maxlength: 1000, value: data.biography }),
@@ -245,7 +273,7 @@ export async function mountProfessional(context) {
     el("legend", { text: "Practice" }),
     field("Agency", "agencyName", { maxlength: 150, value: data.agencyName }),
     field("Service area", "serviceArea", { maxlength: 150, value: data.serviceArea }),
-    field("Specialization", "specialization", { value: data.specialization,
+    field("Specialization (required)", "specialization", { value: data.specialization, required: "",
       choices: [["", "Select specialization"], ...options(["RESIDENTIAL", "COMMERCIAL", "BOTH"]).slice(1)] })
   ]);
   const contact = el("fieldset", { className: "workspace-profile__group" }, [
@@ -276,5 +304,5 @@ export async function mountProfessional(context) {
     }
   });
   context.show(el("h1", { text: "Professional profile" }),
-    link("View public profile", "/agent-profile.html?id=" + encodeURIComponent(context.user.id)), form);
+    link("View public profile", "/agent-profile.html?id=" + encodeURIComponent(context.user.id)), photoPanel, form);
 }

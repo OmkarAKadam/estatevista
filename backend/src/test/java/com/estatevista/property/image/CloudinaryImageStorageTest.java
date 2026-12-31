@@ -90,6 +90,27 @@ class CloudinaryImageStorageTest {
     }
 
     @Test
+    void agentPhotoUsesItsOwnNamespaceAndServerGeneratedIdentifier() throws Exception {
+        UUID agent = UUID.randomUUID();
+        UUID image = UUID.randomUUID();
+        String id = PUBLIC_ID_PREFIX + "agent-profiles/" + agent + "/" + image;
+        when(uploader.upload(any(), any())).thenReturn(Map.of("public_id", id,
+                "secure_url", "https://res.cloudinary.com/" + CLOUD + "/image/upload/v1/" + id + ".png"));
+        var stored = storage.uploadAgentProfile(agent, image.toString(),
+                new SanitizedImage(new byte[]{1, 2}, "png", "image/png", 240, 220));
+        assertThat(stored.storagePublicId()).isEqualTo(id);
+        when(uploader.destroy(eq(id), any())).thenReturn(Map.of("result", "ok"));
+        storage.delete(stored.storageProvider(), stored.storagePublicId());
+        verify(uploader).destroy(eq(id), any());
+    }
+
+    @Test
+    void profileNamespaceRejectsMalformedOrPropertyScopedIdentifiers() {
+        assertThatThrownBy(() -> storage.delete("CLOUDINARY", PUBLIC_ID_PREFIX + "agent-profiles/not-a-uuid/" + UUID.randomUUID()))
+                .isInstanceOf(PermanentProviderException.class);
+    }
+
+    @Test
     void deleteUsesManagedIdentifierAndAcknowledgement() throws Exception {
         String publicId = expectedPublicId(UUID.randomUUID(), UUID.randomUUID());
         when(uploader.destroy(eq(publicId), any())).thenReturn(Map.of("result", "ok"));
